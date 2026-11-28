@@ -1,0 +1,1045 @@
+// Rendering, camera orbit, and the drag-to-assemble mechanic (adapted from Tiny Wonders).
+// One level = one object: a pre-built core plus missing parts, each with a glassy wireframe
+// placeholder. Parts are dragged from the tray, snap when dropped close to a matching placeholder,
+// and glide back to the tray otherwise.
+import { THREE, Plan, G, softDot } from './kit.js';
+import { light } from './style.js';
+
+const V = () => new THREE.Vector3();
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeBack = t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const POL_MIN = 0.62, POL_MAX = 1.42;
+
+function makeLights(scene) {
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xd9d2ea, light.hemi);
+  const sun = new THREE.DirectionalLight(0xfff3e4, light.sun);
+  scene.add(hemi, sun, sun.target);
+  return { hemi, sun };
+}
+
+// translucent placeholder: a faint fill that brightens toward the silhouette, like frosted glass
+function ghostMaterial(color, base, rim) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uBase: { value: base }, uRim: { value: rim } },
+    vertexShader: `varying vec3 vN; varying vec3 vV;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uBase; uniform float uRim; varying vec3 vN; varying vec3 vV;
+      void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(uColor, uBase + uRim * f * f); }`,
+    transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,
+  });
+}
+
+// soft round contact shadow texture
+function blobTexture() { return softDot([0, 0, 0], d => d < 0.5 ? 1 - d : (1 - d) * 1.0); }
+
+// a puffy cartoon cloud: flat-bottomed cluster of spheres, about 3 units wide
+function cloudGeo() {
+  const g = new G(0xb9c6e8);
+  for (const [x, y, z, r] of [[0, 0.35, 0, 0.75], [0.75, 0.15, 0.05, 0.55], [-0.75, 0.12, -0.05, 0.5], [0.35, 0.72, -0.1, 0.5], [-0.3, 0.6, 0.12, 0.45], [1.25, 0.02, 0, 0.32], [-1.2, 0.02, 0, 0.3]])
+    g.sph(r, x, y, z, 0xffffff, { g: 0.25, s: [1, 0.92, 0.9] });
+  g.rbox(2.6, 0.3, 0.9, 0, -0.18, 0, 0xffffff, { r: 0.15, g: 0.25 });
+  return g.done();
+}
+
+const corners = b => { const out = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) out.push(new THREE.Vector3(x, y, z)); return out; };
+
+export class Engine {
+  constructor(canvas) {
+    this.canvas = canvas;
+    const mobile = matchMedia('(pointer: coarse)').matches;
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.r.shadowMap.enabled = true;
+    this.r.shadowMap.type = THREE.PCFShadowMap;
+    this.r.toneMapping = THREE.NoToneMapping;
+
+    this.scene = new THREE.Scene();
+    this.cam = new THREE.PerspectiveCamera(24, 1, 1, 500);
+    const { hemi, sun } = makeLights(this.scene);
+    this.hemi = hemi; this.sun = sun;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 6;
+
+    // matte, toy-like plastic with a faint sheen
+    this.mat = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 26, specular: 0x1a1a1a });
+    this.ghostDim = ghostMaterial(0xffffff, 0.16, 0.5);
+    this.ghostHot = ghostMaterial(0xffffff, 0.3, 0.6);
+    this.ghostReady = ghostMaterial(0x2fd47a, 0.66, 0.34);
+    this.ghostReady.depthTest = false;
+    this.ghostMatch = ghostMaterial(0x2fd47a, 0.34, 0.5);   // where the held part goes
+    this.ghostFaint = ghostMaterial(0xffffff, 0.04, 0.14);  // every other empty spot while a part is held   // a green glow around the spot, never hidden by the model
+    this.lineDim = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, depthWrite: false });
+    this.lineHot = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false });
+    this.lineReady = new THREE.LineBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 1, depthWrite: false, depthTest: false });
+    this.sparkGeo = new THREE.OctahedronGeometry(0.05, 0);
+
+    // floor: catches the sun's shadow plus a soft contact blob
+    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: 0x1f2d5a, opacity: 0.16, depthWrite: false }));
+    this.floor.receiveShadow = true;
+    this.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTexture(), color: 0x1f2d5a, transparent: true, opacity: 0.2, depthWrite: false }));
+    this.blob.position.y = 0.002;
+    this.scene.add(this.floor, this.blob);
+
+    // cream podium for the home-screen showcase
+    const pg = new G(0xb7a6d6);
+    pg.rcyl(1, 0.36, 0, -0.36, 0, 0xfaf0e0, { b: 0.1, seg: 64, g: 0.05 });
+    this.podium = new THREE.Mesh(pg.done(), this.mat);
+    this.podium.receiveShadow = true;
+    this.podium.visible = false;
+    this.scene.add(this.podium);
+
+    // soft 3D clouds for the home screen; they ride with the camera so they stay put on screen
+    this.scene.add(this.cam);
+    this.cloudMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x9aa0b8 });
+    const cg = cloudGeo();
+    this.clouds = [[-0.8, 0.3, 1.0, 0.014], [0.85, -0.1, 0.85, -0.011], [0.62, 0.62, 0.62, 0.018], [-0.9, -0.38, 0.55, 0.012]].map(([u, v, s, sp], i) => {
+      const m = new THREE.Mesh(cg, this.cloudMat);
+      m.visible = false;
+      this.cam.add(m);
+      return { m, u, v, s, sp, ph: i * 2.1 };
+    });
+
+    this.root = new THREE.Group();   // scale / pop animations, centred on the floor under the object
+    this.obj = new THREE.Group();    // the object, offset so its footprint is centred on the origin
+    this.root.add(this.obj);
+    this.scene.add(this.root);
+
+    this.az = 0.6; this.pol = 1.12; this.zoom = 1; this.vaz = 0; this.vpol = 0;
+    this.target = V(); this.radius = 3; this.dist = 20; this.lift = 0;
+    this.pad = { top: 0, bottom: 0 };
+    this.slots = []; this.solids = []; this.steps = []; this.stepIdx = -1;
+    this.tweens = []; this.sparks = [];
+    this.drag = null;
+    this.dragYaw = 0; this.dragZoom = 1;
+    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    this.spin = 0; this.spinTo = 0; this.time = 0; this.assist = true;
+    this.pointers = new Map(); this.pinch = 0;
+    this.ray = new THREE.Raycaster();
+    this.cb = {};
+    this.keep = new Set();            // geometry cached across loads (world objects), never disposed by clear()
+    this.objGeos = new Map();
+    this.ghostNext = ghostMaterial(0xffffff, 0.3, 0.75);   // the next object to build, in a world
+    this.ghostWorld = ghostMaterial(0xffffff, 0.12, 0.55);
+
+    this._bind();
+    this.resize();
+    this._last = performance.now();
+    const loop = now => { requestAnimationFrame(loop); this._frame(Math.min((now - this._last) / 1000, 0.1)); this._last = now; };
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- level lifecycle ----------
+  static build(def, lines = false) {
+    const plan = new Plan(def.tint ?? 0x6a7ab8, lines);
+    def.build(plan);
+    return plan;
+  }
+
+  clear() {
+    const geometries = new Set();
+    for (const o of [...this.obj.children]) {
+      o.traverse(c => { if (c.geometry) geometries.add(c.geometry); });
+      this.obj.remove(o);
+    }
+    for (const g of geometries) if (!this.keep.has(g)) g.dispose();
+    for (const s of this.sparks) { this.scene.remove(s.m); s.m.material.dispose(); }
+    if (this.drag) { this.scene.remove(this.drag.mesh); this.drag = null; }
+    for (const r of this.returning || []) this.scene.remove(r);
+    this.returning = [];
+    this.dragYaw = 0; this.dragZoom = 1;
+    this.slots = []; this.solids = []; this.steps = []; this.sparks = []; this.tweens = []; this.stepIdx = -1;
+    this.spin = 0; this.spinTo = 0; this.hintSlot = null;
+    this.alive = null;   // post-assembly animation (see alive.js)
+    if (this.fxGroup) { this.root.remove(this.fxGroup); this.fxGroup = null; }
+    this.obj.quaternion.identity();
+    this.root.scale.setScalar(1);
+    this.mode = null; this.world = null; this.azLimit = null; this.sweep = 0; this.focus = null; this.focusK = 0;
+  }
+
+  // mode 'play': core + placeholders; mode 'show': the finished object on a podium (home screen)
+  load(def, mode = 'play') {
+    this.clear();
+    const show = mode === 'show';
+    const plan = Engine.build(def);   // placeholders are plain glassy shapes (no edge lines)
+    this.hemi.groundColor.set(def.ground ?? 0xd9d2ea);
+    const gc = new THREE.Color(def.ghost ?? 0xffffff);
+    this.ghostDim.uniforms.uColor.value.copy(gc);
+    this.ghostHot.uniforms.uColor.value.copy(gc);
+    this.lineDim.color.copy(gc); this.lineHot.color.copy(gc);
+
+    const box = new THREE.Box3();
+    const coreGeo = plan.coreG.done();
+    if (coreGeo.attributes.position.count) {
+      coreGeo.computeBoundingBox();
+      box.union(coreGeo.boundingBox);
+      const core = new THREE.Mesh(coreGeo, this.mat);
+      core.castShadow = core.receiveShadow = true;
+      this.obj.add(core);
+      this.solids.push(core);
+    }
+
+    const c = V(), local = [];
+    // Keep explicit steps separate and split larger steps into tray-sized batches.
+    const batchSize = def.batch ?? 4;
+    for (const step of plan.steps) {
+      const firstSlot = this.slots.length;
+      for (const p of step) {
+        p.geo.computeBoundingBox();
+        p.geo.boundingBox.getCenter(c);
+        box.union(p.geo.boundingBox);
+        local.push(...corners(p.geo.boundingBox));
+        p.geo.translate(-c.x, -c.y, -c.z);
+        p.geo.computeBoundingSphere();
+        const mesh = new THREE.Mesh(p.geo, this.mat);
+        mesh.position.copy(c);
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.visible = show;
+        const ghost = new THREE.Mesh(p.geo, this.ghostDim);
+        ghost.position.copy(c);
+        ghost.visible = false;
+        ghost.renderOrder = 2;
+        let outline = null;
+        if (p.lines) {
+          p.lines.translate(-c.x, -c.y, -c.z);
+          outline = new THREE.LineSegments(p.lines, this.lineDim);
+          outline.renderOrder = 3;
+          ghost.add(outline);
+        }
+        this.obj.add(mesh, ghost);
+        const id = this.slots.length;
+        // a dozen points spread over the part's surface, for the reachability check
+        const pa = p.geo.attributes.position, samples = [];
+        for (let k = 0; k < 12; k++) { const vi = Math.floor((k + 0.5) / 12 * pa.count); samples.push(V().fromBufferAttribute(pa, vi)); }
+        this.slots.push({ samples, id, uid: `${def.id}.${id}`, step: this.steps.length, kind: p.kind ?? '#' + id, name: p.name, tol: p.tol, mesh, ghost, outline, filled: show, used: show, r: p.geo.boundingSphere.radius });
+        if (show) this.solids.push(mesh);
+      }
+      for (let start = firstSlot; start < this.slots.length; start += batchSize) {
+        const batch = this.slots.slice(start, start + batchSize);
+        for (const slot of batch) slot.step = this.steps.length;
+        this.steps.push(batch.map(slot => slot.id));
+      }
+    }
+
+    // centre the footprint on the origin, standing on the floor
+    const ctr = box.getCenter(V()), size = box.getSize(V());
+    this.size = size;
+    const podH = show ? 0.36 * Math.max(0.6, Math.max(size.x, size.z) * 0.62) : 0;
+    this.obj.position.set(-ctr.x, -box.min.y, -ctr.z);
+    this.root.position.set(0, podH, 0);
+    const foot = Math.max(size.x, size.z);
+    this.podium.visible = show;
+    if (show) { const k = Math.max(0.6, foot * 0.62); this.podium.scale.set(k * 1.05, k, k * 1.05); this.podium.position.y = podH - 0.36 * k; }
+    this.blob.scale.set(size.x * 1.5 + 0.4, 1, size.z * 1.5 + 0.4);
+    this.blob.position.y = podH + 0.003;
+    this.blob.material.opacity = show ? 0.12 : 0.2;
+    this.floor.scale.setScalar(foot * 12 + 10);
+    this.floor.visible = !show;   // on the home screen only the podium catches the shadow
+    this.blob.visible = true;
+
+    // camera frame: the corners of every part (plus the podium on the home screen), re-fitted
+    // each frame for the current viewing angle so the whole object always sits in the free area
+    const sph = box.getBoundingSphere(new THREE.Sphere());
+    const off = V().set(-ctr.x, podH - box.min.y, -ctr.z);
+    const pts = local.map(p => p.add(off));
+    if (show) { const k = this.podium.scale.x; pts.push(...corners(new THREE.Box3(V().set(-k, this.podium.position.y, -k), V().set(k, podH, k)))); }
+    const fb = new THREE.Box3().setFromPoints(pts);
+    this.center = fb.getCenter(V());
+    this.fitPts = pts.map(p => p.sub(this.center));
+    this.target.copy(this.center);
+    this.radius = sph.radius * 0.86 + (show ? podH * 0.6 : 0);
+    this.margin = show ? 1.0 : 1.14;
+    this.snapFit = true;
+    this._fitShadow();
+
+    this.zoom = 1;
+    this.pol = def.pol ?? 1.12;
+    const az = def.az ?? 0.6;
+    this.az = az - 0.9;
+    this.tween(1.1, t => { this.az = az - 0.9 * (1 - easeOut(t)); });
+    this.root.scale.setScalar(0.001);
+    this.tween(0.6, t => this.root.scale.setScalar(Math.max(0.001, easeBack(t))));
+    this.mode = show ? 'show' : 'play';
+    if (show) { this.spin = this.spinTo = 0.32; }
+    else this.setStep(0);
+    this.resize();
+    return this.steps.map(ids => ids.slice());
+  }
+
+  _cloudFrame(dt) {
+    const show = this.podium.visible || this.mode === 'world';
+    const D = this.dist * 1.7, hh = D * Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2)), hw = hh * this.cam.aspect;
+    for (const c of this.clouds) {
+      c.m.visible = show;
+      if (!show) continue;
+      c.u += c.sp * dt;
+      if (c.u > 1.4) c.u = -1.4; if (c.u < -1.4) c.u = 1.4;
+      c.m.position.set(c.u * hw, c.v * hh + Math.sin(this.time * 0.8 + c.ph) * hh * 0.015, -D);
+      c.m.scale.setScalar(c.s * hh * 0.21);
+      c.m.rotation.y = Math.sin(this.time * 0.3 + c.ph) * 0.25;
+    }
+  }
+
+  _fitShadow() {
+    const s = this.sun, R = this.radius * 1.3, t = this.target;
+    s.position.copy(t).add(V().set(-0.5, 1.0, 0.55).normalize().multiplyScalar(R * 3));
+    s.target.position.copy(t);
+    const c = s.shadow.camera;
+    c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = R * 0.5; c.far = R * 6;
+    c.updateProjectionMatrix();
+  }
+
+  setStep(i) {
+    this.stepIdx = i;
+    // the whole empty outline stays visible; only the tray changes from batch to batch
+    for (const s of this.slots) s.ghost.visible = !s.filled;
+    this._ghostMats();
+    // a new batch whose spots are round the back: swing the camera so they face the player
+    if (i > 0) {
+      const kinds = new Set(this.steps[i].map(id => this.slots[id].kind));
+      setTimeout(() => { if (this.stepIdx === i && !this.drag) this._reveal(this.slots.filter(s => !s.filled && kinds.has(s.kind))); }, 450);
+    }
+  }
+
+  _camAt(az, pol = this.pol, zoom = this.zoom) {
+    const d = this.dist / zoom, sp = Math.sin(pol);
+    return V().set(this.target.x + d * sp * Math.sin(az), this.target.y + d * Math.cos(pol), this.target.z + d * sp * Math.cos(az));
+  }
+
+  // Find the nearest tested angle that exposes more matching spots.
+  _revealAngle(slots) {
+    const seen = a => slots.reduce((n, s) => n + (this._occluded(s, this._camAt(a)) ? 0 : 1), 0);
+    let best = this.az, bestN = seen(this.az);
+    if (bestN === slots.length) return best;
+    for (const off of [0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) { const n = seen(this.az + off); if (n > bestN) { bestN = n; best = this.az + off; } }
+    return best;
+  }
+
+  _reveal(slots) {
+    const a0 = this.az, best = this._revealAngle(slots);
+    if (best === a0) return false;
+    this.vaz = this.vpol = 0;
+    this.tween(0.9, t => { this.az = a0 + (best - a0) * easeInOut(t); });
+    return true;
+  }
+
+  thumbFor(id, size = 168) { return this.snapshot([this.slots[id].mesh.geometry], size, { az: 0.55, pol: 1.05 }); }
+
+  // ---------- thumbnails (separate tiny renderer) ----------
+  snapshot(geos, size = 168, opts = {}) {
+    if (!this.tr) {
+      const cv = document.createElement('canvas');
+      this.tr = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      this.ts = new THREE.Scene();
+      const { hemi, sun } = makeLights(this.ts);
+      hemi.groundColor.set(0xd9d2ea);
+      sun.position.set(-0.5, 1.0, 0.7).multiplyScalar(50);
+      this.tc = new THREE.PerspectiveCamera(20, 1, 0.1, 500);
+      this.tg = new THREE.Group();
+      this.ts.add(this.tg);
+    }
+    this.tr.setPixelRatio(1);
+    this.tr.setSize(size, size, false);
+    const box = new THREE.Box3();
+    const meshes = geos.map(g => { const m = new THREE.Mesh(g, this.mat); this.tg.add(m); g.computeBoundingBox(); box.union(g.boundingBox); return m; });
+    const sph = box.getBoundingSphere(new THREE.Sphere());
+    const d = sph.radius / Math.sin(THREE.MathUtils.degToRad(10)) * (opts.fit || 1.02);
+    const az = opts.az ?? 0.6, pol = opts.pol ?? 1.1;
+    this.tc.position.set(sph.center.x + d * Math.sin(pol) * Math.sin(az), sph.center.y + d * Math.cos(pol), sph.center.z + d * Math.sin(pol) * Math.cos(az));
+    this.tc.near = d * 0.3; this.tc.far = d * 3; this.tc.updateProjectionMatrix();
+    this.tc.lookAt(sph.center);
+    this.tr.render(this.ts, this.tc);
+    const url = this.tr.domElement.toDataURL('image/png');
+    for (const m of meshes) this.tg.remove(m);
+    return url;
+  }
+
+  // a finished-object picture for level cards
+  levelThumb(def, size = 220) {
+    const plan = Engine.build(def);
+    const geos = [plan.coreG.done(), ...plan.steps.flat().map(p => p.geo)];
+    const url = this.snapshot(geos, size, { az: def.az ?? 0.6, pol: 1.15, fit: 1.0 });
+    geos.forEach(g => g.dispose());
+    return url;
+  }
+
+
+  // ---------- worlds (chapter dioramas) ----------
+  // One finished object as a single mesh, standing on the origin. Cached: worlds reuse them on every visit.
+  _objGeo(def) {
+    if (this.objGeos.has(def.id)) return this.objGeos.get(def.id);
+    const plan = Engine.build(def);
+    const list = [plan.coreG.done(), ...plan.steps.flat().map(p => p.geo)].filter(g => g.attributes.position.count);
+    let n = 0;
+    for (const g of list) n += g.attributes.position.count;
+    const merged = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal', 'color']) {
+      const arr = new Float32Array(n * 3);
+      let o = 0;
+      for (const g of list) { arr.set(g.attributes[name].array, o); o += g.attributes[name].array.length; }
+      merged.setAttribute(name, new THREE.BufferAttribute(arr, 3));
+    }
+    list.forEach(g => g.dispose());
+    merged.computeBoundingBox();
+    const b = merged.boundingBox, c = b.getCenter(V());
+    merged.translate(-c.x, -b.min.y, -c.z);
+    merged.computeBoundingBox(); merged.computeBoundingSphere();
+    const out = { geo: merged, size: merged.boundingBox.getSize(V()) };
+    this.keep.add(merged);
+    this.objGeos.set(def.id, out);
+    return out;
+  }
+
+  // A chapter's diorama with its five objects: built ones in full colour, the rest as glassy
+  // silhouettes. `next` glows with a bouncing marker; `arrive` drops in from above (just built).
+  loadWorld(ch, { defs, isDone, next = null, arrive = null }) {
+    this.clear();
+    this.mode = 'world';
+    this.podium.visible = false;
+    this.floor.visible = false;
+    this.blob.visible = false;
+    this.hemi.groundColor.set(0xd9d2ea);
+    const env = new G(0x7a86b8);
+    ch.env(env);
+    const envGeo = env.done();
+    const envMesh = new THREE.Mesh(envGeo, this.mat);
+    envMesh.castShadow = envMesh.receiveShadow = true;
+    this.obj.add(envMesh);
+    envGeo.computeBoundingBox();
+    const box = envGeo.boundingBox.clone();
+
+    this.world = { ch, spots: [], marker: null, arrive: null };
+    for (const sp of ch.spots) {
+      const def = defs(sp.id);
+      const { geo, size } = this._objGeo(def);
+      const k = sp.h / Math.max(size.y, 1e-3);
+      const group = new THREE.Group();
+      group.position.set(sp.x, sp.y ?? 0, sp.z);
+      group.rotation.y = sp.ry ?? 0;
+      const built = isDone(sp.id);
+      const mesh = new THREE.Mesh(geo, this.mat);
+      mesh.scale.setScalar(k);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.visible = built;
+      const ghost = new THREE.Mesh(geo, sp.id === next ? this.ghostNext : this.ghostWorld);
+      ghost.scale.setScalar(k);
+      ghost.renderOrder = 2;
+      ghost.visible = !built;
+      group.add(mesh, ghost);
+      this.obj.add(group);
+      const s = { id: sp.id, group, mesh, ghost, k, h: sp.h, foot: Math.max(size.x, size.z) * k };
+      this.world.spots.push(s);
+      const foot = Math.max(size.x, size.z) * k;
+      if (sp.id === next && !built) this.world.marker = this._marker(group, sp.h, foot);
+      if (sp.id === arrive) { this.world.arrive = s; mesh.visible = false; ghost.visible = true; }
+    }
+
+    // frame the whole diorama, standing on the floor and centred on the origin
+    const ctr = box.getCenter(V()), size = box.getSize(V());
+    this.size = size;
+    this.obj.position.set(-ctr.x, -box.min.y, -ctr.z);
+    this.root.position.set(0, 0, 0);
+    const off = V().set(-ctr.x, -box.min.y, -ctr.z);
+    const pts = corners(box).map(p => p.add(off));
+    const fb = new THREE.Box3().setFromPoints(pts);
+    this.center = fb.getCenter(V());
+    this.fitPts = pts.map(p => p.sub(this.center));
+    this.target.copy(this.center);
+    this.radius = box.getBoundingSphere(new THREE.Sphere()).radius * 0.8;
+    this.margin = 1.0;
+    this.snapFit = true;
+    this._fitShadow();
+
+    // a corner view of the room; the player may swing it a little either way, never round the back
+    const az = ch.az ?? 0.72, turn = ch.turn ?? 0.75;
+    this.azLimit = [az - turn, az + turn];
+    this.zoom = 1; this.vaz = this.vpol = 0;
+    this.pol = ch.pol ?? 1.0;
+    this.az = az - 0.5;
+    this.tween(1.0, t => { this.az = az - 0.5 * (1 - easeOut(t)); });
+    if (this.world.arrive) {
+      // coming back from building: a gentle settle rather than a pop, and no swing of the view
+      this.tweens = [];
+      this.az = az;
+      this.root.scale.setScalar(0.92);
+      this.tween(0.5, t => this.root.scale.setScalar(0.92 + 0.08 * easeOut(t)));
+    } else {
+      this.root.scale.setScalar(0.001);
+      this.tween(0.6, t => this.root.scale.setScalar(Math.max(0.001, easeBack(t))));
+    }
+    this.resize();
+    if (this.world.arrive) setTimeout(() => this._arrive(this.world), 550);
+  }
+
+  // a soft, glowing ring on the floor around the next object to build (pulses gently)
+  _marker(group, h, foot) {
+    const r = Math.max(0.35, foot * 0.62);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.86, r, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
+    ring.position.y = 0.09;   // just above rugs and floor trims
+    ring.renderOrder = 3;
+    group.add(ring);
+    return ring;
+  }
+
+  // the object just built drops onto its spot with a bounce; its silhouette makes way
+  _arrive(world) {
+    const s = world.arrive;
+    if (!s || this.world !== world) return;
+    const { mesh, ghost, k } = s;
+    const y0 = 2.6;
+    mesh.visible = true;
+    this.tween(0.55, t => {
+      const fall = t < 0.7 ? 1 - Math.pow(t / 0.7, 2) : 0;                // falls in…
+      const bounce = t >= 0.7 ? Math.sin((t - 0.7) / 0.3 * Math.PI) * 0.18 : 0;   // …and hops once
+      mesh.position.y = y0 * fall + bounce;
+      mesh.scale.setScalar(k * (0.55 + 0.45 * Math.min(1, t / 0.6)));
+      ghost.visible = t < 0.7;
+    }, () => {
+      mesh.position.y = 0;
+      ghost.visible = false;
+      this.tween(0.3, t => { const q = Math.sin(t * Math.PI) * (1 - t); mesh.scale.set(k * (1 + 0.12 * q), k * (1 - 0.14 * q), k * (1 + 0.12 * q)); }, () => mesh.scale.setScalar(k));
+      s.group.updateWorldMatrix(true, true);
+      this._burst(s.group.getWorldPosition(V()).add(V().set(0, s.h * 0.5, 0)), Math.max(0.4, s.h * 0.35));
+      this.cb.onArrive && this.cb.onArrive(s.id);
+    });
+  }
+
+  // after an object lands: the next one to build lights up and gets the bouncing marker
+  setWorldNext(id) {
+    const w = this.world;
+    if (!w) return;
+    if (w.marker) { w.marker.parent.remove(w.marker); w.marker.geometry.dispose(); w.marker.material.dispose(); w.marker = null; }
+    for (const s of w.spots) if (s.ghost.visible || !s.mesh.visible) s.ghost.material = s.id === id ? this.ghostNext : this.ghostWorld;
+    const s = w.spots.find(s => s.id === id);
+    if (s) w.marker = this._marker(s.group, s.h, s.foot);
+  }
+
+  // ease the camera toward one object of the world (amount 0..1, plus an optional extra zoom for diving in)
+  worldFocus(id, amount = 1, dur = 0.8, zoomTo = null) {
+    const s = this.world?.spots.find(s => s.id === id);
+    if (!s) return;
+    s.group.updateWorldMatrix(true, false);
+    this.focus = s.group.getWorldPosition(V()).add(V().set(0, s.h * 0.45, 0));
+    const k0 = this.focusK || 0, z0 = this.zoom;
+    this.tween(dur, t => {
+      const e = easeInOut(t);
+      this.focusK = k0 + (amount - k0) * e;
+      if (zoomTo) this.zoom = z0 + (zoomTo - z0) * e;
+    });
+  }
+
+  // screen-space left/right edges (CSS px) of the whole diorama, as currently framed
+  worldScreenSpan() {
+    if (this.mode !== 'world' || !this.fitPts) return null;
+    this._placeCam();
+    const rect = this.canvas.getBoundingClientRect();
+    let x0 = Infinity, x1 = -Infinity;
+    for (const p of this.fitPts) {
+      const v = p.clone().add(this.center).project(this.cam);
+      const x = rect.left + (v.x + 1) / 2 * rect.width;
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+    }
+    return { left: x0, right: x1 };
+  }
+
+  // CSS pixel position of a world object (for the spotlight behind it), or null
+  worldSpotScreen(id) {
+    const s = this.world?.spots.find(s => s.id === id);
+    if (!s) return null;
+    const p = s.group.getWorldPosition(V()).add(V().set(0, s.h * 0.45, 0)).project(this.cam);
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: rect.left + (p.x + 1) / 2 * rect.width, y: rect.top + (1 - p.y) / 2 * rect.height, r: s.foot };
+  }
+
+  // chapter complete: the camera sweeps slowly from side to side to show the whole little world
+  worldShowcase(on = true) {
+    this.sweep = on ? 1 : 0;
+    this.sweepT = 0;
+    // while showing off, leave a little air round the whole world so no corner is ever cut off as it turns
+    if (this.mode === 'world') this.margin = on ? 1.06 : 1.0;
+  }
+
+  // which object spot sits under a screen point (CSS px), or null
+  worldSpotAt(x, y) {
+    if (!this.world) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    this.ray.setFromCamera(new THREE.Vector2((x - rect.left) / rect.width * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1), this.cam);
+    this.ray.far = Infinity;
+    const hit = this.ray.intersectObjects(this.world.spots.flatMap(s => [s.mesh, s.ghost]), false)[0];
+    return hit ? this.world.spots.find(s => s.mesh === hit.object || s.ghost === hit.object)?.id ?? null : null;
+  }
+
+  // ---------- camera ----------
+  resize() {
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
+    this.w = w; this.h = h;
+    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.r.setSize(w, h, false);
+    this.cam.aspect = w / h;
+    this._fit();
+  }
+
+  _fit() {
+    this.cam.setViewOffset(this.w, this.h, ((this.pad.right || 0) - (this.pad.left || 0)) / 2, (this.pad.bottom - this.pad.top) / 2, this.w, this.h);
+    this.cam.updateProjectionMatrix();
+    this._autoFrame(0);
+  }
+
+  // auto zoom / pan: the camera distance and aim that fit every part inside the free area
+  // (between the header and the tray) from the current angle; eased so it never jumps
+  _autoFrame(dt) {
+    if (!this.fitPts) return;
+    const w = this.w, h = this.h, { top, bottom, left = 0, right = 0 } = this.pad;
+    const freeH = Math.max(h - top - bottom, 120), freeW = Math.max(w - left - right, 120);
+    const t = Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2));
+    const tv = t * freeH / h / this.margin, th = t * this.cam.aspect * freeW / w / this.margin;
+    const sp = Math.sin(this.pol);
+    const back = V().set(sp * Math.sin(this.az), Math.cos(this.pol), sp * Math.cos(this.az));
+    const r = V().crossVectors(V().set(0, 1, 0), back).normalize(), u = V().crossVectors(back, r);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of this.fitPts) { const x = p.dot(r), y = p.dot(u); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const sx = (x0 + x1) / 2, sy = (y0 + y1) / 2;
+    let need = 0;
+    for (const p of this.fitPts) {
+      const a = p.dot(back);
+      need = Math.max(need, a + Math.abs(p.dot(r) - sx) / th, a + Math.abs(p.dot(u) - sy) / tv);
+    }
+    const aim = this.center.clone().addScaledVector(r, sx).addScaledVector(u, sy);
+    if (this.focus && this.focusK > 0) { aim.lerp(this.focus, 0.6 * this.focusK); need *= 1 - 0.3 * this.focusK; }
+    // snap on a fresh level, otherwise glide (layout changes such as the finish card ease in too)
+    const k = this.snapFit ? 1 : dt ? 1 - Math.exp(-dt * 3.5) : 0;
+    this.dist += (need - this.dist) * k;
+    this.target.lerp(aim, k);
+    this.cam.far = this.dist * 4;
+    this.cam.near = Math.max(0.05, this.dist * 0.15);
+    this.cam.updateProjectionMatrix();
+  }
+
+  setPad(top, bottom, left = 0, right = 0) { this.pad = { top, bottom, left, right }; this.resize(); }
+
+  _placeCam() {
+    this.cam.position.copy(this._camAt(this.az + this.dragYaw, this.pol, this.zoom * this.dragZoom));
+    this.cam.lookAt(this.target);
+    this.cam.updateMatrixWorld();
+  }
+
+  // swipe to turn the object (never while a part is being dragged), pinch / wheel to zoom a little
+  _bind() {
+    const cv = this.canvas;
+    cv.addEventListener('pointerdown', e => {
+      if (this.drag || this.locked) return;
+      cv.setPointerCapture(e.pointerId);
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.vaz = this.vpol = 0;
+      this.spinHold = 2.5;
+      if (this.pointers.size === 2) this.pinch = this._pinchDist();
+      this.cb.onTouch && this.cb.onTouch();
+    });
+    cv.addEventListener('pointermove', e => {
+      const p = this.pointers.get(e.pointerId);
+      if (!p || this.drag) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (this.pointers.size === 1) {
+        const k = 5 / Math.min(this.w, this.h);
+        this.vaz = -dx * k; this.vpol = -dy * k * 0.5;
+        this.az += this.vaz; this.pol = clamp(this.pol + this.vpol, POL_MIN, POL_MAX);
+        if (Math.abs(dx) > 2) this.cb.onTurn && this.cb.onTurn();
+      } else if (this.pointers.size === 2) {
+        const d = this._pinchDist();
+        if (this.pinch > 0) this.zoom = clamp(this.zoom * d / this.pinch, 0.85, 1.7);
+        this.pinch = d;
+      }
+    });
+    const up = e => { this.pointers.delete(e.pointerId); this.pinch = 0; };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { e.preventDefault(); this.zoom = clamp(this.zoom * Math.exp(-e.deltaY * 0.001), 0.85, 1.7); }, { passive: false });
+  }
+  _pinchDist() { const [a, b] = [...this.pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  // ---------- helpers ----------
+  tween(dur, update, done) { this.tweens.push({ t: 0, dur, update, done }); }
+  // +/- buttons: a quick eased step, within the same limits as pinch / wheel
+  zoomBy(f) {
+    const prev = this.tweens.indexOf(this._zt);
+    if (prev >= 0) this.tweens.splice(prev, 1);
+    const z0 = this.zoom, z1 = clamp((prev >= 0 ? this._zt.goal : z0) * f, 0.85, 1.7);
+    this._zt = { t: 0, dur: 0.28, goal: z1, update: t => { this.zoom = z0 + (z1 - z0) * (1 - (1 - t) ** 3); } };
+    this.tweens.push(this._zt);
+    return z1;
+  }
+
+  _screen(world, out = { x: 0, y: 0 }) {
+    const v = world.clone().project(this.cam);
+    out.x = (v.x * 0.5 + 0.5) * this.w; out.y = (-v.y * 0.5 + 0.5) * this.h;
+    return out;
+  }
+
+  // is this slot hidden behind built geometry from the given camera position?
+  _occluded(slot, camPos = this.cam.position) {
+    const c = slot.mesh.getWorldPosition(V());
+    const fwd = c.clone().sub(camPos).normalize();
+    const right = V().crossVectors(fwd, V().set(0, 1, 0)).normalize();
+    const up = V().crossVectors(right, fwd);
+    const sr = slot.r * this.root.scale.x, k = sr * 0.45;
+    const pts = [c, c.clone().addScaledVector(right, k), c.clone().addScaledVector(right, -k), c.clone().addScaledVector(up, k), c.clone().addScaledVector(up, -k)];
+    // a spot counts as reachable if, along any of these sight lines, nothing built sits in front of the
+    // spot's own near surface (not its centre: parts like a windshield or a band around a body have their
+    // centre inside another part but are still plainly visible and reachable)
+    for (const p of pts) {
+      const dir = p.clone().sub(camPos);
+      const len = dir.length();
+      this.ray.set(camPos, dir.normalize());
+      this.ray.far = Infinity;
+      const own = this.ray.intersectObject(slot.ghost, false)[0];
+      this.ray.far = Math.max((own ? own.distance : len - sr * 0.7) - sr * 0.02, 0.01);
+      if (this.ray.intersectObjects(this.solids, false).length === 0) return false;
+    }
+    // and a handful of points on the part's own surface (rings, bands and parts tucked under others)
+    slot.mesh.updateWorldMatrix(true, false);
+    for (const q of slot.samples) {
+      const p = q.clone().applyMatrix4(slot.mesh.matrixWorld);
+      const dir = p.sub(camPos);
+      const len = dir.length();
+      this.ray.set(camPos, dir.normalize());
+      this.ray.far = Math.max(len - sr * 0.04, 0.01);
+      if (this.ray.intersectObjects(this.solids, false).length === 0) return false;
+    }
+    return true;
+  }
+
+  // placeholder looks: dim, hot (a matching part is near / being hinted) or ready (drop now to snap)
+  // placeholder looks. Holding a part: its spots glow green (bright and swelling once close enough
+  // to snap), every other spot fades back. Otherwise: all spots plain, or one glowing for a hint.
+  _ghostMats(ready = null) {
+    const d = this.drag;
+    for (const slot of this.slots) {
+      if (!slot.ghost.visible) continue;
+      slot.ghost.material = slot === ready ? this.ghostReady
+        : d ? (slot.kind === d.kind ? this.ghostMatch : this.ghostFaint)
+        : slot === this.hintSlot ? this.ghostHot : this.ghostDim;
+      if (slot.outline) slot.outline.material = slot === ready ? this.lineReady : this.lineDim;
+    }
+  }
+
+  // ---------- drag & snap ----------
+  beginDrag(id, x, y, touch) {
+    if (this.drag) return false;
+    const src = this.slots[id];
+    if (!src || src.used) return false;
+    for (const p of this.pointers.keys()) this.pointers.delete(p);
+    this.vaz = this.vpol = 0;
+    const mesh = new THREE.Mesh(src.mesh.geometry, this.mat);
+    mesh.renderOrder = 5;
+    this.scene.add(mesh);
+    this.drag = { id, kind: src.kind, mesh, lift: touch ? 70 : 0, k: 0.45, want: 1.14, ready: null, px: x, tilt: 0, viewMatrix: new THREE.Matrix4() };
+    this.moveDrag(x, y);
+    const open = this.slots.filter(s => !s.filled && s.kind === src.kind);
+    const visible = open.find(slot => !this._occluded(slot));
+    // Very small pieces benefit from a modest close-up. Keep the player's orbit and zoom separate.
+    if (!this.reducedMotion.matches && src.r < this.radius * 0.17 && open.length) {
+      const zoom = Math.max(1, Math.min(1.12, 1.7 / this.zoom));
+      let yaw = 0;
+      if (visible) {
+        const offset = visible.mesh.getWorldPosition(V()).sub(this.target);
+        if (Math.hypot(offset.x, offset.z) >= this.radius * 0.1) {
+          const angle = Math.atan2(offset.x, offset.z) - this.az;
+          const turn = clamp(Math.atan2(Math.sin(angle), Math.cos(angle)), -0.45, 0.45);
+          if (!this._occluded(visible, this._camAt(this.az + turn, this.pol, this.zoom * zoom))) yaw = turn;
+        }
+      } else {
+        yaw = this._revealAngle(open) - this.az;
+      }
+      this.drag.focus = { yaw, zoom };
+    } else if (!visible) {
+      this._reveal(open);
+    }
+    return true;
+  }
+
+  _dragPlane() {
+    const toCam = this.cam.position.clone().sub(this.target).normalize();
+    const D = this.cam.position.distanceTo(this.target);
+    const near = Math.min(this.radius * 1.1, D * 0.45);
+    return { toCam, D, near, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(toCam, this.target.clone().addScaledVector(toCam, near)) };
+  }
+
+  _onPlane(px, py, plane) {
+    this.ray.setFromCamera(new THREE.Vector2(px / this.w * 2 - 1, -(py / this.h) * 2 + 1), this.cam);
+    this.ray.far = Infinity;
+    return this.ray.ray.intersectPlane(plane, V());
+  }
+
+  moveDrag(x, y) {
+    const d = this.drag;
+    if (!d) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    const px = x - rect.left, py = y - rect.top - d.lift;
+    d.tilt = clamp(d.tilt + (x - d.px) * 0.004, -0.35, 0.35);
+    d.px = x;
+    d.sx = px; d.sy = py;
+    return this._syncDrag();
+  }
+
+  _syncDrag() {
+    const d = this.drag;
+    const px = d.sx, py = d.sy;
+    d.viewMatrix.copy(this.cam.matrixWorld);
+    const { D, near, plane } = this._dragPlane();
+    const hit = this._onPlane(px, py, plane);
+    if (hit) d.mesh.position.copy(hit);
+    d.base = (D - near) / D * this.root.scale.x;   // same on-screen size as when placed
+    this._nearest(px, py);
+    const ready = this._dropSlot(d);
+    if (ready !== d.ready) { d.ready = ready; if (ready) this.cb.onReady && this.cb.onReady(); }
+    d.want = ready ? 1.0 : 1.14;   // slightly enlarged while held, settles to true size over its spot
+    this._ghostMats(ready);
+    return d.best;
+  }
+
+  _nearest(px, py) {
+    const d = this.drag;
+    let best = null, bd = Infinity;
+    const s = { x: 0, y: 0 };
+    for (const slot of this.slots) {
+      if (slot.filled || slot.kind !== d.kind) continue;
+      this._screen(slot.mesh.getWorldPosition(V()), s);
+      const dd = Math.hypot(s.x - px, s.y - py) / slot.tol;
+      if (dd < bd) { bd = dd; best = slot; }
+    }
+    d.best = best; d.bestDist = bd;
+    return best;
+  }
+
+  // on-screen radius (CSS px) of a spot from the current camera
+  _spotPx(slot) {
+    const c = slot.mesh.getWorldPosition(V());
+    return slot.r * this.root.scale.x / c.distanceTo(this.cam.position) * (this.h / 2) / Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2));
+  }
+
+  get snapR() { return Math.max(44, Math.min(this.w, this.h) * 0.085) * Math.sqrt(this.zoom); }
+
+  _dropSlot(drag) {
+    const slot = drag.best;
+    if (slot && !slot.filled && drag.bestDist < this.snapR && !this._occluded(slot)) return slot;
+    return null;
+  }
+
+  // home: screen point of the part's tray card, where a missed part glides back to
+  endDrag(home) {
+    const d = this.drag;
+    if (!d) return false;
+    this.drag = null;
+    const slot = this._dropSlot(d);
+    this._ghostMats();
+    if (slot) { this._place(slot, d); return true; }
+    const m = d.mesh, from = m.position.clone(), s0 = m.scale.x, q0 = m.quaternion.clone();
+    let to = from.clone();
+    if (home) {
+      const rect = this.canvas.getBoundingClientRect();
+      const hit = this._onPlane(home.x - rect.left, home.y - rect.top, this._dragPlane().plane);
+      if (hit) to = hit;
+    }
+    this.returning.push(m);
+    this.tween(0.38, t => {
+      const e = easeInOut(t);
+      m.position.lerpVectors(from, to, e);
+      m.scale.setScalar(s0 * (1 - 0.55 * e));
+      m.quaternion.slerpQuaternions(q0, new THREE.Quaternion(), e);
+    }, () => {
+      this.scene.remove(m);
+      this.returning = this.returning.filter(r => r !== m);
+      this.cb.onReturned && this.cb.onReturned(d.id);
+    });
+    const hidden = !!d.best && d.bestDist < this.snapR && this._occluded(d.best);
+    this.cb.onMiss && this.cb.onMiss(d.id, hidden);
+    return false;
+  }
+
+  _place(slot, d) {
+    this.slots[d.id].used = true;
+    slot.filled = true;
+    slot.ghost.visible = false;
+    const m = slot.mesh;
+    m.visible = true;
+    if (d) {
+      const from = this.obj.worldToLocal(d.mesh.position.clone());
+      const to = m.position.clone(), s0 = d.mesh.scale.x / this.root.scale.x;
+      this.scene.remove(d.mesh);
+      m.position.copy(from); m.scale.setScalar(s0);
+      this.tween(0.18, t => { const e = easeOut(t); m.position.lerpVectors(from, to, e); m.scale.setScalar(s0 + (1 - s0) * e); }, () => {
+        m.position.copy(to);
+        this._burst(m.getWorldPosition(V()), slot.r * this.root.scale.x);
+        // a soft squash-and-settle as it clicks in
+        this.tween(0.34, t => {
+          const k = Math.sin(t * Math.PI) * (1 - t);
+          m.scale.set(1 + 0.1 * k, 1 - 0.12 * k, 1 + 0.1 * k);
+        }, () => { m.scale.setScalar(1); });
+        this.solids.push(m);
+      });
+    }
+    const placed = this.slots.filter(s => s.filled).length;
+    this.cb.onPlace && this.cb.onPlace(d.id, placed, this.slots.length, slot);
+    const si = this.stepIdx;
+    if (this.steps[si].every(i => this.slots[i].used)) {
+      const last = placed === this.slots.length;
+      setTimeout(() => { last ? (this.cb.onLevelDone && this.cb.onLevelDone()) : (this.cb.onStepDone && this.cb.onStepDone(si + 1)); }, 480);
+    }
+  }
+
+  // place a specific tray part automatically (testing)
+  autoPlace(id) {
+    const src = this.slots[id];
+    if (!src || src.used) return false;
+    const slot = this.slots.find(s => !s.filled && s.kind === src.kind);
+    if (!slot) return false;
+    const toCam = this.cam.position.clone().sub(this.target).normalize();
+    const mesh = new THREE.Mesh(src.mesh.geometry, this.mat);
+    mesh.position.copy(slot.mesh.getWorldPosition(V()).addScaledVector(toCam, this.radius * 0.6));
+    mesh.scale.setScalar(0.7 * this.root.scale.x);
+    this._place(slot, { id, mesh });
+    return true;
+  }
+
+  // screen position (CSS px) of an open, visible spot this part fits, or null
+  spotFor(id) {
+    const kind = this.slots[id]?.kind;
+    const open = this.slots.filter(s => !s.filled && s.kind === kind);
+    const slot = open.find(s => !this._occluded(s)) || open[0];
+    if (!slot) return null;
+    const p = slot.mesh.getWorldPosition(V()).project(this.cam);
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: rect.left + (p.x + 1) / 2 * rect.width, y: rect.top + (1 - p.y) / 2 * rect.height };
+  }
+
+  // turn the object so an open spot is in view and make it glow; returns a tray part id that fits it
+  hint(preferId) {
+    let slot = null;
+    const kinds = new Set(this.slots.filter(s => !s.used && s.step === this.stepIdx).map(s => s.kind));
+    if (preferId != null) { const k = this.slots[preferId].kind; slot = this.slots.find(s => !s.filled && s.kind === k); }
+    slot = slot || this.slots.find(s => !s.filled && kinds.has(s.kind));
+    if (!slot) return null;
+    const c = slot.mesh.getWorldPosition(V());
+    const want = Math.atan2(c.x - this.target.x, c.z - this.target.z);
+    const d = this.dist / this.zoom, pol = clamp(this.pol, 0.95, 1.2);
+    let bestAz = this.az;
+    const base = Math.hypot(c.x - this.target.x, c.z - this.target.z) > this.radius * 0.15 ? want : this.az;
+    for (const off of [0.35, -0.35, 0.8, -0.8, 0, 1.3, -1.3, 2, -2, Math.PI]) {
+      const a = base + off;
+      const cp = V().set(this.target.x + d * Math.sin(pol) * Math.sin(a), this.target.y + d * Math.cos(pol), this.target.z + d * Math.sin(pol) * Math.cos(a));
+      if (!this._occluded(slot, cp)) { bestAz = a; break; }
+    }
+    const a0 = this.az, p0 = this.pol;
+    let da = (bestAz - a0) % (Math.PI * 2);
+    if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
+    this.vaz = this.vpol = 0;
+    this.tween(0.8, t => { const e = easeInOut(t); this.az = a0 + da * e; this.pol = p0 + (pol - p0) * e; });
+    this.hintSlot = slot;
+    this.hintUntil = this.time + 2.2;
+    if (!this.drag) this._ghostMats();
+    return this.slots.find(s => !s.used && s.step === this.stepIdx && s.kind === slot.kind)?.id ?? null;
+  }
+
+  _burst(pos, r) {
+    const cols = [0xffffff, 0xfff2b0, 0xffffff];
+    for (let i = 0; i < 9; i++) {
+      const m = new THREE.Mesh(this.sparkGeo, new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true }));
+      m.position.copy(pos);
+      const a = (i / 9) * Math.PI * 2;
+      const v = V().set(Math.cos(a), 0.6 + Math.random() * 0.5, Math.sin(a)).normalize().multiplyScalar((0.9 + r * 1.4) * (0.8 + Math.random() * 0.5));
+      m.scale.setScalar(Math.max(0.6, r * 1.2));
+      this.scene.add(m);
+      this.sparks.push({ m, v, t: 0, s: m.scale.x });
+    }
+  }
+
+  // finished: a gentle bounce, then a slow showcase turn
+  celebrate(calm) {
+    this.spinTo = calm ? 0.28 : 0.55;   // turn slower while the object shows off its own animation
+    const p0 = this.pol, z0 = this.zoom;
+    this.tween(1.2, t => { const e = easeInOut(t); this.pol = p0 + (1.12 - p0) * e; this.zoom = z0 + (1 - z0) * e; });
+    this.tween(0.55, t => this.root.scale.setScalar(1 + 0.06 * Math.sin(t * Math.PI)));
+  }
+
+  // ---------- frame ----------
+  _frame(dt) {
+    this.time += dt;
+    if (this.alive) this.alive(dt);
+    for (let i = this.tweens.length - 1; i >= 0; i--) {
+      const tw = this.tweens[i];
+      tw.t += dt / tw.dur;
+      tw.update(Math.min(tw.t, 1));
+      if (tw.t >= 1) { this.tweens.splice(i, 1); tw.done && tw.done(); }
+    }
+    if (this.pointers.size === 0) {
+      this.az += this.vaz; this.pol = clamp(this.pol + this.vpol, POL_MIN, POL_MAX);
+      const f = Math.pow(0.004, dt);
+      this.vaz *= f; this.vpol *= f;
+    }
+    // showcase turn: eases in, and pauses for a moment after the player turns it by hand
+    this.spinHold = Math.max(0, (this.spinHold || 0) - dt);
+    this.spin += ((this.spinHold > 0 || this.pointers.size ? 0 : this.spinTo) - this.spin) * (1 - Math.exp(-dt * 1.5));
+    this.az += this.spin * dt;
+    if (this.azLimit) {
+      // worlds: a slow side-to-side sweep when showing off, and never past the walls
+      const [a0, a1] = this.azLimit;
+      if (this.sweep && !this.pointers.size && !(this.spinHold > 0)) { this.sweepT = (this.sweepT || 0) + dt; this.az += ((a0 + a1) / 2 + Math.sin(this.sweepT * 0.45) * (a1 - a0) * 0.45 - this.az) * Math.min(1, dt * 1.5); }
+      if (this.az < a0) { this.az = a0; this.vaz = 0; }
+      if (this.az > a1) { this.az = a1; this.vaz = 0; }
+      this.pol = clamp(this.pol, 0.8, 1.25);
+    }
+    if (this.world?.marker) { const m = this.world.marker, q = 0.5 + 0.5 * Math.sin(this.time * 3.2); m.scale.setScalar(1 + 0.12 * q); m.material.opacity = 0.35 + 0.5 * (1 - q); }
+
+    const d = this.drag;
+    const focus = d?.focus;
+    const easeFocus = 1 - Math.exp(-dt * 10);
+    const yawDelta = (focus?.yaw ?? 0) - this.dragYaw;
+    const zoomDelta = (focus?.zoom ?? 1) - this.dragZoom;
+    this.dragYaw += Math.abs(yawDelta) < 0.001 ? yawDelta : yawDelta * easeFocus;
+    this.dragZoom += Math.abs(zoomDelta) < 0.001 ? zoomDelta : zoomDelta * easeFocus;
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 5);
+    this.ghostHot.uniforms.uBase.value = 0.26 + 0.1 * pulse;
+    this.ghostMatch.uniforms.uBase.value = 0.28 + 0.1 * pulse;
+    this.ghostReady.uniforms.uBase.value = 0.62 + 0.14 * pulse;
+    this.ghostNext.uniforms.uBase.value = 0.22 + 0.16 * pulse;
+    // the spot the part will snap into swells gently so it can't be missed
+    for (const s of this.slots) {
+      const k = s.ghost.material === this.ghostReady ? 1.13 + 0.04 * pulse : 1;
+      s.ghost.scale.setScalar(s.ghost.scale.x + (k - s.ghost.scale.x) * Math.min(1, dt * 14));
+    }
+    this._autoFrame(dt);
+    this.snapFit = false;
+    this._cloudFrame(dt);
+    if (this.hintSlot && this.time >= this.hintUntil) {
+      this.hintSlot = null;
+      if (!this.drag) this._ghostMats();
+    }
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const s = this.sparks[i];
+      s.t += dt * 1.8;
+      s.v.multiplyScalar(Math.pow(0.15, dt));
+      s.m.position.addScaledVector(s.v, dt);
+      s.m.material.opacity = 1 - s.t;
+      s.m.scale.setScalar(s.s * (1 - s.t * 0.6));
+      s.m.rotation.y += dt * 4;
+      if (s.t >= 1) { this.scene.remove(s.m); s.m.material.dispose(); this.sparks.splice(i, 1); }
+    }
+    this._placeCam();
+    if (d) {
+      // The pointer can stay still while the camera moves. Reproject the piece and its snap target.
+      if (!d.viewMatrix.equals(this.cam.matrixWorld)) this._syncDrag();
+      d.k += (d.want - d.k) * (1 - Math.exp(-dt * 16));
+      d.mesh.scale.setScalar(d.base * d.k);
+      d.tilt *= Math.pow(0.02, dt);
+      d.mesh.quaternion.setFromAxisAngle(this.cam.getWorldDirection(V()), d.tilt);
+    }
+    this.r.render(this.scene, this.cam);
+  }
+}
