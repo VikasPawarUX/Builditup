@@ -1,6 +1,7 @@
 export default {
   "name": "Dansk",
   "messages": {
+    "objectComplete": "Genstand {n}/{total} færdig",
     "replayTip": "Tryk for at bygge igen!",
     "loading": "Indlæser",
     "retry": "Prøv igen",

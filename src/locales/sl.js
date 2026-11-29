@@ -1,6 +1,7 @@
 export default {
   "name": "Slovenščina",
   "messages": {
+    "objectComplete": "Predmet {n}/{total} končan",
     "replayTip": "Tapni in zgradi znova!",
     "loading": "Nalaganje",
     "retry": "Poskusi znova",

@@ -1,6 +1,7 @@
 export default {
   "name": "Svenska",
   "messages": {
+    "objectComplete": "Föremål {n}/{total} klart",
     "replayTip": "Tryck för att bygga igen!",
     "loading": "Laddar",
     "retry": "Försök igen",

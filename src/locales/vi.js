@@ -1,6 +1,7 @@
 export default {
   "name": "Tiếng Việt",
   "messages": {
+    "objectComplete": "Đã ráp đồ vật {n}/{total}",
     "replayTip": "Chạm để lắp lại!",
     "loading": "Đang tải",
     "retry": "Thử lại",

@@ -1,6 +1,7 @@
 export default {
   "name": "ไทย",
   "messages": {
+    "objectComplete": "ประกอบของชิ้นที่ {n}/{total} สำเร็จ",
     "replayTip": "แตะเพื่อต่อใหม่!",
     "loading": "กำลังโหลด",
     "retry": "ลองอีกครั้ง",

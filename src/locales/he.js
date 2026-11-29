@@ -1,6 +1,7 @@
 export default {
   "name": "עברית",
   "messages": {
+    "objectComplete": "חפץ {n}/{total} הושלם",
     "replayTip": "הקישו כדי לבנות שוב!",
     "loading": "בטעינה",
     "retry": "נסו שוב",

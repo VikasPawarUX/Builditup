@@ -1,6 +1,7 @@
 export default {
   "name": "Català",
   "messages": {
+    "objectComplete": "Objecte {n}/{total} completat",
     "replayTip": "Toca per tornar a muntar!",
     "loading": "Carregant",
     "retry": "Torna-ho a provar",

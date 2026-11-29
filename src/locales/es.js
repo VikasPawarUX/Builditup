@@ -1,6 +1,7 @@
 export default {
   "name": "Español",
   "messages": {
+    "objectComplete": "Objeto {n}/{total} completado",
     "replayTip": "¡Toca para volver a construir!",
     "loading": "Cargando",
     "retry": "Reintentar",

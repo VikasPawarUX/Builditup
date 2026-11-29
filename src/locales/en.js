@@ -1,6 +1,7 @@
 export default {
   "name": "English",
   "messages": {
+    "objectComplete": "Object {n}/{total} Complete",
     "replayTip": "Tap to build again!",
     "loading": "Loading",
     "retry": "Retry",

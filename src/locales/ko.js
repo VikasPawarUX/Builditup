@@ -1,6 +1,7 @@
 export default {
   "name": "한국어",
   "messages": {
+    "objectComplete": "아이템 {n}/{total} 완성",
     "replayTip": "눌러서 다시 조립!",
     "loading": "불러오는 중",
     "retry": "다시 시도",

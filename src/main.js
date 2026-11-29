@@ -8,7 +8,7 @@ import { poki } from './poki.js';
 import { celebrate, stopConfetti } from './confetti.js';
 import { startAlive } from './alive.js';
 import { chapters, chapterOf } from './chapters.js';
-import { detectLanguage, languages, loadLanguage, localize } from './i18n.js';
+import { detectLanguage, languages, loadLanguage, localize } from './i18n.js?object-complete';
 import { progression } from './progression.js';
 
 const $ = id => document.getElementById(id);
@@ -146,7 +146,7 @@ function layout() {
     if (!$('wdone').classList.contains('hidden')) {
       if (sideCard.matches) return engine.setPad(top, 16, 0, innerWidth - $('wdone').getBoundingClientRect().left + 8);
       if (portraitCompletion.matches) {
-        return engine.setPad(top, completionBottom('wdone', 'wsheet', 'wStar'), 0, 0, progression.showcaseReframe);
+        return engine.setPad(top, completionBottom('wdone', 'wsheet', 'wGlobe'), 0, 0, progression.showcaseReframe);
       }
       const panelHeight = H - $('wdone').getBoundingClientRect().top;
       return engine.setPad(top, panelHeight - 30);
@@ -158,6 +158,10 @@ function layout() {
     return;
   }
   const top = $('top').getBoundingClientRect().bottom + 8;
+  if (finalObjectShowcase) {
+    engine.portraitShowcase = portraitCompletion.matches;
+    return engine.setPad(Math.max(18, $('bHome').offsetTop + 8), 30, 8, 8, progression.showcaseReframe);
+  }
   const done = !$('done').classList.contains('hidden');
   // Use the tray's resting position even while the next batch animates in.
   const trayH = H - $('tray').offsetTop;
@@ -167,9 +171,8 @@ function layout() {
   if (done && (wide.matches || sideCard.matches)) return engine.setPad(top, 16, 0, innerWidth - $('done').getBoundingClientRect().left + 8, reframe);
   if (done && portraitCompletion.matches) {
     engine.portraitShowcase = true;
-    const badge = $('dStar').classList.contains('hidden') ? 'tick' : 'dStar';
     const safeTop = Math.max(18, $('bHome').getBoundingClientRect().top + 8);
-    return engine.setPad(safeTop, completionBottom('done', 'sheet', badge), 8, 8, reframe);
+    return engine.setPad(safeTop, completionBottom('done', 'sheet', 'tick'), 8, 8, reframe);
   }
   const bottom = done ? H - $('done').getBoundingClientRect().top - 24 : trayH + 6;   // the card container, not the sliding card
   engine.setPad(top, bottom, 0, 0, reframe);
@@ -188,7 +191,9 @@ function clearLandingEntrance() {
 }
 
 engine.cb.onDrop = id => {
-  if (arriving !== id || chapterDone(chapterOf(id))) return;
+  if (arriving !== id) return;
+  const chapter = chapterOf(id);
+  if (chapterDone(chapter)) { worldComplete(chapter); return; }
   document.body.classList.add('landingReady');
   if (reduced.matches) return;
   const frames = [{ opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1 }];
@@ -445,6 +450,7 @@ async function playLevel(i) {
 }
 
 function startLevel(i) {
+  finalObjectShowcase = false;
   completionLevel = null;
   clearTimeout(flowTimer);
   stopConfetti($('particles'));
@@ -636,6 +642,7 @@ function warmNextLevel(chapter, slots) {
 }
 
 let completionLevel = null;
+let finalObjectShowcase = false;
 
 function finish() {
   if (!inLevel) return;
@@ -648,40 +655,43 @@ function finish() {
   document.body.classList.add('zoomOff');
   hand(false);
   const sound = completionSfxReady(lv.id);
-  if (!chapterFinished) {
-    if (sound) audio.tap();
-    else audio.win();
-  }
+  if (!sound) audio.win();
   buzz([20, 50, 30]);
-  // 1. the object comes to life: each one shows off what it does (see alive.js)
   engine.celebrate(true);
   const slots = engine.slots;
   const showingObject = () => !inLevel && $('home').classList.contains('hidden') && engine.slots === slots;
-  scheduleFlow(() => {
-    if (!showingObject()) return;
-    const duration = progression.functionByObject[lv.id] ?? progression.functionDuration;
-    const complete = replaying ? () => { if (showingObject()) toWorld(lv); } : undefined;
-    if (!startAlive(engine, lv, { sound, duration, complete }) && complete) scheduleFlow(complete, duration * 1000);
-  }, 0);
+  const duration = progression.functionByObject[lv.id] ?? progression.functionDuration;
+  const complete = replaying ? () => { if (showingObject()) toWorld(lv); } : undefined;
+  if (!startAlive(engine, lv, { sound, duration, complete }) && complete) scheduleFlow(complete, duration * 1000);
   $('tray').classList.add('out');
   $('title').classList.add('gone');
+  celebrate($('particles'));
+  warmNextLevel(chapter, slots);
+
+  if (chapterFinished) {
+    finalObjectShowcase = true;
+    layout();
+    scheduleFlow(() => {
+      if (!showingObject()) return;
+      completionLevel = null;
+      showHome({ arrive: lv.id, chapter });
+    }, progression.finalObjectShowcase * 1000);
+    return;
+  }
+
   updateCompletion();
   $('done').classList.add('preparing');
   $('done').classList.remove('hidden');
   layout();
-  const cardDelay = chapterFinished ? progression.worldFinishCardDelay
-    : replaying ? progression.showcaseCardDelay : progression.completionActionsDelay;
   setTimeout(() => {
     if (!showingObject()) return;
     $('tray').classList.add('hidden');
     $('done').classList.remove('preparing');
     fadeIn($('done'), progression.showcaseCardFade * 1000);
-    warmNextLevel(chapter, slots);
-    if (chapterFinished) audio.win();
-    celebrate($('particles'), { world: chapterFinished });
     layout();
-  }, cardDelay * 1000);
+  }, (replaying ? progression.showcaseCardDelay : progression.completionActionsDelay) * 1000);
 }
+
 function toWorld(lv) {
   if (!lv || completionLevel !== lv || starting) return;
   completionLevel = null;
@@ -703,7 +713,6 @@ function toWorld(lv) {
 $('bNext').onclick = () => {
   if (!completionLevel || starting) return;
   const chapter = chapterOf(completionLevel.id);
-  if (chapterDone(chapter)) return enterNextWorld(chapter);
   const next = nextInChapter(chapter);
   if (!next) return;
   completionLevel = null;
@@ -721,7 +730,7 @@ engine.cb.onArrive = id => {
   const c = chapterOf(id);
   updateWorldUi();
   $('chap').classList.remove('pop'); void $('chap').offsetWidth; $('chap').classList.add('pop');
-  if (chapterDone(c)) return worldComplete(c);
+  if (chapterDone(c)) return;
   const next = nextInChapter(c);
   const world = engine.world;
   const stillArriving = () => engine.world === world && !starting;
@@ -744,6 +753,56 @@ engine.cb.onArrive = id => {
   });
 };
 
+let globeFrame;
+
+function startGlobe() {
+  const canvas = $('wGlobe').querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  cancelAnimationFrame(globeFrame);
+  const center = canvas.width / 2, radius = center - 1;
+  const gold = ctx.createRadialGradient(center * .64, center * .47, 2, center, center, radius);
+  gold.addColorStop(0, '#fff9ce');
+  gold.addColorStop(.54, '#ffda52');
+  gold.addColorStop(1, '#e99b15');
+  const started = performance.now();
+  function draw(now) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = gold;
+    ctx.beginPath();
+    ctx.arc(center, center, radius, 0, Math.PI * 2);
+    ctx.fill();
+    const yaw = (now - started) / 3900;
+    const tilt = .24;
+    ctx.strokeStyle = 'rgba(145, 80, 0, .40)';
+    ctx.lineWidth = 2;
+    // Orthographic sphere projection. Draw only the near hemisphere.
+    function line(latitude, longitude) {
+      ctx.beginPath();
+      let visibleBefore = false;
+      for (let i = 0; i <= 72; i++) {
+        const lat = latitude(i / 72), lon = longitude(i / 72) + yaw;
+        const x = Math.cos(lat) * Math.sin(lon);
+        const depth = Math.cos(lat) * Math.cos(lon);
+        const y = Math.sin(lat);
+        const visible = depth * Math.cos(tilt) - y * Math.sin(tilt) >= 0;
+        if (visible) {
+          const px = center + x * radius;
+          const py = center - (y * Math.cos(tilt) + depth * Math.sin(tilt)) * radius;
+          if (visibleBefore) ctx.lineTo(px, py);
+          else ctx.moveTo(px, py);
+        }
+        visibleBefore = visible;
+      }
+      ctx.stroke();
+    }
+    for (const lat of [-.92, -.48, 0, .48, .92]) line(() => lat, t => t * Math.PI * 2);
+    for (let i = 0; i < 10; i++) line(t => Math.PI * (t - .5), () => i * Math.PI / 5);
+    if (!reduced.matches && !$('wdone').classList.contains('hidden')) globeFrame = requestAnimationFrame(draw);
+  }
+  draw(started);
+}
+
 // ---------- a whole world finished ----------
 function worldComplete(c) {
   homeHand(false);
@@ -759,7 +818,8 @@ function worldComplete(c) {
     if (engine.world !== world || starting || $('home').classList.contains('hidden')) return;
     document.body.classList.add('worldDone');
     document.body.classList.remove('autoProgress', 'landingReady');
-    fadeIn($('wdone'), 300);
+    fadeIn($('wdone'), 220);
+    startGlobe();
     audio.win();
     celebrate($('particles'), { world: true });
     layout(); zoomUi(); hugArrows();
@@ -771,7 +831,8 @@ function hugArrows() {
   placeArrows();
   requestAnimationFrame(hugArrows);
 }
-function hideWorldDone() { $('wdone').classList.add('hidden'); document.body.classList.remove('worldDone'); engine.worldShowcase(false); layout(); }
+function hideWorldDone() { cancelAnimationFrame(globeFrame); $('wdone').classList.add('hidden'); document.body.classList.remove('worldDone'); engine.worldShowcase(false); layout(); }
+$('wHome').onclick = () => { audio.tap(); showHome({ chapter: selCh }); };
 $('bWorldNext').onclick = () => {
   if (document.body.classList.contains('worldDone')) enterNextWorld(selCh);
 }
@@ -918,6 +979,8 @@ async function swipeHand(rounds = 3) {
 function updateLevelTitle() {
   const lv = levels[cur];
   const name = locale.objectName(lv);
+  $('lnum').textContent = locale.number(cur + 1);
+  $('lnum').setAttribute('aria-label', t('level', { n: cur + 1 }));
   $('lname').textContent = name;
   $('c').setAttribute('aria-label', lv.fixedView ? name : t('rotate'));
 }
@@ -927,14 +990,13 @@ function updatePlaced(n, total) {
 }
 
 function updateCompletion() {
-  const lv = levels[cur], c = chapterOf(lv.id);
-  const chapterFinished = !replaying && !!completionLevel && chapterDone(c);
-  const gameFinished = chapterFinished && c === chapters.length - 1;
-  $('tick').classList.toggle('hidden', chapterFinished);
-  $('dStar').classList.toggle('hidden', !chapterFinished);
-  $('bNext').classList.toggle('hidden', gameFinished);
-  $('bNextText').textContent = t(chapterFinished ? 'nextWorld' : 'continue');
-  $('dName').textContent = chapterFinished ? t(gameFinished ? 'allWorlds' : 'worldComplete') : locale.objectName(lv);
+  const lv = levels[cur];
+  const world = chapters[chapterOf(lv.id)];
+  $('dCount').textContent = t('objectComplete', {
+    n: world.objects.filter(id => save.done[id]).length,
+    total: world.objects.length,
+  });
+  $('dName').textContent = locale.objectName(lv);
 }
 
 function applyLanguage(code) {

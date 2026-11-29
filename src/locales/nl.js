@@ -1,6 +1,7 @@
 export default {
   "name": "Nederlands",
   "messages": {
+    "objectComplete": "Voorwerp {n}/{total} klaar",
     "replayTip": "Tik om opnieuw te bouwen!",
     "loading": "Laden",
     "retry": "Opnieuw proberen",

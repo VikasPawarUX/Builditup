@@ -10,22 +10,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Build It Up!">
-<link rel="preload" href="assets/font/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/font/Fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face { font-family: "Lilita One"; src: url("assets/font/LilitaOne-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
 @font-face { font-family: "Fredoka"; src: url("assets/font/Fredoka-latin.woff2") format("woff2"); font-weight: 400 700; font-display: block; }
 @font-face { font-family: "Fredoka"; src: url("assets/font/Fredoka-full.ttf") format("truetype"); font-weight: 400 700; font-display: block; unicode-range: U+0100-024F, U+02BB-02BC, U+0300-036F, U+0590-05FF, U+1E00-1EFF, U+FB1D-FB4F; }
 @font-face { font-family: "Fredoka Turkish"; src: url("assets/font/Fredoka-full.ttf") format("truetype"); font-weight: 400 700; font-display: block; }
 :root {
-  --ink: #2b3556; --soft: #5d6788; --font: "Lilita One";
+  --ink: #2b3556; --soft: #5d6788; --font: "Fredoka";
   --glass: rgba(255, 255, 255, .5); --panel: rgba(255, 255, 255, .9); --line: rgba(255, 255, 255, .95);
   --bg1: #cfe6ff; --bg2: #8cc2f7; --y1: #ffe46b; --y2: #ffc31f; --shadow: 0 12px 26px -14px rgba(31, 45, 90, .45);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 html { background: var(--bg2) linear-gradient(180deg, var(--bg1), var(--bg2)) fixed; min-height: 100%; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
-html:lang(tr) { --font: "Lilita One", "Fredoka Turkish"; }
-html:lang(hr, sl) { --font: "Lilita One", system-ui; }
+html:lang(tr) { --font: "Fredoka", "Fredoka Turkish"; }
+html:lang(hr, sl) { --font: "Fredoka", system-ui; }
 html:lang(he) { --font: "Fredoka"; }
 @font-face { font-family: "Mitr UI"; src: url("assets/font/Mitr-ui.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 html:lang(th) { --font: "Mitr UI", system-ui; }
@@ -287,12 +286,17 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* ---- world complete ---- */
 /* while the World Complete card is up, the home controls step aside so the finished world and the card stand alone */
 /* World Complete: the card replaces the world card and Build button; the arrows stay, to hop to another world */
-body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; transition: opacity .3s; }
+body.worldDone #hSet { visibility: hidden; }
+body.worldDone #chap, body.worldDone #play { visibility: hidden; pointer-events: none; }
 #chap, #play, #chapNav { transition: opacity .3s; }
 #wdone { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 0 14px calc(18px + env(safe-area-inset-bottom)); pointer-events: none; }
 #wsheet { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(400px, 100%); padding: 16px 20px 20px; border-radius: 32px; background: rgba(255, 255, 255, .86); border: 2px solid #fff; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); text-align: center; box-shadow: 0 24px 50px -24px rgba(31, 45, 90, .55); animation: rise .55s cubic-bezier(.2, 1.15, .4, 1); margin-top: 40px; }
-:is(#wStar, #dStar) { width: 84px; height: 84px; margin: -58px 0 0; border-radius: 50%; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 35% 28%, #fff7c2, #ffd23f 55%, #f2a925); border: 5px solid #fff; box-shadow: 0 12px 24px -10px rgba(200, 130, 20, .7); animation: tickIn .6s .1s cubic-bezier(.2, 1.6, .4, 1) backwards; }
-#dStar { animation-duration: .3s; animation-delay: 0s; }
+#wGlobe { width: 84px; height: 84px; margin: -58px 0 0; border-radius: 50%; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 35% 28%, #fff7c2, #ffd23f 55%, #f2a925); border: 5px solid #fff; box-shadow: 0 12px 24px -10px rgba(200, 130, 20, .7); animation: tickIn .6s .1s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+#wGlobe canvas { width: 100%; height: 100%; border-radius: 50%; }
+#wHome { position: fixed; z-index: 22; top: calc(12px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); }
+#dCount { font-size: clamp(13px, 3.6vw, 16px); font-weight: 600; color: var(--soft); }
+#bNext { width: 100%; }
+
 #wTitle { margin: 4px 0 0; font-size: clamp(28px, 7.5vw, 36px); font-weight: 700; line-height: 1.1; color: #233a8a; }
 #wName { font-size: 16px; font-weight: 600; color: var(--soft); overflow-wrap: anywhere; }
 #wBtns { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; margin-top: 10px; }
@@ -304,7 +308,7 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
 @media (orientation: landscape) and (max-height: 560px) {
   #wdone { top: 0; left: auto; width: min(44%, 360px); align-items: center; padding: 40px calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) 0; }
   #wsheet { width: 100%; padding: 10px 14px 14px; animation: slideIn .24s ease-out; }
-  :is(#wStar, #dStar) { width: 60px; height: 60px; margin-top: -40px; font-size: 32px; border-width: 4px; }
+  #wGlobe { width: 60px; height: 60px; margin-top: -40px; font-size: 32px; border-width: 4px; }
   #wTitle { font-size: clamp(22px, 7vh, 28px); }
   #wBtns .cta { font-size: 19px; padding: 9px 18px 11px; } .ghostBtn { font-size: 16px; padding: 8px 16px 9px; }
 }
@@ -323,12 +327,12 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
 }
 
 /* ---- gameplay header: the object name over one slim progress bar ---- */
-#title { text-align: center; background: none; border: 0; box-shadow: none; padding: 2px 0 0; gap: 7px; align-items: center; max-width: min(520px, calc(100vw - 128px)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#title { text-align: center; gap: 7px; align-items: stretch; max-width: min(340px, calc(100vw - 128px)); }
 #lname { font-size: clamp(16px, 4.5vw, 23px) !important; font-weight: 700; color: #1f2c57; overflow-wrap: anywhere; }
-#title #dots { width: clamp(150px, 46vw, 240px); min-width: 0; gap: 3px; }
+#title #dots { width: 100%; min-width: min(130px, 100%); gap: 3px; }
 #title #dots i { height: 6px; background: rgba(43, 53, 86, .12); }
 #title #dots i.on { background: linear-gradient(180deg, var(--y1), var(--y2)); box-shadow: 0 1px 3px -1px rgba(200, 130, 0, .6); }
-@media (orientation: landscape) and (max-height: 500px) { #title { gap: 5px; } #title #dots { width: clamp(140px, 28vw, 220px); } }
+@media (orientation: landscape) and (max-height: 500px) { #title { gap: 5px; }  }
 
 #replayTip { position: fixed; z-index: 8; pointer-events: none; width: max-content; max-width: calc(100vw - 16px); translate: -50% calc(-100% - 12px); }
 #replayTip.below { translate: -50% 12px; }
@@ -363,10 +367,10 @@ body:has(#home.diving) #zoom { opacity: 0; transition: opacity .24s ease-in-out;
 #languagePicker[open] .chevron { transform: rotate(180deg); }
 #languageCurrent { min-width: 0; max-width: 48%; font-size: 15px; text-align: center; overflow-wrap: anywhere; }
 #languageOptions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; }
-#languageOptions button, #languageCurrent { font-family: "Lilita One"; }
-#languageOptions button:lang(hr, sl), #languageCurrent:lang(hr, sl) { font-family: "Lilita One", system-ui; }
+#languageOptions button, #languageCurrent { font-family: "Fredoka"; }
+#languageOptions button:lang(hr, sl), #languageCurrent:lang(hr, sl) { font-family: "Fredoka", system-ui; }
 #languageOptions button:lang(he), #languageCurrent:lang(he) { font-family: "Fredoka"; }
-#languageOptions button:lang(tr), #languageCurrent:lang(tr) { font-family: "Lilita One", "Fredoka Turkish"; }
+#languageOptions button:lang(tr), #languageCurrent:lang(tr) { font-family: "Fredoka", "Fredoka Turkish"; }
 /* The picker shows inactive language names in a system font, so opening it loads no extra fonts. */
 #languageOptions button:lang(th, vi, ja, ko) { font-family: system-ui; }
 html:lang(th) :is(#languageOptions button:lang(th), #languageCurrent:lang(th)),
@@ -468,7 +472,7 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
   #done, #wdone { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   #sheet, #wsheet { gap: 2px; margin-top: 32px; padding: 7px 16px 7px; }
   #tick { width: 58px; height: 58px; margin: -38px 0 0; padding: 5px; }
-  :is(#dStar, #wStar) { width: 71px; height: 71px; margin: -45px 0 0; font-size: 39px; border-width: 4px; }
+  #wGlobe { width: 71px; height: 71px; margin: -45px 0 0; font-size: 39px; border-width: 4px; }
   #dName, #wTitle { margin: 0 0 3px; font-size: clamp(22px, 6.2vw, 28px); overflow-wrap: anywhere; }
   #completionActions { gap: 0; }
   #wBtns { margin-top: 4px; }
@@ -532,7 +536,7 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
     <div class="sq-sp"></div>
     <div id="mid">
       <div id="title">
-        <span id="lname" dir="auto"></span>
+        <div id="trow"><span id="lnum"></span><span id="lname" dir="auto"></span></div>
         <div id="dots" role="status"></div>
       </div>
     </div>
@@ -549,7 +553,7 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
 <div id="done" class="hidden">
   <div id="sheet">
     <div id="tick"><svg viewBox="0 0 52 52"><defs><radialGradient id="tickG" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#8ff0a6"/><stop offset=".45" stop-color="#4fd27a"/><stop offset="1" stop-color="#2fb562"/></radialGradient></defs><circle cx="26" cy="26" r="26"/><path d="M15.5 27l7 7L37 19.5"/></svg></div>
-    <div id="dStar" class="hidden" aria-hidden="true">⭐</div>
+    <div id="dCount"></div>
     <h2 id="dName"></h2>
     <div id="completionActions" class="hidden">
       <button class="cta" id="bNext" type="button"><span id="bNextText">Continue</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></button>
@@ -558,8 +562,9 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
 </div>
 
 <div id="wdone" class="hidden" role="dialog" aria-labelledby="wTitle">
+  <button class="sq" id="wHome" data-i18n-aria="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2L12 4.5l8 6.7"/><path d="M6.2 9.6V19a1 1 0 0 0 1 1h3.3v-5.2h3V20h3.3a1 1 0 0 0 1-1V9.6"/></svg></button>
   <div id="wsheet">
-    <div id="wStar" aria-hidden="true">⭐</div>
+    <div id="wGlobe" aria-hidden="true"><canvas width="152" height="152"></canvas></div>
     <h2 id="wTitle" data-i18n-text="worldComplete">World Complete!</h2>
     <span id="wName"></span>
     <div id="wBtns">

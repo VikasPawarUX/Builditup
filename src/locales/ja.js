@@ -1,6 +1,7 @@
 export default {
   "name": "日本語",
   "messages": {
+    "objectComplete": "アイテム {n}/{total} 完成",
     "replayTip": "タップしてもう一度！",
     "loading": "読み込み中",
     "retry": "もう一度",

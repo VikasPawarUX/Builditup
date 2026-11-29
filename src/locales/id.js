@@ -1,6 +1,7 @@
 export default {
   "name": "Bahasa Indonesia",
   "messages": {
+    "objectComplete": "Benda {n}/{total} selesai",
     "replayTip": "Ketuk untuk merakit lagi!",
     "loading": "Memuat",
     "retry": "Coba lagi",

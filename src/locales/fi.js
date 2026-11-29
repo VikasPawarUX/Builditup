@@ -1,6 +1,7 @@
 export default {
   "name": "Suomi",
   "messages": {
+    "objectComplete": "Esine {n}/{total} valmis",
     "replayTip": "Napauta ja rakenna uudelleen!",
     "loading": "Ladataan",
     "retry": "Yritä uudelleen",

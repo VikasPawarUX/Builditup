@@ -1,6 +1,7 @@
 export default {
   "name": "Bahasa Melayu",
   "messages": {
+    "objectComplete": "Objek {n}/{total} siap",
     "replayTip": "Ketik untuk bina semula!",
     "loading": "Memuatkan",
     "retry": "Cuba lagi",

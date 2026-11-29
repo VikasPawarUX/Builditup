@@ -1,29 +1,29 @@
-import en from './locales/en.js';
-import fr from './locales/fr.js';
-import de from './locales/de.js';
-import es from './locales/es.js';
-import it from './locales/it.js';
-import pt from './locales/pt.js';
-import nl from './locales/nl.js';
-import sv from './locales/sv.js';
-import id from './locales/id.js';
-import ms from './locales/ms.js';
-import he from './locales/he.js';
-import tr from './locales/tr.js';
-import da from './locales/da.js';
-import nb from './locales/nb.js';
-import fi from './locales/fi.js';
-import hr from './locales/hr.js';
-import sl from './locales/sl.js';
-import ca from './locales/ca.js';
+import en from './locales/en.js?object-complete';
+import fr from './locales/fr.js?object-complete';
+import de from './locales/de.js?object-complete';
+import es from './locales/es.js?object-complete';
+import it from './locales/it.js?object-complete';
+import pt from './locales/pt.js?object-complete';
+import nl from './locales/nl.js?object-complete';
+import sv from './locales/sv.js?object-complete';
+import id from './locales/id.js?object-complete';
+import ms from './locales/ms.js?object-complete';
+import he from './locales/he.js?object-complete';
+import tr from './locales/tr.js?object-complete';
+import da from './locales/da.js?object-complete';
+import nb from './locales/nb.js?object-complete';
+import fi from './locales/fi.js?object-complete';
+import hr from './locales/hr.js?object-complete';
+import sl from './locales/sl.js?object-complete';
+import ca from './locales/ca.js?object-complete';
 
 const locales = { en, fr, de, es, it, pt, nl, sv, id, ms, he, tr, da, nb, fi, hr, sl, ca };
 // Fetch the extra dictionaries only when their language is selected.
 const extraLanguages = {
-  th: { name: 'ไทย', load: () => import('./locales/th.js') },
-  vi: { name: 'Tiếng Việt', load: () => import('./locales/vi.js') },
-  ja: { name: '日本語', load: () => import('./locales/ja.js') },
-  ko: { name: '한국어', load: () => import('./locales/ko.js') },
+  th: { name: 'ไทย', load: () => import('./locales/th.js?object-complete') },
+  vi: { name: 'Tiếng Việt', load: () => import('./locales/vi.js?object-complete') },
+  ja: { name: '日本語', load: () => import('./locales/ja.js?object-complete') },
+  ko: { name: '한국어', load: () => import('./locales/ko.js?object-complete') },
 };
 export const languages = Object.entries({ ...locales, ...extraLanguages }).map(([code, { name }]) => ({ code, name }));
 

@@ -40,7 +40,7 @@ level by itself), `?sheet` (every finished object on one page), `?debug` (expose
 | `src/levels2.js`, `src/levels3.js` | The other 47 objects. |
 | `src/audio.js`, `src/poki.js`, `src/style.js` | Reused unchanged from Tiny Wonders. |
 | `src/i18n.js`, `src/locales/` | Language detection, formatting, and one translation catalogue per language. |
-| `assets/font/` | Local Lilita One and Fredoka fonts, bundled with their SIL Open Font Licenses. |
+| `assets/font/` | Local Fredoka and script-specific fonts, bundled with their SIL Open Font Licenses. |
 
 ## Updating translations
 
@@ -48,8 +48,7 @@ Each catalogue has the native language name, UI messages, model names keyed by l
 labels keyed by the English label passed to `P.part`. Add new labels to all twelve catalogues and
 keep message placeholders such as `{n}` and `{total}` intact. Settings saves the language with the
 existing local progress and audio preferences. Hebrew sets the document direction to RTL while the
-logo and parts tray retain their original orientation. Hebrew uses Fredoka. The other languages
-use Lilita One. For Turkish Ğ, ğ, İ, Ş and ş, Fredoka supplies the base letters and combining marks.
+logo and parts tray retain their original orientation. The interface uses Fredoka with script-specific fonts for Thai, Vietnamese, Japanese and Korean. For Turkish Ğ, ğ, İ, Ş and ş, Fredoka supplies the base letters and combining marks.
 
 ## Worlds
 

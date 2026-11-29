@@ -1,6 +1,7 @@
 export default {
   "name": "Türkçe",
   "messages": {
+    "objectComplete": "Nesne {n}/{total} tamamlandı",
     "replayTip": "Tekrar yapmak için dokun!",
     "loading": "Yükleniyor",
     "retry": "Tekrar dene",
