@@ -225,34 +225,6 @@ const skate = {
   },
 };
 
-// ---------- 13. Suitcase ----------
-const suitcase = {
-  id: 'suitcase', name: 'Suitcase', bg: ['#ffe5ef', '#ffb6cd'], tint: 0xc06486, az: 0.5, pol: 1.12,
-  build(P) {
-    const TEAL = 0x2ec4b6, STRAP = 0xffb703, Wh = TYRE;
-    P.part(g => {
-      g.rbox(2.0, 2.8, 1.0, 0, 0.32, 0, TEAL, { r: 0.3 });
-      for (const x of [-0.25, 0.25]) g.rbox(0.08, 2.5, 0.04, x, 0.47, 0.5, 0x5fd8cc, { r: 0.03 });
-    }, { name: 'Case' });
-    P.part(g => {
-      g.torus(0.34, 0.08, 0, 3.12, 0, DARK, { s: [1, 0.8, 1] });
-      for (const s of [-1, 1]) g.rbox(0.18, 0.08, 0.22, s * 0.36, 3.08, 0, DARK, { r: 0.03 });
-    }, { name: 'Top handle', tol: 1.2 });
-    P.part(g => {
-      for (const s of [-1, 1]) g.rbox(0.09, 1.25, 0.09, s * 0.5, 2.9, -0.4, SILVER, { r: 0.03 });
-      g.rbox(1.14, 0.18, 0.2, 0, 4.1, -0.4, DARK, { r: 0.08 });
-    }, { name: 'Trolley handle' });
-    for (const z of [-0.3, 0.3]) P.part('wheels', g => {
-      for (const s of [-1, 1]) { g.rbox(0.26, 0.16, 0.22, s * 0.72, 0.28, z, DARK, { r: 0.05 }); g.wheel(0.15, 0.12, s * 0.72, 0.16, z, Wh, SILVER); }
-    }, { name: 'Wheels', tol: 1.2 });
-    for (const x of [-0.5, 0.5]) P.part('strap', g => g.rbox(0.22, 2.86, 1.08, x, 0.29, 0, STRAP, { r: 0.1 }), { name: 'Strap' });
-    P.part(g => {
-      g.beam([0.3, 3.1, 0.1], [0.62, 2.68, 0.56], 0.03, DARK, { caps: false });
-      g.rbox(0.34, 0.5, 0.05, 0.62, 2.25, 0.58, 0xff6b6b, { r: 0.06, rz: 0.12 });
-    }, { name: 'Tag', tol: 1.35 });
-  },
-};
-
 // ---------- 14. Guitar ----------
 const guitar = {
   id: 'guitar', name: 'Guitar', bg: ['#dff7e6', '#a3e3b7'], tint: 0x4a9a64, az: 0.35, pol: 1.25,
@@ -650,4 +622,4 @@ const camper = {
   },
 };
 
-export const objects2 = [mug, clock, can, pot, toaster, fan, phones, camera, skate, suitcase, guitar, radio, tv, cart, scooter, bike, phone, robot, racer, heli, truck, camper];
+export const objects2 = [mug, clock, can, pot, toaster, fan, phones, camera, skate, guitar, radio, tv, cart, scooter, bike, phone, robot, racer, heli, truck, camper];

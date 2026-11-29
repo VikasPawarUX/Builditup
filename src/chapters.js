@@ -72,7 +72,7 @@ const table = (g, x, z, r, h, top, leg, y = 0) => { g.rcyl(r, 0.12, x, y + h - 0
 
 export const chapters = [
   {
-    id: 'home', emoji: '🏠', objects: ['table', 'lamp', 'chair', 'clock', 'bookshelf', 'vacuum', 'sofa', 'fishtank', 'tvstand', 'tv'], bg: ['#cfe6ff', '#8cc2f7'], az: 0.72, pol: 1.02,
+    id: 'home', emoji: '🏠', objects: ['chair', 'table', 'lamp', 'clock', 'bookshelf', 'vacuum', 'sofa', 'fishtank', 'tvstand', 'tv'], bg: ['#cfe6ff', '#8cc2f7'], az: 0.72, pol: 1.02,
     env(g) {
       base(g, 0xf8cf98, 0xe39a5c, { stripe: { cols: [0xf8cf98, 0xf1c084], n: 1.6, axis: 'x' } });
       walls(g, 0xfff1e0, 0xffe4cf);
@@ -121,7 +121,7 @@ export const chapters = [
     ],
   },
   {
-    id: 'studio', emoji: '🎨', objects: ['easel', 'palette', 'headphones', 'camera', 'microphone', 'guitar', 'keyboard', 'typewriter', 'sewing', 'projector'], bg: ['#ebe2ff', '#bba8f4'], az: 0.72, pol: 1.02,
+    id: 'studio', emoji: '🎨', objects: ['easel', 'palette', 'headphones', 'camera', 'speaker', 'guitar', 'keyboard', 'typewriter', 'sewing', 'projector'], bg: ['#ebe2ff', '#bba8f4'], az: 0.72, pol: 1.02,
     env(g) {
       base(g, 0xe8b98a, 0xb98055, { stripe: { cols: [0xe8b98a, 0xdcaa7a], n: 1.6, axis: 'z' } });
       walls(g, 0xf1e8ff, 0xe4d6ff);
@@ -139,7 +139,7 @@ export const chapters = [
     spots: [
       { id: 'projector', x: 2.74, z: -3.02, y: 1.29, ry: 0.04, h: 0.82, width: 0.97 },
       { id: 'keyboard', x: 1.99, z: 0.45, y: 0, ry: -0.16, h: 0.74, width: 1.53 },
-      { id: 'microphone', x: 0.17, z: 2.83, y: 0, ry: 0, h: 1.36, width: 0.78 },
+      { id: 'speaker', x: 0.17, z: 2.83, y: 0, ry: 0, h: 1.18, width: 0.78 },
       { id: 'palette', x: -2.47, z: -3.03, y: 1.29, ry: 0, h: 0.31, width: 0.82 },
       { id: 'easel', x: -2.93, z: 1.55, y: 0, ry: 0.35, h: 1.8, width: 1.07 },
       { id: 'typewriter', x: -0.9, y: 1.29, z: -3.05, ry: 0.15, h: 0.8 },
@@ -150,13 +150,17 @@ export const chapters = [
     ],
   },
   {
-    id: 'retro', emoji: '📻', objects: ['retrostool', 'radio', 'phone', 'fan', 'lavalamp', 'cassette', 'recordplayer', 'pinball', 'jukebox', 'arcade'], bg: ['#ffe9d6', '#ffbf94'], az: 0.72, pol: 1.02,
+    id: 'retro', emoji: '📻', objects: ['retrostool', 'radio', 'phone', 'fan', 'retrocomputer', 'cassette', 'recordplayer', 'pinball', 'jukebox', 'arcade'], bg: ['#ffe9d6', '#ffbf94'], az: 0.72, pol: 1.02,
     env(g) {
       base(g, 0x4c5a8f, 0x2b3556);
       walls(g, 0xff9a3c, 0xffb86b, { backStripe: { cols: [0xff9a3c, 0xffb86b], n: 3.5, axis: 'x' }, trim: 0x2b3556 });
       g.sph(0.35, 0.9, 3.3, 0.9, 0xd8e3ff, { seg: 8, flat: true });   // disco ball
       g.beam([0.9, 3.65, 0.9], [0.9, 3.9, 0.9], 0.03, DARK);
       table(g, -2.55, 1.3, 0.75, 1.0, 0x4cd282, 0x2b3556);
+      g.rbox(1.46, .14, 1.03, -2.55, .76, 2.92, 0xffcf86, { r: .07 });
+      for (const x of [-3.13, -1.97]) for (const z of [2.57, 3.27]) {
+        g.rbox(.13, .77, .13, x, 0, z, 0x9b5a43, { r: .035 });
+      }
       table(g, 0.5, 1.4, 0.8, 0.7, 0xfff0dc, 0x2b3556, 0.06);   // stands on the rug
       table(g, -0.16, -2.71, 0.65, 0.73, 0xfff0dc, DARK);
       rug(g, 0.4, 1.3, 1.9, 0x4cd2c1, 0xa8f0e6);
@@ -165,7 +169,7 @@ export const chapters = [
       { id: 'pinball', x: 0.24, z: -0.63, y: 0, ry: -0.05, h: 1.27, width: 1.38 },
       { id: 'recordplayer', x: -0.16, z: -2.71, y: 0.73, ry: 0, h: 0.37, width: 1.12 },
       { id: 'cassette', x: 1.42, z: 2.54, y: 0, ry: 0, h: 0.45, width: 0.72 },
-      { id: 'lavalamp', x: -3.28, z: 1.34, y: 1.0, ry: 0, h: 0.77, width: 0.32 },
+      { id: 'retrocomputer', x: -2.55, z: 2.92, y: .9, ry: 0, h: .84, width: 1.21 },
       { id: 'retrostool', x: 2.6, z: 1.4, y: 0, ry: 0, h: 0.8, width: 0.7 },
       { id: 'jukebox', x: -2.3, z: -2.6, ry: 0.4, h: 2.45 },
       { id: 'arcade', x: 1.9, z: -2.7, ry: -0.2, h: 2.6 },
@@ -257,7 +261,7 @@ export const chapters = [
       tree(g, 3.3, -1.6, 0.9); bush(g, 3.4, 3.4, 0.8);
     },
     spots: [
-      { id: 'taxi', x: 0.34, z: -0.95, y: 0.06, ry: 0, h: 0.75, width: 1.04 },
+      { id: 'taxi', x: 0.58, z: -0.45, y: 0.06, ry: PI / 2, h: 0.75, width: 1.04 },
       { id: 'foodcart', x: 0.81, z: 1.98, y: 0, ry: 0.04, h: 1.15, width: 0.91 },
       { id: 'trafficlight', x: 3.23, z: -0.61, y: 0, ry: 0, h: 1.59, width: 0.63 },
       { id: 'postbox', x: -3.22, z: 1.25, y: 0, ry: 0, h: 0.86, width: 0.61 },
@@ -270,7 +274,7 @@ export const chapters = [
     ],
   },
   {
-    id: 'park', emoji: '🎡', objects: ['suitcase', 'tent', 'picnictable', 'robot', 'bumpercar', 'tractor', 'camper', 'minitrain', 'carousel', 'ferriswheel'], bg: ['#ffe6f1', '#ffb7d4'], az: 0.72, pol: 1.0,
+    id: 'park', emoji: '🎡', objects: ['popcornmachine', 'tent', 'picnictable', 'robot', 'bumpercar', 'tractor', 'camper', 'minitrain', 'carousel', 'ferriswheel'], bg: ['#ffe6f1', '#ffb7d4'], az: 0.72, pol: 1.0,
     env(g) {
       base(g, 0x8edc6a, 0xb07a4f);
       g.rcyl(3.2, 0.06, 0.2, 0, 0.3, 0xf2dcb5, { b: 0.02, seg: 48 });   // sandy plaza
@@ -291,7 +295,7 @@ export const chapters = [
       { id: 'carousel', x: -1.6, z: -1.6, ry: 0, h: 2.5, width: 1.54 },
       { id: 'camper', x: 1.9, z: -0.6, ry: -0.6, h: 1.5, width: 1.57 },
       { id: 'robot', x: 0.6, z: 1.6, ry: 0.4, h: 1.5 },
-      { id: 'suitcase', x: -2.0, z: 1.5, ry: 0.6, h: 1.25 },
+      { id: 'popcornmachine', x: -2.0, z: 1.5, ry: 0.22, h: 1.27, width: 1.03 },
       { id: 'tractor', x: 2.4, z: 2.4, ry: -1.0, h: 1.15 },
     ],
   },

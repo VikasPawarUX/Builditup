@@ -65,6 +65,14 @@ export const audio = {
   step() { if (!this.ctx) return; const t = this.ctx.currentTime; [523.25, 659.25, 783.99].forEach((f, i) => this.note(f, t + i * 0.09, 0.16, 0.6)); },
   win() { if (!this.ctx) return; const t = this.ctx.currentTime; [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.note(f, t + i * 0.12, 0.2, 1.4, 'triangle')); },
   tap() { this.note(880, null, 0.06, 0.1); },
+  nextClick() {
+    if (!this.sfxOn || this.paused || this.ad) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.note(470, t, 0.16, 0.05, 'triangle');
+    this.note(1480, t + 0.012, 0.085, 0.065, 'triangle');
+  },
   selectObject() {
     if (!this.ctx || !this.sfxOn || this.paused || this.ad) return;
     this.note(784, null, 0.14, 0.15, 'triangle');

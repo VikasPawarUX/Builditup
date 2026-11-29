@@ -146,7 +146,26 @@ const typewriter = {
     P.part(g => { for (let r = 0; r < 3; r++) for (let k = 0; k < 7 - (r === 2 ? 1 : 0); k++) g.rcyl(0.12, 0.1, -1.0 + k * 0.33 + r * 0.12, 0.88, 0.45 - r * 0.3, CREAM, { b: 0.03, seg: 16 }); }, { name: 'Keys' });
     P.part(g => g.rbox(1.4, 0.1, 0.2, 0, 0.88, 0.78, CREAM, { r: 0.05 }), { name: 'Space bar', tol: 1.25 });
     P.part(g => { g.rcyl(0.28, 2.9, -1.45, 1.25, -0.6, DARK, { rz: -PI / 2, b: 0.06 }); for (const x of [-1.6, 1.6]) g.rcyl(0.2, 0.15, x, 1.25, -0.6, SILVER, { rz: x < 0 ? PI / 2 : -PI / 2, b: 0.04 }); }, { name: 'Roller' });
-    P.part(g => g.rbox(1.6, 1.4, 0.03, 0, 1.25, -0.82, WHITE, { rx: -0.25, r: 0.01 }), { name: 'Paper' });
+    P.part(g => {
+      const tilt = -0.25;
+      g.rbox(1.6, 1.4, 0.03, 0, 1.25, -0.82, 0xffecc8, { rx: tilt, r: 0.01 });
+      // Keep the printed strokes bold and clear of both faces of the page.
+      for (const side of [-1, 1]) {
+        const face = side * 0.027;
+        const rows = [[.32,.17,.42], [.35,.42,.29], [.48,.26,.27], [.25,.45], [.42,.22]];
+        rows.forEach((words, row) => {
+          let x = -.6;
+          const y = 1.14 - row * .21;
+          words.forEach((width, word) => {
+            g.box(width, row % 2 ? .071 : .085, .012, x + width / 2,
+              1.25 + y * Math.cos(tilt) - face * Math.sin(tilt),
+              -.82 + y * Math.sin(tilt) + face * Math.cos(tilt),
+              0x151619, { rx: tilt, g: 0, edge: false });
+            x += width + (word % 2 ? .065 : .07);
+          });
+        });
+      }
+    }, { name: 'Paper' });
     P.part(g => { g.beam([-1.5, 1.4, -0.6], [-1.95, 1.62, -0.15], 0.06, SILVER); g.sph(0.1, -1.95, 1.62, -0.15, RED); }, { name: 'Return lever', tol: 1.3 });
     for (const x of [-0.85, 0.85]) P.part('spool', g => g.rcyl(0.26, 0.1, x, 0.9, -0.3, RED, { b: 0.03 }), { name: 'Ribbon spool', tol: 1.3 });
     P.part(g => g.rbox(0.9, 0.32, 0.06, 0, 0.95, -0.12, SILVER, { r: 0.04 }), { name: 'Type guide', tol: 1.2 });
@@ -156,6 +175,7 @@ const typewriter = {
 // ---------- 32. Hot Air Balloon ----------
 const balloon = {
   id: 'balloon', name: 'Hot Air Balloon', bg: ['#dff2ff', '#a6d4f7'], tint: 0x5a86b8, az: 0.5, pol: 1.25,
+  dragViewByPart: { Crown: { pitch: .62 } },
   build(P) {
     const STR = { cols: [RED, YELLOW, BLUE, WHITE], n: 2 };
     P.part(g => g.rbox(0.9, 0.7, 0.9, 0, 0, 0, 0xd8a066, { r: 0.12, stripe: { cols: [0xd8a066, 0xc48a50], n: 6, axis: 'y' } }), { name: 'Basket' });

@@ -1,10 +1,10 @@
-import { expansionAnimations } from './alive-expansion.js';
+import { expansionAnimations } from './alive-expansion.js?v=popcorn';
 // Post-assembly animations: once the last part clicks in, each object shows what it does —
 // the lamp switches on, the toaster pops, the fan spins, vehicles drive. One small function per
 // object (keyed by level id) gets a toolkit `A` and returns `t => { ... }`, called every frame with the
 // seconds since completion. Positions are in the object's own modelling coordinates (as in levels*.js).
 import { THREE, softDot } from './kit.js';
-import { completionSfxTrack, lampSwitchTimes } from './completion-sfx.js';
+import { completionSfxTrack, lampSwitchTimes } from './completion-sfx.js?v=popcorn';
 
 const PI = Math.PI, TAU = PI * 2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -284,15 +284,6 @@ const ANIM = {
       const d = 0.8 * sin(t * 1.2), c = t % 3, h = c > 2.2 ? sin((c - 2.2) / 0.8 * PI) : 0;   // roll, then an ollie
       A.pose(A.whole, { pivot: [0, 0.3, 0], axis: [0, 0, 1], angle: 0.35 * h * cos((c - 2.2) / 0.8 * PI), offset: [d, 0.6 * h, 0] });
       for (const w of ws) A.spin(w, [0, 0, 1], -d / 0.24);
-    };
-  },
-  suitcase: A => {
-    const handle = A.part('Trolley handle'), wheels = A.parts('Wheels');
-    return t => {
-      const up = ease(0.2, 0.8, t % 5) - ease(4.2, 4.8, t % 5), d = 0.5 * sin(t * 1.3) * ease(0.8, 1.3, t % 5) * (1 - ease(3.8, 4.2, t % 5));
-      A.pose(handle, { offset: [0, 0.8 * up, 0] });
-      A.pose(A.whole, { offset: [0, 0, d] });
-      for (const w of wheels) A.spin(w, [1, 0, 0], d / 0.15);
     };
   },
   guitar: A => {

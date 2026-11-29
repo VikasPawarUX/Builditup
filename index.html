@@ -40,13 +40,14 @@ body { font-family: var(--font); font-synthesis-weight: none; color: var(--ink);
 #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #c:active { cursor: grabbing; }
 body.booting #home, body.booting #c, body.booting #hud { visibility: hidden; }
-#loading { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 12px; background: linear-gradient(180deg, #cfe6ff, #8cc2f7); transition: opacity .24s, visibility .24s; }
+#loading { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: clamp(12px, 3vh, 20px); padding: 16px; background: radial-gradient(ellipse at 50% 45%, #eef7ff, transparent 65%), linear-gradient(180deg, #cfe6ff, #8cc2f7); transition: opacity .24s, visibility .24s; }
 body:not(.booting) #loading { opacity: 0; visibility: hidden; pointer-events: none; }
-#loadingStatus { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: clamp(16px, 5vw, 20px); font-weight: 700; white-space: nowrap; }
-#loadingPercent { font-variant-numeric: tabular-nums; }
-#loadingSpinner { flex: none; width: 25px; height: 25px; border: 3px solid rgba(255,255,255,.6); border-top-color: #ffc31f; border-radius: 50%; animation: loadingSpin .8s linear infinite; }
-body:not(.booting) #loadingSpinner { animation: none; }
-@keyframes loadingSpin { to { transform: rotate(1turn); } }
+#loadingLogo { display: block; width: min(58vw, 300px, 98dvh); height: auto; filter: drop-shadow(0 9px 12px rgba(20, 39, 95, .18)); }
+#loadingTrack { width: min(64vw, 250px); height: 12px; border: 2px solid #fff; border-radius: 999px; background: rgba(31,45,90,.14); overflow: hidden; }
+#loadingTrack i { display: block; width: var(--loaded, 0%); height: 100%; border-radius: inherit; background: linear-gradient(#ffe579, #ffc31f); transition: width .18s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  #loadingTrack i { transition: none; }
+}
 .hidden { display: none !important; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -98,11 +99,26 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .card:hover { transform: translateY(-3px); box-shadow: 0 14px 24px -12px rgba(31, 45, 90, .6); } }
 @media (max-width: 400px) { .card { width: 74px; height: 74px; border-radius: 21px; } #tray { gap: 8px; padding: 10px; border-radius: 28px; } }
 
-#hand { position: fixed; left: 0; top: 0; width: 52px; height: 52px; margin: -6px 0 0 -18px; pointer-events: none; z-index: 25; filter: drop-shadow(0 6px 10px rgba(31, 45, 90, .35)); }
+:root { --tutorial-hand-size: 52px; }
+#hand { position: fixed; left: 0; top: 0; width: var(--tutorial-hand-size); height: var(--tutorial-hand-size); margin: -6px 0 0 -18px; pointer-events: none; z-index: 25; filter: drop-shadow(0 6px 10px rgba(31, 45, 90, .35)); }
 #hand .carry { position: absolute; left: -6px; top: -48px; width: 64px; height: 64px; object-fit: contain; opacity: 0; filter: drop-shadow(0 8px 10px rgba(31, 45, 90, .3)); }
 #hand svg { position: relative; width: 100%; height: 100%; fill: #fff; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
 @keyframes bob { 50% { transform: translate(-50%, -5px); } }
 #tapRing { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 3px solid #fff; pointer-events: none; z-index: 24; opacity: 0; }
+#pinchHint { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; width: 154px; height: 58px; z-index: 6; pointer-events: none; animation: pinchHintIn 3.2s both; }
+#pinchHint svg { position: absolute; top: 7px; left: calc(50% - var(--tutorial-hand-size) / 2); width: var(--tutorial-hand-size); height: var(--tutorial-hand-size); fill: #fff; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 3px 5px #20346e66); animation: pinchFingers 3.2s ease-in-out both; }
+#pinchHint svg:first-child { --pinch-side: -1; --hand-flip: -1; }
+#pinchHint svg:last-child { --pinch-side: 1; --hand-flip: 1; }
+#pinchHint::before, #pinchHint::after { position: absolute; inset: 0; display: grid; place-items: center; color: #20346e; font: 700 26px "Fredoka", sans-serif; text-shadow: 0 0 5px #fff, 0 0 3px #fff; }
+#pinchHint::before { content: "+"; animation: pinchZoomIn 3.2s both; }
+#pinchHint::after { content: "−"; animation: pinchZoomOut 3.2s both; }
+@keyframes pinchZoomIn { 0%, 10%, 55%, 100% { opacity: 0; } 18%, 48% { opacity: 1; } }
+@keyframes pinchZoomOut { 0%, 55%, 96%, 100% { opacity: 0; } 62%, 86% { opacity: 1; } }
+@keyframes pinchFingers {
+  0%, 12%, 90%, 100% { transform: translateX(calc(24px * var(--pinch-side))) scaleX(var(--hand-flip)); }
+  42%, 58% { transform: translateX(calc(58px * var(--pinch-side))) scaleX(var(--hand-flip)); }
+}
+@keyframes pinchHintIn { 0%, 100% { opacity: 0; } 12%, 88% { opacity: 1; } }
 
 /* ---- level complete ---- */
 #done { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 0 14px calc(18px + env(safe-area-inset-bottom)); pointer-events: none; }
@@ -144,7 +160,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* the title artwork (assets/title.webp), sized by height so it never crowds the room below */
 #brand { width: min(100%, 680px); display: flex; flex-direction: column; align-items: center; gap: clamp(2px, .8vh, 8px); margin: clamp(6px, 2.4vh, 30px) 0 0; pointer-events: none; }
 #logo { width: 100%; margin: 0; pointer-events: none; line-height: 0; --lh: min(46vw, 21vh, 210px); }
-#logo img { display: block; margin-inline: auto; height: auto; width: min(100%, calc(var(--lh) * 3.48837)); filter: drop-shadow(0 6px 10px rgba(31, 45, 90, .25)); user-select: none; -webkit-user-drag: none; animation: logoIn .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+#logo img { display: block; margin-inline: auto; height: auto; width: min(100%, calc(var(--lh) * 1.80723)); filter: drop-shadow(0 6px 10px rgba(31, 45, 90, .25)); user-select: none; -webkit-user-drag: none; animation: logoIn .6s cubic-bezier(.2, 1.4, .4, 1) both; }
 @keyframes logoIn { from { transform: scale(.8); opacity: 0; } }
 @media (max-width: 520px) and (orientation: portrait) { #brand { margin-top: 62px; } }
 #hProg { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 8px; border-radius: 14px; background: var(--panel); border: 1.5px solid #fff; box-shadow: var(--shadow); font-size: clamp(14px, 3.8vw, 17px); font-weight: 600; color: var(--soft); white-space: nowrap; }
@@ -486,9 +502,9 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
 
 /* title shine: a soft light band sweeps diagonally (bottom left to top right), masked to the artwork */
 #logoShine { position: relative; display: block; }
-#logoShine::after { content: ""; position: absolute; left: 50%; top: 0; height: 100%; width: min(100%, calc(var(--lh) * 3.48837)); translate: -50% 0; pointer-events: none;
+#logoShine::after { content: ""; position: absolute; left: 50%; top: 0; height: 100%; width: min(100%, calc(var(--lh) * 1.80723)); translate: -50% 0; pointer-events: none;
   background: linear-gradient(45deg, transparent 46.5%, rgba(255, 255, 255, .45) 48.6%, rgba(255, 255, 255, .9) 50%, rgba(255, 255, 255, .45) 51.4%, transparent 53.5%) 100% 0% / 300% 300% no-repeat;
-  -webkit-mask: url("assets/title.webp?v=nov29-title6") center / 100% 100% no-repeat; mask: url("assets/title.webp?v=nov29-title6") center / 100% 100% no-repeat;
+  -webkit-mask: url("assets/title.webp?v=nov29-title7") center / 100% 100% no-repeat; mask: url("assets/title.webp?v=nov29-title7") center / 100% 100% no-repeat;
   animation: logoShine 4.2s 1.2s ease-in-out infinite; }
 @keyframes logoShine { 0% { background-position: 100% 0%; } 32%, 100% { background-position: 0% 100%; } }
 /* ---------- home screen revamp: one centred column (world, name, progress bar, button) ---------- */
@@ -576,7 +592,8 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 :is(#play .playRetry, #retry svg) { width: 54%; height: 54%; fill: none; stroke: #3a1d08; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; margin-top: -4px; }
 #play .playRetry { display: none; width: 30%; height: 50%; }
 #play.replay .playRetry { display: block; }
-#play.replay .playArrow { display: none; }
+#play.replay .playArrow, #play .playNext, #play.celebratingWorld .playArrow { display: none; }
+#play.celebratingWorld .playNext { display: block; margin-inline: 0; }
 #play.locked { width: clamp(120px, 30vw, 160px); background: linear-gradient(180deg, #eef1f8, #d9dfec); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .7), inset 0 -7px 0 rgba(31, 45, 90, .16), 0 10px 16px -8px rgba(31, 45, 90, .4); }
 #play.locked .playLock .worldLockIcon { width: 30px; height: 30px; color: var(--soft); margin-top: -4px; }
 #play.locked .playRetry { display: none; }
@@ -683,7 +700,7 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 /* object done card: solid white, navy name */
 #sheet { background: rgba(255, 255, 255, .94); border: none; box-shadow: 0 22px 44px -22px rgba(31, 45, 90, .55), inset 0 -5px 0 #e3e9f4; }
 #dName { color: #14275f; font-weight: 800; }
-/* done card: name first, then the world's progress pill (as on Home), then ▶ */
+/* Completion card spacing with and without the Continue action. */
 #tick { order: -1; } #dName { order: 0; margin-bottom: 8px; } #dCount { order: 1; } #completionActions { order: 2; }
 #dCount { position: relative; display: grid; place-items: center; width: min(240px, 70vw); height: 30px; margin: 0 0 4px; border: 3px solid #fff; border-radius: 999px; background: rgba(31, 45, 90, .24); box-shadow: 0 5px 10px -6px rgba(31, 45, 90, .45), inset 0 2px 4px rgba(31, 45, 90, .2); color: #fff; font-size: 16px; font-weight: 800; line-height: 1; }
 #dCount .dTrack { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
@@ -692,10 +709,14 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 @keyframes dFill { from { width: var(--from); } }
 #dCount .dT { position: relative; text-shadow: 0 1px 2px rgba(10, 60, 20, .45); font-variant-numeric: tabular-nums; }
 #done #bNext { width: min(240px, 70vw); }
+#sheet:has(#completionActions:not(.hidden)) { padding-bottom: clamp(18px, 3.5dvh, 28px); }
+#sheet:has(#completionActions.hidden) { padding-bottom: clamp(18px, 4dvh, 28px); }
+#bNext .ctaPlay { margin-inline: 0; }
 </style>
 </head>
 <body class="booting">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><path id="continueTriangle" d="M3.1 2.4 14.8 8.8a1.4 1.4 0 0 1 0 2.4L3.1 17.6A1.4 1.4 0 0 1 1 16.4V3.6a1.4 1.4 0 0 1 2.1-1.2Z"/><path id="tutorialHandShape" d="M19 27V10.5a3 3 0 0 1 6 0V24l1-.4V19a3 3 0 0 1 6 0v5l.8-.2A3 3 0 0 1 36 26.6v6.9C36 39.4 31.6 44 25.6 44h-1.8c-3.3 0-6.3-1.7-8-4.5l-5.2-8.4a2.8 2.8 0 0 1 4.5-3.3z"/></defs>
   <symbol id="worldPadlock" viewBox="0 0 24 24">
     <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8 11.5V8.6a4 4 0 0 1 8 0v2.9"/>
     <rect fill="currentColor" x="4.8" y="10.2" width="14.4" height="10.6" rx="3.2"/>
@@ -703,11 +724,8 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
   </symbol>
 </svg>
 <div id="loading">
-  <div id="loadingStatus" role="status">
-    <span id="loadingSpinner" aria-hidden="true"></span>
-    <span id="loadingLabel">Loading…</span>
-    <bdi id="loadingPercent">0%</bdi>
-  </div>
+  <img id="loadingLogo" src="assets/title.png" alt="Build It Up!" width="1396" height="772" fetchpriority="high">
+  <div id="loadingTrack" role="progressbar" aria-label="Loading" aria-valuenow="0"><i></i></div>
   <button id="loadingRetry" class="cta hidden" type="button"></button>
 </div>
 <div id="bg"></div>
@@ -716,9 +734,10 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 
 <div id="home">
   <button class="sq" id="hSet" data-i18n-aria="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-  <div id="brand"><h1 id="logo"><span id="logoShine"><img src="assets/title.webp?v=nov29-title6" alt="Build It Up!" width="1200" height="344" decoding="async" draggable="false"></span></h1></div>
+  <div id="brand"><h1 id="logo"><span id="logoShine"><img src="assets/title.webp?v=nov29-title7" alt="Build It Up!" width="1200" height="664" decoding="async" draggable="false"></span></h1></div>
   <div id="wProg"><span id="wProgT"></span></div>
   <div id="hero">
+    <div id="pinchHint" class="hidden" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#tutorialHandShape"/></svg><svg viewBox="0 0 48 48"><use href="#tutorialHandShape"/></svg></div>
     <img id="peekL" class="peek" alt="" aria-hidden="true" draggable="false">
     <img id="peekR" class="peek" alt="" aria-hidden="true" draggable="false">
     <svg id="worldLock" class="worldLockIcon hidden" viewBox="0 0 24 24" aria-hidden="true"><use href="#worldPadlock"/></svg>
@@ -735,7 +754,7 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
   <div id="worldActions">
   <div id="ctaRow" dir="ltr">
     <button class="cta hidden" id="retry" type="button" data-i18n-aria="retry" aria-label="Retry"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19.2 9.4A7.6 7.6 0 1 0 19.6 14"/><path d="M20 3.8v5.8h-5.8"/></svg></button>
-    <button class="cta" id="play"><span class="playLock" aria-hidden="true"><svg class="worldLockIcon" viewBox="0 0 24 24"><use href="#worldPadlock"/></svg></span><svg class="playArrow" aria-hidden="true" viewBox="5.4 4 14.4 16"><path d="M8.2 4.6c-1-.6-2.2.1-2.2 1.2v12.4c0 1.1 1.2 1.8 2.2 1.2l10.6-6.2c1-.6 1-1.9 0-2.4z"/></svg><svg class="playRetry" aria-hidden="true" viewBox="0 0 24 24"><path d="M19.2 9.4A7.6 7.6 0 1 0 19.6 14"/><path d="M20 3.8v5.8h-5.8"/></svg><span id="playT" class="srOnly">Start Building</span></button>
+    <button class="cta" id="play"><span class="playLock" aria-hidden="true"><svg class="worldLockIcon" viewBox="0 0 24 24"><use href="#worldPadlock"/></svg></span><svg class="playArrow" aria-hidden="true" viewBox="5.4 4 14.4 16"><path d="M8.2 4.6c-1-.6-2.2.1-2.2 1.2v12.4c0 1.1 1.2 1.8 2.2 1.2l10.6-6.2c1-.6 1-1.9 0-2.4z"/></svg><svg class="playArrow playNext" aria-hidden="true" viewBox="0 0 32 20"><use href="#continueTriangle"/><use href="#continueTriangle" x="15"/></svg><svg class="playRetry" aria-hidden="true" viewBox="0 0 24 24"><path d="M19.2 9.4A7.6 7.6 0 1 0 19.6 14"/><path d="M20 3.8v5.8h-5.8"/></svg><span id="playT" class="srOnly">Start Building</span></button>
   </div>
     <button class="hidden" id="resume" type="button"><span id="resumeT"></span><span class="return-arrow" aria-hidden="true">➜</span></button>
   </div>
@@ -766,7 +785,7 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
     <div id="dCount"></div>
     <h2 id="dName"></h2>
     <div id="completionActions" class="hidden">
-      <button class="cta iconCta" id="bNext" type="button" data-i18n-aria="continue" aria-label="Continue"><span id="bNextText" class="srOnly" data-i18n-text="continue">Continue</span><svg class="ctaPlay" aria-hidden="true" viewBox="5.4 4 14.4 16"><path d="M8.2 4.6c-1-.6-2.2.1-2.2 1.2v12.4c0 1.1 1.2 1.8 2.2 1.2l10.6-6.2c1-.6 1-1.9 0-2.4z"/></svg></button>
+      <button class="cta iconCta" id="bNext" type="button" data-i18n-aria="continue" aria-label="Continue"><span id="bNextText" class="srOnly" data-i18n-text="continue">Continue</span><svg class="ctaPlay" aria-hidden="true" viewBox="0 0 32 20"><use href="#continueTriangle"/><use href="#continueTriangle" x="15"/></svg></button>
     </div>
   </div>
 </div>
@@ -805,10 +824,10 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 </div>
 
 <canvas id="particles" aria-hidden="true" hidden></canvas>
-<div id="hand" class="hidden"><img class="carry" alt=""><svg viewBox="0 0 48 48"><path d="M19 27V10.5a3 3 0 0 1 6 0V24l1-.4V19a3 3 0 0 1 6 0v5l.8-.2A3 3 0 0 1 36 26.6v6.9C36 39.4 31.6 44 25.6 44h-1.8c-3.3 0-6.3-1.7-8-4.5l-5.2-8.4a2.8 2.8 0 0 1 4.5-3.3z"/></svg></div>
+<div id="hand" class="hidden"><img class="carry" alt=""><svg viewBox="0 0 48 48"><use href="#tutorialHandShape"/></svg></div>
 <div id="tapRing" aria-hidden="true"></div>
 <div id="adblock" class="hidden"></div>
 
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=daily-pinch"></script>
 </body>
 </html>

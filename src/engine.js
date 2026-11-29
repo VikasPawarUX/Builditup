@@ -127,7 +127,7 @@ export class Engine {
     this.slots = []; this.solids = []; this.steps = []; this.stepIdx = -1;
     this.tweens = []; this.sparks = [];
     this.drag = null;
-    this.dragYaw = 0; this.dragZoom = 1;
+    this.dragYaw = 0; this.dragPitch = 0; this.dragZoom = 1;
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this.spin = 0; this.spinTo = 0; this.time = 0; this.assist = true;
     this.pointers = new Map(); this.pinch = 0;
@@ -173,7 +173,7 @@ export class Engine {
     if (this.drag) { this.scene.remove(this.drag.mesh); this.drag = null; }
     for (const r of this.returning || []) this.scene.remove(r);
     this.returning = [];
-    this.dragYaw = 0; this.dragZoom = 1;
+    this.dragYaw = 0; this.dragPitch = 0; this.dragZoom = 1;
     this.slots = []; this.solids = []; this.steps = []; this.sparks = []; this.tweens = []; this.stepIdx = -1;
     this.spin = 0; this.spinTo = 0; this.hintSlot = null;
     this.alive = null;   // post-assembly animation (see alive.js)
@@ -287,6 +287,7 @@ export class Engine {
     this.radius = sph.radius * 0.86 + (show ? podH * 0.6 : 0);
     this.margin = show ? 1.0 : (def.playMargin ?? 1.14);
     this.dragCloseUp = def.dragCloseUp !== false;
+    this.dragViewByPart = def.dragViewByPart;
     this.snapFit = true;
     this._fitShadow();
 
@@ -614,9 +615,7 @@ export class Engine {
       const s = { id: sp.id, def, group, mesh, ghost, k, h: sp.h, foot: Math.max(size.x, size.z) * k };
       this.world.spots.push(s);
       if (built && sp.id !== arrive) this._makeLive(s);
-      const foot = Math.max(size.x, size.z) * k;
-      if (built && sp.id !== arrive) this._replayMarker(s);
-      if (sp.id === next && !built) this.world.marker = this._marker(group, sp.h, foot);
+      if (sp.id === next && !built) this.markWorldNext(sp.id);
       if (sp.id === arrive) { this.world.arrive = s; mesh.visible = false; ghost.visible = true; }
     }
 
@@ -707,40 +706,43 @@ export class Engine {
     s.live = { holder, inner, t: 0, ...anim };
   }
 
-  // a soft, glowing ring on the floor around the next object to build (pulses gently)
-  _marker(group, h, foot) {
-    const r = Math.max(0.35, foot * 0.62);
+  // A floor ring and a floating pointer point to the next object to build.
+  _marker(spot) {
+    const r = Math.max(0.35, spot.foot * 0.62);
+    this.nextRingMaterial ??= new THREE.MeshBasicMaterial({
+      color: 0xffe066, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide,
+    });
     const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.86, r, 48).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
+      this.nextRingMaterial);
     ring.position.y = 0.09;   // just above rugs and floor trims
     ring.renderOrder = 3;
-    group.add(ring);
-    return ring;
-  }
-
-  // Completed objects sit on a soft dashed outline (the pulsing yellow ring marks the next one).
-  _replayMarker(spot) {
-    const size = spot.mesh.geometry.boundingBox.getSize(V()).multiplyScalar(spot.k);
-    this.dashTex ??= (() => {
-      const n = 256, cv = document.createElement('canvas');
-      cv.width = cv.height = n;
-      const c = cv.getContext('2d'), w = n * 0.055, r = n * 0.3, o = w;
-      c.strokeStyle = '#ffffff'; c.lineWidth = w; c.lineCap = 'round';
-      c.setLineDash([n * 0.2, n * 0.12]);
-      c.beginPath(); c.roundRect(o, o, n - 2 * o, n - 2 * o, r); c.stroke();
-      const tex = new THREE.CanvasTexture(cv);
-      tex.anisotropy = 4;
-      return tex;
-    })();
-    const material = this.replayMarkerMaterial ??= new THREE.MeshBasicMaterial({
-      map: this.dashTex, color: 0x3d9be0, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide,
-    });
-    if (!this.dashGeo) { this.dashGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.keep.add(this.dashGeo); }
-    const ring = new THREE.Mesh(this.dashGeo, material);
-    ring.scale.set(Math.max(0.5, size.x * 1.22 + 0.22), 1, Math.max(0.45, size.z * 1.22 + 0.22));
-    ring.position.y = 0.055; // clear floor and shelf surfaces
-    ring.renderOrder = 3;
-    spot.group.add(ring);
+    if (!this.nextPointerGeometry) {
+      const shape = new THREE.Shape();
+      shape.moveTo(-.39, .25);
+      shape.quadraticCurveTo(-.46, .36, -.35, .34);
+      shape.lineTo(-.055, .25);
+      shape.quadraticCurveTo(0, .23, .055, .25);
+      shape.lineTo(.35, .34);
+      shape.quadraticCurveTo(.46, .36, .39, .25);
+      shape.lineTo(.06, -.38);
+      shape.quadraticCurveTo(0, -.49, -.06, -.38);
+      shape.closePath();
+      this.nextPointerGeometry = new THREE.ExtrudeGeometry(shape, {
+        depth: .16, bevelEnabled: true, bevelThickness: .06, bevelSize: .04, bevelSegments: 3,
+      }).translate(0, 0, -.08);
+      this.keep.add(this.nextPointerGeometry);
+      this.nextPointerMaterials = [
+        new THREE.MeshBasicMaterial({ color: 0xffe36a }),
+        new THREE.MeshBasicMaterial({ color: 0xe79620 }),
+      ];
+    }
+    const pointer = new THREE.Mesh(this.nextPointerGeometry, this.nextPointerMaterials);
+    const scale = clamp(spot.foot * .35, .39, .56);
+    pointer.scale.setScalar(scale);
+    const height = spot.mesh.geometry.boundingBox.max.y * spot.k + scale * .5 + .14;
+    pointer.position.y = height;
+    spot.group.add(ring, pointer);
+    return { spot, ring, pointer, height };
   }
 
   // the object just built drops onto its spot with a bounce; its silhouette makes way
@@ -762,7 +764,6 @@ export class Engine {
     }, () => {
       mesh.position.y = 0;
       ghost.visible = false;
-      this._replayMarker(s);
       this.tween(progression.landingBounce, t => { const q = Math.sin(t * Math.PI) * (1 - t); mesh.scale.set(k * (1 + 0.12 * q), k * (1 - 0.14 * q), k * (1 + 0.12 * q)); }, () => { mesh.scale.setScalar(k); if (this.world === world) this._makeLive(s); });
       s.group.updateWorldMatrix(true, true);
       this._burst(s.group.getWorldPosition(V()).add(V().set(0, s.h * 0.5, 0)), Math.max(0.4, s.h * 0.35));
@@ -771,9 +772,16 @@ export class Engine {
   }
 
   markWorldNext(id) {
-    const spot = this.world.spots.find(s => s.id === id);
+    const spot = this.world?.spots.find(s => s.id === id);
+    const previous = this.world?.marker;
+    if (!spot || previous?.spot === spot) return;
+    if (previous) {
+      previous.spot.group.remove(previous.ring, previous.pointer);
+      previous.ring.geometry.dispose();
+      previous.spot.ghost.material = this.ghostWorld;
+    }
     spot.ghost.material = this.ghostNext;
-    this.world.marker = this._marker(spot.group, spot.h, spot.foot);
+    this.world.marker = this._marker(spot);
   }
 
   highlightWorldSpot(id, duration, done) {
@@ -947,7 +955,7 @@ export class Engine {
   }
 
   _placeCam() {
-    this.cam.position.copy(this._camAt(this.az + this.dragYaw, this.pol, this.zoom * this.dragZoom));
+    this.cam.position.copy(this._camAt(this.az + this.dragYaw, this.pol + this.dragPitch, this.zoom * this.dragZoom));
     this.cam.lookAt(this.target);
     this.cam.updateMatrixWorld();
   }
@@ -1068,6 +1076,15 @@ export class Engine {
     this.moveDrag(x, y);
     if (this.fixedView) return true;
     const open = this.slots.filter(s => !s.filled && s.kind === src.kind);
+    const revealView = this.dragViewByPart?.[src.name];
+    if (revealView && open.length && !this.reducedMotion.matches) {
+      const turn = (revealView.yaw ?? this.az) - this.az;
+      this.drag.focus = {
+        yaw: Math.atan2(Math.sin(turn), Math.cos(turn)),
+        pitch: (revealView.pitch ?? this.pol) - this.pol,
+      };
+      return true;
+    }
     const visible = open.find(slot => !this._occluded(slot));
     // Very small pieces benefit from a modest close-up. Keep the player's orbit and zoom separate.
     if (this.dragCloseUp && !this.reducedMotion.matches && src.r < this.radius * 0.17 && open.length) {
@@ -1323,14 +1340,24 @@ export class Engine {
       if (this.az > a1) { this.az = a1; this.vaz = 0; }
       this.pol = clamp(this.pol, 0.8, 1.25);
     }
-    if (this.world?.marker) { const m = this.world.marker, q = 0.5 + 0.5 * Math.sin(this.time * 3.2); m.scale.setScalar(1 + 0.12 * q); m.material.opacity = 0.35 + 0.5 * (1 - q); }
+    if (this.world?.marker) {
+      const { spot, ring, pointer, height } = this.world.marker;
+      const moving = !this.reducedMotion.matches;
+      const pulse = moving ? Math.sin(this.time * 3.2) : 0;
+      ring.scale.setScalar(1.06 + .06 * pulse);
+      ring.material.opacity = .6 - .25 * pulse;
+      pointer.position.y = height + .06 * pulse;
+      pointer.rotation.y = (moving ? this.time * 1.6 : this.az) - spot.group.rotation.y;
+    }
 
     const d = this.drag;
     const focus = d?.focus;
     const easeFocus = 1 - Math.exp(-dt * 10);
     const yawDelta = (focus?.yaw ?? 0) - this.dragYaw;
+    const pitchDelta = (focus?.pitch ?? 0) - this.dragPitch;
     const zoomDelta = (focus?.zoom ?? 1) - this.dragZoom;
     this.dragYaw += Math.abs(yawDelta) < 0.001 ? yawDelta : yawDelta * easeFocus;
+    this.dragPitch += Math.abs(pitchDelta) < 0.001 ? pitchDelta : pitchDelta * easeFocus;
     this.dragZoom += Math.abs(zoomDelta) < 0.001 ? zoomDelta : zoomDelta * easeFocus;
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 5);
     this.ghostHot.uniforms.uBase.value = 0.26 + 0.1 * pulse;

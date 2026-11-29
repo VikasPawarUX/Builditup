@@ -8,7 +8,7 @@ rm -rf build/stage build/build-it-up.zip
 mkdir -p build/stage
 cp -R src lib manifest.webmanifest build/stage/
 mkdir -p build/stage/assets/font
-cp -R assets/icons assets/title.webp assets/completion-sfx build/stage/assets/
+cp -R assets/icons assets/title.webp assets/title.png assets/completion-sfx build/stage/assets/
 cp assets/font/*.woff2 assets/font/OFL-fredoka.txt assets/font/OFL-Mitr.txt assets/font/OFL-Baloo2.txt assets/font/OFL-MPlusRounded1c.txt assets/font/OFL-Jua.txt assets/font/Fredoka-full.ttf build/stage/assets/font/
 # add the SDK right after <title>, before the game script loads
 sed 's|<title>Build It Up!</title>|<title>Build It Up!</title>\

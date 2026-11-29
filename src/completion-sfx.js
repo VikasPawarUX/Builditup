@@ -1,4 +1,4 @@
-import { audio } from './audio.js';
+import { audio } from './audio.js?v=next-click';
 
 export const lampSwitchTimes = [0.25, 0.85, 1.4];
 
@@ -14,6 +14,8 @@ const cuesByObject = {
   minitrain: [[0, 'chime', 0.15]],
   drone: [[0, 'rotor', 0.12]],
   projector: [[0, 'click', 0.12]],
+  retrocomputer: [[0.16, 'chime', 0.13]],
+  speaker: [[0, 'tune', 0.12]],
 
   lamp: lampSwitchTimes.map((time, i) => [time, 'click', i === 1 ? 0.17 : 0.23, i === 1 ? 0.88 : 1]),
   clock: [[0, 'bell', 0.20]],
@@ -52,7 +54,7 @@ const cuesByObject = {
   robot: [[0.20, 'servo', 0.16]],
   rover: [[0, 'servo', 0.13, 0.87]],
   skateboard: [[2.20, 'landing', 0.17]],
-  suitcase: [[0.80, 'latch', 0.18, 1.12]],
+  popcornmachine: [[.22, 'pop', .16, 1.12], [.56, 'pop', .12, 1.27], [.90, 'pop', .10, .96]],
 };
 
 const clips = new Map();

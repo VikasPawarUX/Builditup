@@ -62,15 +62,9 @@ logo and parts tray retain their original orientation. The interface uses Fredok
 
 ## Title and icon
 
-The title on the home screen is `assets/title.webp` (made from `assets/BuildItUp_Title.png`). The app icons in
-`assets/icons/` are made from `assets/GameIcon.jpg`.
-
-## Updating level thumbnails (no longer used by the home screen)
-
-After editing or adding a model, open `/tools/thumbnail-atlas.html` on the local server. Save the
-generated atlas as `assets/level-thumbnails.webp` and its matching index as `src/thumbnail-atlas.js`.
-The game loads the shared atlas at startup and generates individual thumbnails for levels absent
-from the index.
+The loading screen uses `assets/title.png`. The home-screen title and shine mask use the compressed
+`assets/title.webp`. The app icons in `assets/icons/` are made from `assets/GameIcon.jpg`.
+The game renders assembly tray thumbnails directly from the models.
 
 ## Adding an object
 

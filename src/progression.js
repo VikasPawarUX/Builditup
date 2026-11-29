@@ -12,7 +12,6 @@ export const progression = {
     camera: 2.5,
     toaster: 3.55,
     can: 4.15,
-    suitcase: 4.9,
     coffee: 3.8,
     fridge: 3.25,
     typewriter: 3.9,

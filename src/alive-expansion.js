@@ -19,14 +19,22 @@ const glow = (position, color) => A => {
 export const expansionAnimations = {
   table: lift, chair: lift, bookshelf: lift, tvstand: lift,
   sofa: A => t => A.parts('Cushion').forEach((m,i) => A.pose(m,{offset:[0,.14*pulse(t+i*.12),0]})),
-  toolbox: hinge('Lid',[0,.76,-.66],[1,0,0],-.8),
+  toolbox: A => t => A.poseAll(A.parts('Lid','Handle','Latch'), {
+    pivot: [0,.76,-.66], axis: [1,0,0], angle: -1.15 * pulse(t, 3.8),
+  }),
   helmet: lift,
   airpump: A => t => A.poseAll(A.parts('Piston','Handle'), { offset: [0,-.37*pulse(t),0] }),
   toolcabinet: A => t => A.parts('Drawer').forEach((m,i) => A.pose(m,{offset:[0,0,.25*pulse(t+i*.17)]})),
   gokart: A => t => A.pose(A.whole,{offset:[0,0,.26*sin(t*2)]}),
   easel: lift,
   palette: hinge('Brush',[0,.23,0],[0,1,0],.28),
-  microphone: puff([0,2.8,.15],'note',.8),
+  speaker: A => {
+    const notes = puff([0,2.55,.35], 'note', .8)(A);
+    return t => {
+      A.pose(A.part('Woofer'), { offset: [0, 0, .065 * Math.sin(t * 18) ** 2] });
+      notes(t);
+    };
+  },
   keyboard: A => t => A.parts('Keys').forEach((m,i)=>A.pose(m,{offset:[0,-.055*pulse(t+i*.2),0]})),
   projector: A => {
     const lamp=A.glow([0,.78,.79],0xfff0b3,1.22);
@@ -34,7 +42,21 @@ export const expansionAnimations = {
     return t => { reels(t); lamp.set(.5+.25*pulse(t)); };
   },
   retrostool: A => t => A.pose(A.part('Seat'),{axis:[0,1,0],angle:t*.65}),
-  lavalamp: A => t => A.parts('Bubble').forEach((m,i)=>A.pose(m,{offset:[0,.29*sin(t*1.6+i*1.6),0]})),
+  retrocomputer: A => {
+    // Keep the boot display on the screen face so it stays visible as the model turns.
+    const display = A.panel([0,1.04,.249], 1.30, .67, 0x124936);
+    const lines = [
+      A.panel([-.11,1.20,.251], .71, .058, 0x8affad),
+      A.panel([-.23,1.06,.251], .47, .048, 0x5df28f),
+      A.panel([-.32,.93,.251], .29, .048, 0x5df28f),
+    ];
+    const cursor = A.panel([-.41,.81,.251], .12, .038, 0xb7ffd0);
+    return t => {
+      display.material.opacity = Math.min(1, t * 5);
+      lines.forEach((line, i) => { line.material.opacity = Math.max(0, Math.min(1, (t - .18 - .12 * i) * 9)); });
+      cursor.material.opacity = t > .5 && sin(t * 6) > 0 ? 1 : 0;
+    };
+  },
   cassette: spin('Dial',[0,0,1]),
   recordplayer: spin('Record',[0,1,0],3),
   pinball: glow([0,1.53,-.73],0xffe66d),
@@ -65,6 +87,17 @@ export const expansionAnimations = {
   taxi: A => t => A.pose(A.whole,{offset:[0,0,.25*sin(t*1.8)]}),
   tent: hinge('Door',[-.64,.15,1.05],[0,1,0],.28),
   picnictable: lift,
+  popcornmachine: A => {
+    const pop = A.every(.34, .22);
+    return t => {
+      if (pop(t)) {
+        const side = sin(t * 17);
+        A.emit('ball', [.17 * side,1.2,.16], {
+          color: 0xffe8a1, size: .135, life: .48, v: [.52 * side,1.58,.46], floor: .49,
+        });
+      }
+    };
+  },
   bumpercar: A => t => A.pose(A.whole,{axis:[0,1,0],angle:.15*sin(t*2),offset:[.18*sin(t*1.8),0,0]}),
   minitrain: A => {
     const steam=puff([-.67,1.84,0])(A);
