@@ -9,7 +9,7 @@ export function stopConfetti(canvas) {
   canvas.hidden = true;
 }
 
-export function celebrate(canvas, { world = false } = {}) {
+export function celebrate(canvas) {
   const ctx = canvas.getContext('2d');
   if (reducedMotion.matches || !ctx) return Promise.resolve();
   const id = ++run;
@@ -21,7 +21,7 @@ export function celebrate(canvas, { world = false } = {}) {
   canvas.hidden = false;
 
   const count = width < 600 ? 24 : 38;
-  const pieces = Array.from({ length: world ? Math.round(count * 1.6) : count }, () => {
+  const pieces = Array.from({ length: count }, () => {
     const vertices = Math.floor(random(5, 9));
     const outline = Array.from({ length: vertices }, (_, i) => {
       const angle = (i + random(-.2, .2)) * Math.PI * 2 / vertices;

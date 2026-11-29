@@ -169,23 +169,18 @@ const rock = (A, pivot, axis, amp, speed = 1.6) => t => A.pose(A.whole, { pivot,
 
 // ---------- one animation per object ----------
 const ANIM = {
-  vacuum: A => {
-    const dust = A.every(0.42, 0.18);
-    return t => {
-      A.pose(A.whole, { offset: [0.26 * sin(t * 3) * ease(0, 0.25, t), 0, 0] });
-      if (dust(t)) A.emit('puff', [3.35, 0.12, 0.55], { color: 0xe8d5bc, size: 0.085, life: 0.32, v: [-0.9, 0.05, 0] });
-    };
-  },
-  fishtank: A => {
-    const fish = A.part('Goldfish');
-    const bubbles = A.every(0.55);
-    return t => {
-      const x = 0.22 * sin(t * 1.8), y = 0.09 * sin(t * 2.6);
-      A.pose(fish, { offset: [x, y, 0], axis: [0, 1, 0], angle: 0.23 * sin(t * 4) });
-      if (bubbles(t)) A.emit('bubble', [0.82 + x, 1.4 + y, 0.28], { size: 0.055, life: 0.72 });
-    };
-  },
+  chair: A => { const h = hop(A, 0.25), heart = A.every(2.4, 0.5); return t => { h(t); if (heart(t)) A.emit('heart', [0, 3.9, 0]); }; },
+  table: A => { const h = hop(A, 0.2, 2.2), heart = A.every(2.2, 0.4); return t => { h(t); if (heart(t)) A.emit('heart', [0, 2.6, 0]); }; },
 
+  teapot: A => {
+    const s = A.every(0.3);
+    return t => {
+      const c = t % 4, tilt = ease(0.3, 1.0, c) - ease(2.6, 3.3, c);
+      A.pose(A.whole, { pivot: [1.0, 0, 0], axis: [0, 0, 1], angle: -0.35 * tilt, offset: [0, 0, 0] });
+      if (s(t)) A.emit('puff', [1.95, 1.8, 0], { size: 0.1, life: 1.3, v: [0.1, 0.6, 0] });
+    };
+  },
+  train: A => { const d = drive(A, [], { dist: 0.6, speed: 1.0 }), p = A.every(0.25), lamp = A.glow([2.15, 2.1, 0], 0xfff1a6, 1.2); return t => { d(t); lamp.set(0.9); if (p(t)) A.emit('puff', [1.45, 2.9, 0], { size: 0.16, life: 1.8, v: [-0.4, 0.8, 0] }); }; },
   lamp: A => {
     const button = A.part('Switch');
     const bulb = A.glow([-0.89, 2.53, 0.05], 0xfff0a0, 1.65);
@@ -346,48 +341,6 @@ const ANIM = {
   camper: A => drive(A, [['Wheel', 0.46]], { dist: 0.7, bounce: 0.03 }),
 
   duck: A => { const b = A.every(0.6); return t => { A.pose(A.whole, { pivot: [0, 0, 0], axis: [0, 0, 1], angle: 0.08 * sin(t * 2.2), offset: [0, 0.1 * sin(t * 2.2 + 1), 0] }); if (b(t)) A.emit('bubble', [(Math.random() - 0.5) * 2, 0.3, 1.0], { size: 0.08 }); }; },
-  coffee: A => {
-    const drip = A.every(0.22), steam = A.every(0.3), buttons = A.part('Buttons'), cup = A.part('Cup');
-    return t => {
-      const c = t % 5, brewing = c > 0.5 && c < 3.4;
-      A.pose(buttons, { offset: [0, 0, c > 0.3 && c < 0.55 ? -0.04 : 0] });
-      A.pose(A.whole, { offset: [brewing ? 0.01 * sin(t * 50) : 0, 0, 0] });
-      if (brewing && drip(t)) A.emit('drop', [0, 2.1, 0.4], { color: 0x7a4a2c, size: 0.06, life: 0.5, v: [0, -2.2, 0] });
-      if (c > 3.6 && steam(t)) A.emit('puff', [0, 1.05, 0.4], { size: 0.1, life: 1.4, v: [0, 0.6, 0] });
-      A.pose(cup, { offset: [0, c > 3.6 && c < 4.6 ? 0.04 * Math.max(0, sin((c - 3.6) * PI * 2)) : 0, 0] });
-      if (c > 3.9 && c < 3.95) A.emit('heart', [0, 1.6, 0.6]);
-    };
-  },
-  fridge: A => {
-    const freezer = [A.part('Freezer door')], lower = [A.part('Fridge door')];
-    // These tray pieces span both doors. Split their triangles at the door seam for playback.
-    for (const mesh of A.parts('Magnets', 'Handles')) {
-      const position = mesh.geometry.getAttribute('position');
-      const upperTriangles = [], lowerTriangles = [];
-      for (let i = 0; i < position.count; i += 3) {
-        const y = mesh.position.y + position.getY(i);
-        (y >= 2.10 ? upperTriangles : lowerTriangles).push(i, i + 1, i + 2);
-      }
-      mesh.visible = false;
-      for (const [door, triangles] of [[freezer, upperTriangles], [lower, lowerTriangles]]) {
-        const trim = mesh.clone();
-        trim.geometry = mesh.geometry.clone().setIndex(triangles);
-        trim.visible = true;
-        A.whole.add(trim);
-        door.push(trim);
-      }
-    }
-    const pivot = [-0.77, 0, 0.78], axis = [0, 1, 0];
-    const light = A.glow([0, 1.2, 0.75], 0xfff6c8, 2.2), chill = A.every(0.2), heart = A.every(5, 2.4);
-    return t => {
-      const c = t % 5, open = ease(0.6, 1.1, c) - ease(2.6, 3.0, c);   // the big door swings open, then shuts
-      A.poseAll(lower, { pivot, axis, angle: -1.1 * open });
-      A.poseAll(freezer, { pivot, axis, angle: 0.08 * Math.max(0, sin(t * 9)) * (c > 3.0 && c < 3.4 ? 1 : 0) });
-      light.set(open * 0.85);
-      if (open > 0.5 && chill(t)) A.emit('puff', [(Math.random() - 0.3) * 1.2, 0.4 + Math.random() * 1.4, 1.0], { size: 0.08, life: 1.0, v: [0.1, -0.15, 0.5] });
-      if (heart(t)) A.emit('heart', [0, 4.1, 0]);
-    };
-  },
   cake: A => {
     const flame = A.glow([0, 2.8, 0], 0xffb52e, 0.9), h = hop(A, 0.22, 2.6), heart = A.every(0.6);
     return t => {

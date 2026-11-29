@@ -61,6 +61,5 @@ export function localize(code) {
     number: value => number.format(value),
     objectName: level => display(locale.objects[level.id] ?? level.name),
     partName: name => display(locale.parts[name] ?? name),
-    chapterName: id => display(locale.chapters?.[id] ?? en.chapters[id] ?? id),
   };
 }

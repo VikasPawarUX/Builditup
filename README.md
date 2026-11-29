@@ -1,9 +1,8 @@
 # Build It Up
 
 A calm 3D assembly puzzle: drag parts from the tray onto the glassy outlines to finish everyday
-objects, one per level. The 50 objects are grouped into 10 little worlds (chapters) of five: each
-finished object drops into its world's diorama, and finishing all five completes the world and opens
-the next. Built on the Tiny Wonders architecture (same geometry kit, drag-and-snap
+objects, one per level. The level shelf opens on the next unfinished object. After assembly,
+Continue opens the next level directly. Built on the Tiny Wonders architecture (same geometry kit, drag-and-snap
 engine, camera orbit, audio synth and Poki wrapper).
 
 ## Run
@@ -25,7 +24,7 @@ Then open http://localhost:8765/
 Writes `build/build-it-up.zip`, ready to upload to Poki: the same game plus the Poki SDK script, with
 no ads. Run `./build.sh ads` instead to include the short ad between levels. The local copy has no SDK.
 
-Debug URL flags: `?level=N` (jump to a level), `?unlock` (open every world), `?auto` (assemble the
+Debug URL flags: `?level=N` (jump to a level), `?unlock` (open every level), `?auto` (assemble the
 level by itself), `?sheet` (every finished object on one page), `?debug` (exposes `window.engine`).
 
 ## Files
@@ -34,44 +33,21 @@ level by itself), `?sheet` (every finished object on one page), `?debug` (expose
 | --- | --- |
 | `src/kit.js` | Geometry kit: rounded boxes, bevelled cylinders, wheels, tubes… merged into one vertex-coloured mesh per part, plus outline edges for the placeholder. `Plan` is the level-building API. |
 | `src/engine.js` | Rendering, lights and shadows, camera framing and swipe-to-turn, drag / snap / return-to-tray, placeholders, thumbnails, showcase spin. |
-| `src/main.js` | World home screen (stacked on tall screens, two columns on wide ones: world left, title and Build button right), chapter navigation and unlocking, HUD, tray gestures, object → world transition, World Complete, settings, saving, tutorial hand and idle hints. |
-| `src/chapters.js` | The 10 worlds: name key, emoji, five object ids in build order, background, the diorama scenery (`env`) and each object's spot (`x`, `y`, `z`, `ry`, height `h`). |
-| `src/levels.js` | Vacuum Cleaner, Fish Tank and Table Lamp, plus the play order (taken from the chapters). |
-| `src/levels2.js`, `src/levels3.js` | The other 47 objects. |
+| `src/main.js` | Home screen, HUD, tray gestures, progress dots, completion card, settings, saving, tutorial hand and idle hints. |
+| `src/levels*.js` | The original 50 objects in linear order, beginning with Table Lamp, Alarm Clock and Toaster. |
+| `src/alive.js`, `src/completion-sfx.js`, `src/confetti.js` | Functional animations, on-demand sound cues and the completion burst. |
+| `src/i18n.js`, `src/locales/` | Language detection and 22 translation catalogues. |
 | `src/audio.js`, `src/poki.js`, `src/style.js` | Reused unchanged from Tiny Wonders. |
-| `src/i18n.js`, `src/locales/` | Language detection, formatting, and one translation catalogue per language. |
-| `assets/font/` | Local Lilita One and Fredoka fonts, bundled with their SIL Open Font Licenses. |
+| `assets/font/` | Fredoka and WOFF2 subsets for Thai, Vietnamese, Japanese and Korean, with their SIL Open Font Licenses. |
 
-## Updating translations
+## Saves and thumbnails
 
-Each catalogue has the native language name, UI messages, model names keyed by level ID, and part
-labels keyed by the English label passed to `P.part`. Add new labels to all twelve catalogues and
-keep message placeholders such as `{n}` and `{total}` intact. Settings saves the language with the
-existing local progress and audio preferences. Hebrew sets the document direction to RTL while the
-logo and parts tray retain their original orientation. Hebrew uses Fredoka. The other languages
-use Lilita One. For Turkish Ğ, ğ, İ, Ş and ş, Fredoka supplies the base letters and combining marks.
+Progress is saved by object ID in `builditup.v1`. World-version completion flags for the vacuum,
+fish tank, fridge and coffee machine also credit the restored Chair, Table, Teapot and Steam
+Train. Settings and historical IDs are preserved.
 
-## Worlds
-
-- A world opens when the one before it is finished (worlds already holding built objects from older
-  saves stay open). Progress is saved per object id, so it carries over whatever the order.
-- To move an object in a world, edit its spot in `src/chapters.js`; `h` is its height in world units
-  (the room floor is about 8 × 8). Scenery helpers there (`walls`, `windowBack`, `rug`, `plant`, `fence`, …)
-  are built from the same geometry kit as the objects.
-- Engine: `loadWorld(chapter, { defs, isDone, next, arrive })` shows a diorama; built objects in colour,
-  the rest as silhouettes, `next` with a bouncing marker, `arrive` dropping onto its spot.
-
-## Title and icon
-
-The title on the home screen is `assets/title.webp` (made from `assets/title.png`). The app icons in
-`assets/icons/` are made from `assets/GameIcon.jpg`.
-
-## Updating level thumbnails (no longer used by the home screen)
-
-After editing or adding a model, open `/tools/thumbnail-atlas.html` on the local server. Save the
-generated atlas as `assets/level-thumbnails.webp` and its matching index as `src/thumbnail-atlas.js`.
-The game loads the shared atlas at startup and generates individual thumbnails for levels absent
-from the index.
+The level shelf uses a single preloaded WebP atlas. After changing a model, regenerate the atlas and
+its index with `/tools/thumbnail-atlas.html`.
 
 ## Adding an object
 
