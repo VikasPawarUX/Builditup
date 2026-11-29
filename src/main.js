@@ -89,7 +89,7 @@ const sideCard = matchMedia('(orientation: landscape) and (max-height: 560px)');
 const portraitCompletion = matchMedia('(orientation: portrait) and (max-width: 640px)');
 function layout() {
   const H = innerHeight;
-  if (worldVisit) return;
+  if (worldVisit) { layoutWorldActions(); return; }
   if (!$('home').classList.contains('hidden')) {
     const side = getComputedStyle($('brand')).position === 'absolute';   // short landscape: title sits top-left
     const top = side ? 16 : $('brand').getBoundingClientRect().bottom + 6;
@@ -129,7 +129,8 @@ function labelLevel(button, i) {
 }
 
 function updatePlayLabel() {
-  $('playT').textContent = t(isDone(sel) ? 'replay' : 'start', { n: sel + 1 });
+  const i = worldVisit ? nextUp() : sel;
+  $('playT').textContent = t(isDone(i) ? 'replay' : 'start', { n: i + 1 });
 }
 function buildShelf() {
   const grid = $('grid');
@@ -229,7 +230,10 @@ addEventListener('pointerup', () => {
   setTimeout(() => removeEventListener('click', eat, { capture: true }), 0);
   requestAnimationFrame(glide);
 });
-$('play').onclick = () => { audio.init(); audio.tap(); playLevel(sel); };
+$('play').onclick = () => {
+  audio.init(); audio.tap();
+  playLevel(worldVisit ? nextUp() : sel, worldVisit);
+};
 
 function showHome() {
   playRequest++;
@@ -250,13 +254,22 @@ function showHome() {
 
 let worldVisit = null;
 const seenInWorld = () => new Set(Array.isArray(save.myWorldSeen) ? save.myWorldSeen : []);
-const worldView = { surface: $('worldScene'), header: $('worldHeader'), caption: $('worldCaption'), notice: $('worldNotice') };
+const worldView = { surface: $('worldScene'), header: $('worldHeader'), footer: $('worldFooter'), notice: $('worldNotice') };
 const canvas = $('c');
 
-new ResizeObserver(() => {
-  const height = $('play').offsetHeight;
-  if (height) $('myWorld').style.setProperty('--play-height', height + 'px');
-}).observe($('play'));
+const homeActions = document.querySelector('.home-actions');
+
+function layoutWorldActions() {
+  const row = homeActions.getBoundingClientRect();
+  const height = $('play').getBoundingClientRect().height;
+  if (height) homeActions.style.setProperty('--play-height', height + 'px');
+  if (!worldVisit) return;
+  worldView.surface.style.setProperty('--world-actions-inset', (innerHeight - row.top) + 'px');
+  worldVisit.scene?.resize();
+}
+
+const actionSizeObserver = new ResizeObserver(layoutWorldActions);
+for (const id of ['home', 'shelf', 'play']) actionSizeObserver.observe($(id));
 
 function showMiniature(visit, index) {
   const { worlds, createWorld } = visit.module;
@@ -297,17 +310,20 @@ async function openMyWorld() {
   const collected = new Map(levels.filter((_, i) => isDone(i)).map(level => [level.id, level]));
   const visit = worldVisit = { collected, index: 0, busy: false };
   const full = collected.size === levels.length;
-  $('home').classList.add('hidden');
+  $('home').classList.add('world-view');
+  $('myWorld').classList.add('hidden');
+  $('worldBack').classList.remove('hidden');
+  updatePlayLabel();
   worldView.notice.classList.toggle('hidden', !full);
   $('worldProgressText').textContent = t('myWorldCount', { n: collected.size, total: levels.length });
   $('worldProgress').max = levels.length;
   $('worldProgress').value = collected.size;
   worldView.surface.classList.remove('hidden');
-  worldView.surface.classList.toggle('has-notice', full);
   worldView.surface.classList.add('loading');
   $('worldLoad').classList.remove('hidden');
   $('worldLoad').classList.add('loading');
   $('worldLoadText').textContent = t('loading');
+  layoutWorldActions();
   worldView.surface.focus({ preventScroll: true });
   try {
     const module = await import('./my-world.js');
@@ -356,7 +372,7 @@ async function browseWorld(direction) {
   }
 }
 
-function closeMyWorld() {
+function closeMyWorld(returnHome = true) {
   if (!worldVisit) return;
   const visit = worldVisit;
   worldVisit = null;
@@ -366,11 +382,16 @@ function closeMyWorld() {
   engine.previewFrame = null;
   stopConfetti($('particles'));
   worldView.surface.classList.add('hidden');
-  setBg(levels[sel].bg);
-  fadeIn($('home'), 200);
+  $('home').classList.remove('world-view');
+  $('worldBack').classList.add('hidden');
+  $('myWorld').classList.remove('hidden');
+  updatePlayLabel();
   updateProgress();
-  layout();
-  $('myWorld').focus({ preventScroll: true });
+  if (returnHome) {
+    setBg(levels[sel].bg);
+    layout();
+    $('myWorld').focus({ preventScroll: true });
+  }
 }
 
 $('myWorld').onclick = openMyWorld;
@@ -394,13 +415,14 @@ worldView.surface.addEventListener('pointercancel', () => { swipeStart = null; }
 
 // ---------- level ----------
 let playRequest = 0;
-async function playLevel(i) {
-  if (starting || inLevel || worldVisit || !levels[i]) return;
+async function playLevel(i, fromWorld = null) {
+  if (starting || inLevel || worldVisit !== fromWorld || !levels[i]) return;
   starting = true;
   const request = ++playRequest;
   try {
     if (playedOnce && ADS) await poki.commercialBreak();
-    if (playRequest !== request) return;
+    if (playRequest !== request || worldVisit !== fromWorld) return;
+    if (fromWorld) closeMyWorld(false);
     startLevel(i);
   } finally { starting = false; }
 }

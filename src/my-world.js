@@ -9,7 +9,7 @@ const mobile = matchMedia('(pointer: coarse)');
 const v = () => new THREE.Vector3();
 
 export function createWorld(engine, view, world, collected, signal) {
-  const { surface, header, caption } = view;
+  const { surface, header, footer } = view;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 1, .1, 200);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d2ea, light.hemi));
@@ -113,7 +113,8 @@ export function createWorld(engine, view, world, collected, signal) {
     engine.r.setSize(width, height, false);
     camera.aspect = width / height;
     const top = header.getBoundingClientRect().bottom + 12;
-    const bottom = height - caption.getBoundingClientRect().top + 12;
+    const bottom = height - footer.getBoundingClientRect().top + 12;
+    surface.style.setProperty('--world-nav-center', (top + Math.max(0, height - top - bottom) / 2) + 'px');
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const halfWidth = tan * Math.max(width - 110, width * .68) / height;
     const halfHeight = tan * Math.max(height - top - bottom, 65) / height;

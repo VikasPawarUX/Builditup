@@ -293,8 +293,8 @@ html:lang(ko) :is(#languageOptions button:lang(ko), #languageCurrent:lang(ko)) {
 
 .home-actions { display: flex; justify-content: center; align-items: center; gap: 10px; width: max-content; max-width: 100%; margin-bottom: clamp(10px, 2.4vh, 22px); }
 .home-actions #play { min-width: 0; max-width: min(100%, 460px); margin-bottom: 0; padding-inline: clamp(14px, 4vw, 44px); gap: clamp(7px, 2vw, 16px); }
-#myWorld { position: relative; flex: none; width: var(--play-height, 60px); height: var(--play-height, 60px); border-radius: 50%; background: #f1f8ff; color: #243b66; }
-#myWorld > svg { width: 49%; height: 49%; stroke-width: 1.75; }
+:is(#myWorld, #worldBack) { position: relative; flex: none; width: var(--play-height, 60px); height: var(--play-height, 60px); border-radius: 50%; background: #f1f8ff; color: #243b66; }
+:is(#myWorld, #worldBack) > svg { width: 49%; height: 49%; stroke-width: 1.75; }
 #myWorldNew { position: absolute; inset-inline-end: 4%; top: 3%; border: 2px solid #fff; width: 14px; height: 14px; border-radius: 50%; background: #ffb923; }
 #worldScene { position: fixed; inset: 0; touch-action: pan-y; }
 #worldScene:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
@@ -306,28 +306,26 @@ html:lang(ko) :is(#languageOptions button:lang(ko), #languageCurrent:lang(ko)) {
 #worldProgress::-webkit-progress-bar { background: #eff8ff; border-radius: 99px; }
 #worldProgress::-webkit-progress-value { background: #48936b; border-radius: 99px; }
 #worldProgress::-moz-progress-bar { background: #48936b; border-radius: 99px; }
-#worldBack { position: absolute; z-index: 2; top: calc(14px + env(safe-area-inset-top)); inset-inline-end: calc(14px + max(env(safe-area-inset-left), env(safe-area-inset-right))); cursor: pointer; }
-#worldCaption { position: absolute; inset: auto 14px calc(24px + env(safe-area-inset-bottom)); text-align: center; color: #243663; pointer-events: none; }
-#worldScene.has-notice #worldCaption { bottom: calc(62px + env(safe-area-inset-bottom)); }
+#home.world-view { z-index: 2; }
+#home.world-view > :not(.home-actions) { visibility: hidden; }
+#worldFooter { position: absolute; inset: auto 14px calc(var(--world-actions-inset, 88px) + 12px); display: grid; justify-items: center; gap: 6px; text-align: center; pointer-events: none; }
+#worldCaption { color: #243663; }
 #worldName { margin: 0; font-size: clamp(20px, 5.6vw, 36px); line-height: 1.08; overflow-wrap: anywhere; }
 #worldCount { margin-top: 4px; display: block; font-size: clamp(13px, 3vw, 19px); color: #325483; font-weight: 700; }
-#worldNotice { position: absolute; inset: auto 12px calc(14px + env(safe-area-inset-bottom)); margin: 0; text-align: center; pointer-events: none; font-size: clamp(14px, 3.5vw, 19px); font-weight: 700; color: #243663; }
+#worldNotice { margin: 0; text-align: center; pointer-events: none; font-size: clamp(14px, 3.5vw, 19px); font-weight: 700; color: #243663; }
 #worldNotice span { display: inline-block; padding: 5px 12px; background: #f5faff; border: 2px solid white; border-radius: 99px; }
-#worldNav { position: absolute; top: 50%; transform: translateY(-50%); inset-inline: calc(10px + max(env(safe-area-inset-left), env(safe-area-inset-right))); display: flex; justify-content: space-between; direction: ltr; pointer-events: none; }
+#worldNav { position: absolute; top: var(--world-nav-center, 50%); transform: translateY(-50%); inset-inline: calc(10px + max(env(safe-area-inset-left), env(safe-area-inset-right))); display: flex; justify-content: space-between; direction: ltr; pointer-events: none; }
 #worldNav button { border-radius: 50%; width: clamp(42px, 8.5vw, 58px); height: clamp(42px, 8.5vw, 58px); }
 #worldNav button:disabled { visibility: hidden; }
 #worldLoad { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; background: #c0e2fb; color: #243663; text-align: center; cursor: default; }
 #worldLoad span { max-width: min(80vw, 420px); font-weight: 600; }
 #worldLoad.loading::before { content: ""; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; border-top-color: #7aaedb; animation: loadingSpin .8s linear infinite; }
-#worldScene.loading :is(#worldHeader, #worldCaption, #worldNav) { visibility: hidden; }
+#worldScene.loading :is(#worldHeader, #worldFooter, #worldNav) { visibility: hidden; }
 @media (orientation: landscape) and (max-height: 560px) {
   .home-actions { grid-row: 2; margin: 0 0 clamp(2px, 1.5vh, 8px); gap: 8px; }
   #worldHeader { inset-inline: 64px; }
   #worldHeading { font-size: clamp(18px, 6.7vh, 30px); }
-  #worldCaption { bottom: 12px; }
-  #worldScene.has-notice #worldCaption { bottom: 45px; }
   #worldName { font-size: clamp(17px, 5.4vh, 30px); }
-  #worldNotice { bottom: 8px; }
 }
 
 </style>
@@ -356,6 +354,9 @@ html:lang(ko) :is(#languageOptions button:lang(ko), #languageCurrent:lang(ko)) {
       <span id="myWorldNew" class="hidden" aria-hidden="true"></span>
       <span id="myWorldNewLabel" class="sr-only" data-i18n-text="worldNew">New!</span>
     </button>
+    <button class="sq hidden" type="button" id="worldBack" data-i18n-aria="home" aria-label="Home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2L12 4.5l8 6.7"/><path d="M6.2 9.6V19a1 1 0 0 0 1 1h3.3v-5.2h3V20h3.3a1 1 0 0 0 1-1V9.6"/></svg>
+    </button>
   </div>
   <div id="shelf">
     <button class="sq arrow" id="gl" data-i18n-aria="previous" aria-label="Previous levels"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
@@ -371,15 +372,15 @@ html:lang(ko) :is(#languageOptions button:lang(ko), #languageCurrent:lang(ko)) {
     <progress id="worldProgress" aria-labelledby="worldProgressText" max="50" value="0"></progress>
   </header>
   <div id="worldLoad" class="hidden" role="status"><span id="worldLoadText"></span></div>
-  <button class="sq" id="worldBack" data-i18n-aria="home" aria-label="Home">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2L12 4.5l8 6.7"/><path d="M6.2 9.6V19a1 1 0 0 0 1 1h3.3v-5.2h3V20h3.3a1 1 0 0 0 1-1V9.6"/></svg>
-  </button>
+
   <nav id="worldNav" aria-labelledby="worldHeading">
     <button class="sq" type="button" id="worldPrevious" data-i18n-aria="prevWorld" aria-label="Previous world"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
     <button class="sq" type="button" id="worldNext" data-i18n-aria="nextWorldAria" aria-label="Next world"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
   </nav>
-  <div id="worldCaption" aria-live="polite"><h3 id="worldName"></h3><bdi id="worldCount"></bdi></div>
-  <p id="worldNotice" class="hidden" role="status"><span data-i18n-text="myWorldComplete">Your World is Complete!</span></p>
+  <div id="worldFooter">
+    <div id="worldCaption" aria-live="polite"><h3 id="worldName"></h3><bdi id="worldCount"></bdi></div>
+    <p id="worldNotice" class="hidden" role="status"><span data-i18n-text="myWorldComplete">Your World is Complete!</span></p>
+  </div>
 </section>
 
 <div id="hud" class="hidden">
