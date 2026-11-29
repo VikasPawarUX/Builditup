@@ -24,7 +24,12 @@ export default {
     "assembled": "Sastavljeno: {count}",
     "placed": "{n}/{total} dijelova na mjestu",
     "complete": "Razina {n} završena",
-    "collection": "Zbirka je potpuna"
+    "collection": "Zbirka je potpuna",
+    "myWorld": "Moj svijet",
+    "worldNew": "Novo!",
+    "myWorldCount": "{n}/{total} predmeta",
+    "myWorldComplete": "Tvoj je svijet potpun!",
+    "myWorldUnavailable": "Tvoj se svijet nije mogao učitati."
   },
   "objects": {
     "lamp": "Stolna svjetiljka",

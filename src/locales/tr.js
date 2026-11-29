@@ -24,7 +24,12 @@ export default {
     "assembled": "Birleştirilen nesneler: {count}",
     "placed": "{total} parçadan {n} tanesi yerinde",
     "complete": "{n}. bölüm tamamlandı",
-    "collection": "Koleksiyon tamamlandı"
+    "collection": "Koleksiyon tamamlandı",
+    "myWorld": "Dünyam",
+    "worldNew": "Yeni!",
+    "myWorldCount": "{n}/{total} nesne",
+    "myWorldComplete": "Dünyan tamamlandı!",
+    "myWorldUnavailable": "Dünyan yüklenemedi."
   },
   "objects": {
     "lamp": "Masa lambası",

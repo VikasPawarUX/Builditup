@@ -69,3 +69,15 @@ const kettle = {
   declared, so list the base or body first. Set `batch` on the level to change the batch size.
 - Optional level fields: `pol` (camera tilt), `assist` (outlines glow as soon as a matching part is
   picked up; on by default for levels 1–8), `ghost` (outline colour).
+
+## My World
+
+My World opens from the home screen and reads the existing completed-level IDs. Its only
+save fields record which discoveries the player has seen and whether the full collection
+celebration has played. The level order and Continue flow stay linear.
+
+The world modules load on the first visit. `src/my-world-layout.js` defines the connected board
+and all 50 placements. `src/my-world.js` draws it using the game renderer, builds only collected
+models, and frees the scene when the player returns home. Drag to rotate and use the wheel or
+pinch to zoom. Shift-drag or move two fingers together to pan. The focused scene also supports
+arrow keys, Shift+arrows, +, −, and Escape.

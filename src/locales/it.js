@@ -24,7 +24,12 @@ export default {
     "assembled": "Oggetti assemblati: {count}",
     "placed": "{n} pezzi su {total} posizionati",
     "complete": "Livello {n} completato",
-    "collection": "Collezione completa"
+    "collection": "Collezione completa",
+    "myWorld": "Il mio mondo",
+    "worldNew": "Novità!",
+    "myWorldCount": "{n}/{total} oggetti",
+    "myWorldComplete": "Il tuo mondo è completo!",
+    "myWorldUnavailable": "Impossibile caricare il tuo mondo."
   },
   "objects": {
     "lamp": "Lampada da tavolo",

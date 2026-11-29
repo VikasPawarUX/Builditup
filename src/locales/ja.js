@@ -24,7 +24,12 @@ export default {
     "assembled": "完成したアイテム：{count}個",
     "placed": "パーツ {n}/{total} 個",
     "complete": "ステージ{n}クリア",
-    "collection": "コレクション完成"
+    "collection": "コレクション完成",
+    "myWorld": "マイワールド",
+    "worldNew": "新着！",
+    "myWorldCount": "{n}/{total}個",
+    "myWorldComplete": "きみの世界が完成！",
+    "myWorldUnavailable": "マイワールドを開けませんでした。"
   },
   "objects": {
     "lamp": "デスクライト",

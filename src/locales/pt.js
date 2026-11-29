@@ -24,7 +24,12 @@ export default {
     "assembled": "Objetos montados: {count}",
     "placed": "{n} de {total} peças colocadas",
     "complete": "Fase {n} concluída",
-    "collection": "Coleção completa"
+    "collection": "Coleção completa",
+    "myWorld": "Meu mundo",
+    "worldNew": "Novo!",
+    "myWorldCount": "{n}/{total} objetos",
+    "myWorldComplete": "Seu mundo está completo!",
+    "myWorldUnavailable": "Não foi possível carregar seu mundo."
   },
   "objects": {
     "lamp": "Abajur",

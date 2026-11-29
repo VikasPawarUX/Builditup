@@ -89,10 +89,11 @@ const sideCard = matchMedia('(orientation: landscape) and (max-height: 560px)');
 const portraitCompletion = matchMedia('(orientation: portrait) and (max-width: 640px)');
 function layout() {
   const H = innerHeight;
+  if (worldVisit) return;
   if (!$('home').classList.contains('hidden')) {
     const side = getComputedStyle($('brand')).position === 'absolute';   // short landscape: title sits top-left
     const top = side ? 16 : $('brand').getBoundingClientRect().bottom + 6;
-    const bottom = H - Math.min($('shelf').getBoundingClientRect().top, $('play').getBoundingClientRect().top) + 8;
+    const bottom = H - Math.min($('shelf').getBoundingClientRect().top, document.querySelector('.home-actions').getBoundingClientRect().top) + 8;
     return engine.setPad(top, bottom);
   }
   const top = $('top').getBoundingClientRect().bottom + 8;
@@ -155,7 +156,11 @@ function buildShelf() {
 
 // "Items Assembled: 3/50" under the title
 function updateProgress() {
-  const n = levels.filter((_, k) => isDone(k)).length;
+  const collected = levels.filter((_, k) => isDone(k));
+  const n = collected.length;
+  const seen = seenInWorld();
+  $('myWorldCount').textContent = `${locale.number(n)}/${locale.number(levels.length)}`;
+  $('myWorldNew').classList.toggle('hidden', !collected.some(level => !seen.has(level.id)));
   const [before, after] = t('assembled', { count: '\u0000' }).split('\u0000');
   const count = document.createElement('bdi');
   const value = document.createElement('b');
@@ -240,10 +245,87 @@ function showHome() {
   select(sel, true);
 }
 
+
+let worldVisit = null;
+const seenInWorld = () => new Set(Array.isArray(save.myWorldSeen) ? save.myWorldSeen : []);
+
+async function openMyWorld() {
+  if (worldVisit || starting) return;
+  audio.init();
+  audio.tap();
+  const visit = worldVisit = new AbortController();
+  const collected = levels.filter((_, i) => isDone(i));
+  const seen = seenInWorld();
+  // Stage only a few new arrivals so a returning player's first visit stays calm.
+  const fresh = new Set(collected.filter(level => !seen.has(level.id)).slice(-6).map(level => level.id));
+  const surface = $('worldScene');
+  $('home').classList.add('hidden');
+  $('worldNotice').classList.add('hidden');
+  $('worldProgressText').textContent = t('myWorldCount', { n: collected.length, total: levels.length });
+  $('worldProgress').max = levels.length;
+  $('worldProgress').value = collected.length;
+  surface.classList.remove('hidden');
+  surface.classList.add('loading');
+  $('worldLoad').classList.remove('hidden');
+  $('worldLoad').classList.add('loading');
+  $('worldLoadText').textContent = t('loading');
+  surface.focus({ preventScroll: true });
+  try {
+    const { createWorld } = await import('./my-world.js');
+    if (visit.signal.aborted) return;
+    const world = createWorld(engine, surface, collected, fresh, visit.signal);
+    visit.signal.addEventListener('abort', world.dispose, { once: true });
+    engine.previewFrame = world.frame;
+    await world.populate();
+    if (visit.signal.aborted) return;
+    surface.classList.remove('loading');
+    $('worldLoad').classList.add('hidden');
+    save.myWorldSeen = collected.map(level => level.id);
+    if (collected.length === levels.length) {
+      const notice = $('worldNotice');
+      notice.classList.remove('hidden');
+      if (!save.myWorldCelebrated) {
+        world.celebrate();
+        celebrate($('particles'));
+        audio.win();
+        if (!reduced.matches) notice.animate(
+          [{ opacity: 0, transform: 'translateY(10px) scale(.97)' }, { opacity: 1, transform: 'none' }],
+          { duration: 275, easing: 'ease-out' },
+        );
+        save.myWorldCelebrated = true;
+      }
+    }
+    persist();
+  } catch (error) {
+    if (visit.signal.aborted) return;
+    engine.previewFrame = null;
+    visit.abort();
+    $('worldLoad').classList.remove('loading');
+    $('worldLoadText').textContent = t('myWorldUnavailable');
+    console.error('My World could not load', error);
+  }
+}
+
+function closeMyWorld() {
+  if (!worldVisit) return;
+  worldVisit.abort();
+  worldVisit = null;
+  engine.previewFrame = null;
+  stopConfetti($('particles'));
+  $('worldScene').classList.add('hidden');
+  fadeIn($('home'), 200);
+  updateProgress();
+  layout();
+  $('myWorld').focus({ preventScroll: true });
+}
+
+$('myWorld').onclick = openMyWorld;
+$('worldBack').onclick = () => { audio.tap(); closeMyWorld(); };
+
 // ---------- level ----------
 let playRequest = 0;
 async function playLevel(i) {
-  if (starting || inLevel || !levels[i]) return;
+  if (starting || inLevel || worldVisit || !levels[i]) return;
   starting = true;
   const request = ++playRequest;
   try {
@@ -612,6 +694,10 @@ poki.onAd = on => { if (on) stopCompletionSfx(); audio.setAd(on); $('adblock').c
 // ---------- page hygiene ----------
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
+  if (worldVisit) {
+    if (e.key === 'Escape') closeMyWorld();
+    return;
+  }
   if (document.body.classList.contains('booting') || !$('settings').classList.contains('hidden')) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) || e.key === ' ' && e.target === document.body) e.preventDefault();
   if (!$('home').classList.contains('hidden') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {

@@ -24,7 +24,12 @@ export default {
     "assembled": "ต่อแล้ว {count} ชิ้น",
     "placed": "วางแล้ว {n}/{total} ชิ้น",
     "complete": "ผ่านด่าน {n} แล้ว",
-    "collection": "สะสมครบแล้ว"
+    "collection": "สะสมครบแล้ว",
+    "myWorld": "โลกของฉัน",
+    "worldNew": "ใหม่!",
+    "myWorldCount": "{n}/{total} ชิ้น",
+    "myWorldComplete": "โลกของคุณสมบูรณ์แล้ว!",
+    "myWorldUnavailable": "เปิดโลกของคุณไม่ได้"
   },
   "objects": {
     "lamp": "โคมไฟตั้งโต๊ะ",

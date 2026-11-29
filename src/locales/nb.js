@@ -24,7 +24,12 @@ export default {
     "assembled": "Bygd: {count}",
     "placed": "{n} av {total} deler på plass",
     "complete": "Nivå {n} klart",
-    "collection": "Samlingen er komplett"
+    "collection": "Samlingen er komplett",
+    "myWorld": "Min verden",
+    "worldNew": "Nytt!",
+    "myWorldCount": "{n}/{total} ting",
+    "myWorldComplete": "Verdenen din er ferdig!",
+    "myWorldUnavailable": "Verdenen din kunne ikke lastes inn."
   },
   "objects": {
     "lamp": "Bordlampe",

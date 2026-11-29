@@ -24,7 +24,12 @@ export default {
     "assembled": "Objectes muntats: {count}",
     "placed": "{n}/{total} peces al lloc",
     "complete": "Nivell {n} superat",
-    "collection": "Col·lecció completa"
+    "collection": "Col·lecció completa",
+    "myWorld": "El meu món",
+    "worldNew": "Nou!",
+    "myWorldCount": "{n}/{total} objectes",
+    "myWorldComplete": "El teu món està complet!",
+    "myWorldUnavailable": "No s’ha pogut carregar el teu món."
   },
   "objects": {
     "lamp": "Llum de taula",

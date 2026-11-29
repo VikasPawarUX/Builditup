@@ -24,7 +24,12 @@ export default {
     "assembled": "Valmiit esineet: {count}",
     "placed": "{n}/{total} osaa paikallaan",
     "complete": "Taso {n} valmis",
-    "collection": "Kokoelma valmis"
+    "collection": "Kokoelma valmis",
+    "myWorld": "Minun maailmani",
+    "worldNew": "Uutta!",
+    "myWorldCount": "{n}/{total} esinettä",
+    "myWorldComplete": "Maailmasi on valmis!",
+    "myWorldUnavailable": "Maailmaasi ei voitu ladata."
   },
   "objects": {
     "lamp": "Pöytälamppu",

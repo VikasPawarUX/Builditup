@@ -24,7 +24,12 @@ export default {
     "assembled": "Objek dirakit: {count}",
     "placed": "{n} dari {total} bagian terpasang",
     "complete": "Level {n} selesai",
-    "collection": "Koleksi lengkap"
+    "collection": "Koleksi lengkap",
+    "myWorld": "Duniaku",
+    "worldNew": "Baru!",
+    "myWorldCount": "{n}/{total} benda",
+    "myWorldComplete": "Duniamu sudah lengkap!",
+    "myWorldUnavailable": "Duniamu gagal dimuat."
   },
   "objects": {
     "lamp": "Lampu meja",

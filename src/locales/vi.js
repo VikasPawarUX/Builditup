@@ -24,7 +24,12 @@ export default {
     "assembled": "Đã lắp {count} món",
     "placed": "Đã đặt {n}/{total} mảnh",
     "complete": "Đã qua màn {n}",
-    "collection": "Đã đủ bộ sưu tập"
+    "collection": "Đã đủ bộ sưu tập",
+    "myWorld": "Thế giới của mình",
+    "worldNew": "Mới!",
+    "myWorldCount": "{n}/{total} món đồ",
+    "myWorldComplete": "Thế giới của bạn đã hoàn thành!",
+    "myWorldUnavailable": "Không thể mở thế giới của bạn."
   },
   "objects": {
     "lamp": "Đèn bàn",

@@ -24,7 +24,12 @@ export default {
     "assembled": "פריטים שהורכבו: {count}",
     "placed": "{n} מתוך {total} חלקים הונחו",
     "complete": "שלב {n} הושלם",
-    "collection": "האוסף הושלם"
+    "collection": "האוסף הושלם",
+    "myWorld": "העולם שלי",
+    "worldNew": "חדש!",
+    "myWorldCount": "{n}/{total} חפצים",
+    "myWorldComplete": "העולם שלך שלם!",
+    "myWorldUnavailable": "לא הצלחנו לטעון את העולם שלך."
   },
   "objects": {
     "lamp": "מנורת שולחן",

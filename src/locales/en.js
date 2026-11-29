@@ -24,7 +24,12 @@ export default {
     "assembled": "Items Assembled: {count}",
     "placed": "{n} of {total} parts placed",
     "complete": "Level {n} complete",
-    "collection": "Collection complete"
+    "collection": "Collection complete",
+    "myWorld": "My World",
+    "worldNew": "New!",
+    "myWorldCount": "{n}/{total} Objects",
+    "myWorldComplete": "Your World is Complete!",
+    "myWorldUnavailable": "My World couldn't load."
   },
   "objects": {
     "lamp": "Table Lamp",

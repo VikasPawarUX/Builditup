@@ -24,7 +24,12 @@ export default {
     "assembled": "조립한 물건 {count}개",
     "placed": "부품 {n}/{total}개 장착",
     "complete": "{n}단계 완료",
-    "collection": "수집 완료"
+    "collection": "수집 완료",
+    "myWorld": "나의 세계",
+    "worldNew": "새것!",
+    "myWorldCount": "아이템 {n}/{total}개",
+    "myWorldComplete": "나의 세계 완성!",
+    "myWorldUnavailable": "세계를 열 수 없어요."
   },
   "objects": {
     "lamp": "탁상 조명",

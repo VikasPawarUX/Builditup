@@ -24,7 +24,12 @@ export default {
     "assembled": "Bygget: {count}",
     "placed": "{n} af {total} dele på plads",
     "complete": "Bane {n} klaret",
-    "collection": "Samlingen er komplet"
+    "collection": "Samlingen er komplet",
+    "myWorld": "Min verden",
+    "worldNew": "Nyt!",
+    "myWorldCount": "{n}/{total} ting",
+    "myWorldComplete": "Din verden er færdig!",
+    "myWorldUnavailable": "Din verden kunne ikke indlæses."
   },
   "objects": {
     "lamp": "Bordlampe",

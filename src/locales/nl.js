@@ -24,7 +24,12 @@ export default {
     "assembled": "Gebouwde objecten: {count}",
     "placed": "{n} van {total} onderdelen geplaatst",
     "complete": "Level {n} voltooid",
-    "collection": "Collectie compleet"
+    "collection": "Collectie compleet",
+    "myWorld": "Mijn wereld",
+    "worldNew": "Nieuw!",
+    "myWorldCount": "{n}/{total} voorwerpen",
+    "myWorldComplete": "Jouw wereld is compleet!",
+    "myWorldUnavailable": "Je wereld kon niet worden geladen."
   },
   "objects": {
     "lamp": "Tafellamp",

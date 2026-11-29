@@ -135,7 +135,9 @@ export class Engine {
       requestAnimationFrame(loop);
       const elapsed = Math.max(0, (now - this._last) / 1000);
       this._last = now;
-      this._frame(Math.min(elapsed, 0.1));
+      const dt = Math.min(elapsed, 0.1);
+      if (this.previewFrame) this.previewFrame(dt);
+      else this._frame(dt);
     };
     requestAnimationFrame(loop);
   }
