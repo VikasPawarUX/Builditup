@@ -407,6 +407,28 @@ export class Engine {
     return true;
   }
 
+  // Some targets are tucked above or below a part, so turning sideways alone
+  // won't reveal them. Keep this adjustment separate from the player's orbit.
+  _dragReveal(slots) {
+    const yaw = this._revealAngle(slots) - this.az;
+    const turns = [yaw, 0, .55, -.55, 1.1, -1.1, 1.75, -1.75, Math.PI];
+    let best = null;
+    let distance = Infinity;
+    for (const pitch of [this.pol, .62, .82, 1.05, 1.25, 1.42, 1.62]) {
+      for (const turn of turns) {
+        const delta = pitch - this.pol;
+        const cost = Math.hypot(turn * Math.sin(this.pol), delta);
+        if (cost >= distance) continue;
+        const view = this._camAt(this.az + turn, pitch);
+        if (slots.some(slot => !this._occluded(slot, view))) {
+          best = { yaw: turn, pitch: delta };
+          distance = cost;
+        }
+      }
+    }
+    return best;
+  }
+
   thumbFor(id, size = 168) { return this.snapshot([this.slots[id].mesh.geometry], size, { az: 0.55, pol: 1.05 }); }
 
   // ---------- thumbnails (separate tiny renderer) ----------
@@ -1086,23 +1108,22 @@ export class Engine {
       return true;
     }
     const visible = open.find(slot => !this._occluded(slot));
+    if (!visible && open.length) {
+      if (!this.reducedMotion.matches) this.drag.focus = this._dragReveal(open);
+      else this._reveal(open);
+      return true;
+    }
     // Very small pieces benefit from a modest close-up. Keep the player's orbit and zoom separate.
     if (this.dragCloseUp && !this.reducedMotion.matches && src.r < this.radius * 0.17 && open.length) {
       const zoom = Math.max(1, Math.min(1.12, 1.7 / this.zoom));
       let yaw = 0;
-      if (visible) {
-        const offset = visible.mesh.getWorldPosition(V()).sub(this.target);
-        if (Math.hypot(offset.x, offset.z) >= this.radius * 0.1) {
-          const angle = Math.atan2(offset.x, offset.z) - this.az;
-          const turn = clamp(Math.atan2(Math.sin(angle), Math.cos(angle)), -0.45, 0.45);
-          if (!this._occluded(visible, this._camAt(this.az + turn, this.pol, this.zoom * zoom))) yaw = turn;
-        }
-      } else {
-        yaw = this._revealAngle(open) - this.az;
+      const offset = visible.mesh.getWorldPosition(V()).sub(this.target);
+      if (Math.hypot(offset.x, offset.z) >= this.radius * 0.1) {
+        const angle = Math.atan2(offset.x, offset.z) - this.az;
+        const turn = clamp(Math.atan2(Math.sin(angle), Math.cos(angle)), -0.45, 0.45);
+        if (!this._occluded(visible, this._camAt(this.az + turn, this.pol, this.zoom * zoom))) yaw = turn;
       }
       this.drag.focus = { yaw, zoom };
-    } else if (!visible) {
-      this._reveal(open);
     }
     return true;
   }

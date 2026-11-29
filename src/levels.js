@@ -4,7 +4,7 @@
 //   id     stable identifier (saves, part uids)      bg      background gradient [top, bottom]
 //   az/pol starting camera angles                    assist  matching placeholders glow on pick-up
 import { objects2 } from './levels2.js?v=popcorn';
-import { expansionObjects } from './levels-expansion.js?v=popcorn';
+import { expansionObjects } from './levels-expansion.js?v=camera-assist';
 import { objects3 } from './levels3.js?v=balloon-crown';
 
 const PI = Math.PI;

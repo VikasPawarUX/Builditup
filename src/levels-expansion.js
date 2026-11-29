@@ -182,7 +182,8 @@ const kitchen = [
     cyl('Tabletop', red, 1.36, .22, 0, 1.49, 0, { b: .09 }),
   ], ['#fff3dc', '#ffc6a7']),
   model('kettle','Kettle',[cyl('Base',ink,.73,.18),['Body',g=>g.lathe([[.65,0],[.75,.29],[.64,1.23],[.49,1.46]],0,.18,0,red)],cyl('Lid',metal,.49,.14,0,1.59),['Spout',g=>g.tube([[.52,.68,0],[.88,.84,0],[1.19,1.28,0]],.18,metal)],['Handle',g=>g.tube([[-.5,.41,0],[-1.04,.57,0],[-1.01,1.28,0],[-.48,1.45,0]],.13,ink)]]),
-  model('blender','Blender',[box('Body',blue,1.53,.64,1.16),knob('Dial',0,.28,.58),cyl('Jug',glass,.59,1.3,0,.64,0,{top:.68,seg:12}),pair('Blades',beam('Blade',metal,[-.4,1.72,0],[.4,1.72,0],.07),beam('Blade',metal,[0,1.72,-.37],[0,1.72,.37],.07)),cyl('Lid',ink,.68,.15,0,1.94),['Handle',g=>g.tube([[.52,.88,0],[.96,.94,0],[.95,1.57,0],[.65,1.74,0]],.088,ink)]]),
+  { ...model('blender','Blender',[box('Body',blue,1.53,.64,1.16),knob('Dial',0,.28,.58),cyl('Jug',glass,.59,1.3,0,.64,0,{top:.68,seg:12}),pair('Blades',beam('Blade',metal,[-.4,1.72,0],[.4,1.72,0],.07),beam('Blade',metal,[0,1.72,-.37],[0,1.72,.37],.07)),cyl('Lid',ink,.68,.15,0,1.94),['Handle',g=>g.tube([[.52,.88,0],[.96,.94,0],[.95,1.57,0],[.65,1.74,0]],.088,ink)]]),
+    dragViewByPart: { Blades: { pitch: .62 } } },
   model('mixer','Stand Mixer',[box('Base',cream,2.06,.25,1.42),box('Stand',red,.5,1.62,1.18,-.71,.23),box('Motor',red,2.04,.49,1.04,0,1.68),cyl('Bowl',metal,.69,.71,.38,.25,0,{top:.79}),beam('Whisk',metal,[.38,1.02,0],[.38,1.68,0],.1),knob('Dial',-.64,1.31,.56)]),
   model('oven','Oven',[box('Body',cream,2.42,2.07,1.5),box('Door',blue,2.01,1.35,.15,0,.18,.75),box('Window',ink,1.65,.75,.08,0,.4,.85),box('Handle',metal,1.35,.12,.16,0,1.32,.87),null,box('Panel',red,2.02,.35,.1,0,1.64,.79),pair('Dials',knob('Dial',-.61,1.8,.81),knob('Dial',.61,1.8,.81)),box('Top',metal,2.46,.14,1.54,0,2.07)]),
 ];

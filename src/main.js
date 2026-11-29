@@ -1,7 +1,7 @@
 // Game flow and UI: home screen, level HUD, parts tray, completion, settings, saving, Poki events.
-import { Engine } from './engine.js';
+import { Engine } from './engine.js?v=camera-assist';
 import { popCss } from './style.js';
-import { levels } from './levels.js?v=balloon-crown';
+import { levels } from './levels.js?v=camera-assist';
 import { audio } from './audio.js?v=next-click';
 import { completionSfxReady, prepareCompletionSfx, stopCompletionSfx } from './completion-sfx.js?v=popcorn';
 import { poki } from './poki.js';
@@ -1045,7 +1045,8 @@ $('pinchHint').addEventListener('animationend', event => {
 
 function schedulePinchHint() {
   const preview = qs.has('pinch-hint');
-  if (reduced.matches || (!preview && (!matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints < 2))) return;
+  if (reduced.matches) return;
+  if (!preview && (homeVisits < 2 || !matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints < 2)) return;
   clearTimeout(pinchHintTimer);
   pinchHintTimer = setTimeout(() => {
     if (inLevel || starting || $('home').classList.contains('hidden') || !$('settings').classList.contains('hidden')) return;
