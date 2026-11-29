@@ -265,7 +265,7 @@ const tractor = {
     P.part(g => { g.rcyl(0.07, 0.75, 0.95, 1.8, 0.25, DARK, { b: 0.02 }); g.rcyl(0.1, 0.08, 0.95, 2.53, 0.25, DARK, { b: 0.02 }); }, { name: 'Exhaust', tol: 1.35 });
     for (const s of [-1, 1]) P.part('bigwheel', g => g.wheel(0.8, 0.5, -0.7, 0.8, s * 0.82, TYRE, YELLOW, { ry: PI / 2 }), { name: 'Big wheel' });
     for (const s of [-1, 1]) P.part('smallwheel', g => g.wheel(0.45, 0.34, 1.05, 0.45, s * 0.66, TYRE, YELLOW, { ry: PI / 2 }), { name: 'Small wheel' });
-    P.part(g => { g.rbox(0.06, 0.5, 0.7, 1.46, 1.18, 0, SILVER, { r: 0.04 }); for (const z of [-0.3, 0.3]) g.rcyl(0.1, 0.06, 1.46, 1.55, z, 0xfff4b0, { rz: -PI / 2, b: 0.02 }); }, { name: 'Grille', tol: 1.25 });
+    P.part(g => { g.rbox(0.06, 0.5, 0.7, 1.46, 1.18, 0, 0xffad38, { r: 0.04 }); for (const z of [-0.3, 0.3]) g.rcyl(0.1, 0.06, 1.46, 1.55, z, 0xfff4b0, { rz: -PI / 2, b: 0.02 }); }, { name: 'Grille', tol: 1.25, warmHighlight: true });
   },
 };
 
@@ -389,14 +389,17 @@ const jukebox = {
   build(P) {
     const BODY = 0xff5a7a, ARCH = 0xff9a3c, RAIN = { cols: [RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE], n: 1.2, axis: 'y' };
     P.part(g => g.rbox(2.1, 0.4, 1.2, 0, 0, 0, BROWN, { r: 0.12 }), { name: 'Base' });
-    P.part(g => g.rbox(2.0, 2.0, 1.1, 0, 0.4, 0, BODY, { r: 0.2 }), { name: 'Cabinet' });
+    P.part(g => {
+      g.rbox(2.0, 2.0, 1.1, 0, 0.4, 0, BODY, { r: 0.2 });
+      g.rbox(0.36, 0.2, 0.05, 0.55, 1.05, 0.56, SILVER, { r: 0.04 });
+      g.rbox(0.03, 0.12, 0.02, 0.55, 1.09, 0.59, DARK);
+    }, { name: 'Cabinet' });
     P.part(g => g.rcyl(1.0, 1.1, 0, 2.4, -0.55, ARCH, { rx: PI / 2, b: 0.12, seg: 48 }), { name: 'Arch' });
     P.part(g => { g.rbox(1.3, 0.9, 0.06, 0, 1.5, 0.56, 0x7a5ec2, { r: 0.14 }); for (const x of [-0.3, 0.3]) g.rcyl(0.26, 0.03, x, 1.95, 0.6, DARK, { rx: PI / 2 }); }, { name: 'Record window' });
     P.part(g => { g.rbox(1.4, 0.6, 0.06, 0, 0.55, 0.56, GOLD, { r: 0.12 }); for (let i = 0; i < 5; i++) g.rbox(1.2, 0.04, 0.03, 0, 0.64 + i * 0.1, 0.6, BROWN, { r: 0.01 }); }, { name: 'Speaker' });
     for (const s of [-1, 1]) P.part('tube', g => g.rbox(0.18, 2.0, 0.22, s * 0.96, 0.4, 0.48, RED, { r: 0.08, stripe: RAIN }), { name: 'Light tube' });
     P.part(g => g.torus(0.86, 0.08, 0, 2.4, 0.56, YELLOW, { stripe: { cols: [RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE], n: 0.5 } }), { name: 'Arch lights' });
     P.part(g => { for (let i = 0; i < 8; i++) g.rbox(0.12, 0.1, 0.06, -0.49 + i * 0.14, 1.27, 0.57, [RED, YELLOW, GREEN, BLUE][i % 4], { r: 0.03 }); }, { name: 'Buttons', tol: 1.2 });
-    P.part(g => { g.rbox(0.36, 0.2, 0.05, 0.55, 1.05, 0.56, SILVER, { r: 0.04 }); g.rbox(0.03, 0.12, 0.02, 0.55, 1.09, 0.59, DARK); }, { name: 'Coin slot', tol: 1.4 });
     P.part(g => g.sph(0.22, 0, 3.55, -0.55, GOLD, { s: [1, 1, 0.6] }), { name: 'Topper', tol: 1.35 });
   },
 };

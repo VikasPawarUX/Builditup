@@ -1,6 +1,7 @@
 export default {
   "name": "Deutsch",
   "messages": {
+    "replayTip": "Tippe, um es erneut zu bauen!",
     "loading": "Wird geladen",
     "retry": "Erneut versuchen",
     "settings": "Einstellungen",
@@ -11,6 +12,7 @@ export default {
     "done": "Fertig",
     "home": "Startseite",
     "continue": "Weiter",
+    "viewWorld": "Welt ansehen",
     "previous": "Vorherige Level",
     "more": "Weitere Level",
     "rotate": "3D-Objekt — zum Drehen wischen",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "Bauen starten",
     "continueBuilding": "Weiterbauen",
     "buildNext": "Nächstes bauen",
+    "returnToWorld": "Zurück zu {name}",
     "buildAgain": "Nochmal bauen",
     "worldComplete": "Welt geschafft!",
     "nextWorld": "Nächste Welt",
     "exploreWorld": "Welt erkunden",
-    "unlockHint": "Schließe {name} ab, um sie freizuschalten",
+    "unlockHint": "Schließe {name} ab",
     "prevWorld": "Vorherige Welt",
     "nextWorldAria": "Nächste Welt",
     "zoomIn": "Vergrößern",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "{name} bauen"
   },
   "objects": {
-    "chair": "Stuhl",
-    "table": "Tisch",
+    "vacuum": "Staubsauger",
+    "fishtank": "Aquarium",
     "lamp": "Tischlampe",
     "mug": "Kaffeebecher",
     "clock": "Wecker",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "Piratenschiff"
   },
   "parts": {
+    "Support rod": "Stützstange",
+    "Light bulb": "Glühbirne",
+    "Floor nozzle": "Bodendüse",
+    "Extension wand": "Saugrohr",
+    "Hose": "Saugschlauch",
+    "Tank frame": "Aquariumrahmen",
+    "Gravel": "Kies",
+    "Aquarium plant": "Aquarienpflanze",
+    "Goldfish": "Goldfisch",
     "Air intake": "Lufteinlass",
     "Antenna": "Antenne",
     "Antenna & ears": "Antenne und Ohren",

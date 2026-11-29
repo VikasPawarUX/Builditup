@@ -4,6 +4,7 @@
 // and glide back to the tray otherwise.
 import { THREE, Plan, G, softDot } from './kit.js';
 import { light } from './style.js';
+import { progression } from './progression.js';
 
 const V = () => new THREE.Vector3();
 const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -73,6 +74,9 @@ export class Engine {
     this.ghostReady = ghostMaterial(0x2fd47a, 0.66, 0.34);
     this.ghostReady.depthTest = false;
     this.ghostMatch = ghostMaterial(0x2fd47a, 0.34, 0.5);   // where the held part goes
+    this.ghostWarmMatch = ghostMaterial(0xffa32d, 0.47, 0.66);
+    this.ghostWarmReady = ghostMaterial(0xffb834, 0.74, 0.42);
+    this.ghostWarmReady.depthTest = false;
     this.ghostFaint = ghostMaterial(0xffffff, 0.04, 0.14);  // every other empty spot while a part is held   // a green glow around the spot, never hidden by the model
     this.lineDim = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, depthWrite: false });
     this.lineHot = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false });
@@ -126,11 +130,18 @@ export class Engine {
     this.objGeos = new Map();
     this.ghostNext = ghostMaterial(0xffffff, 0.3, 0.75);   // the next object to build, in a world
     this.ghostWorld = ghostMaterial(0xffffff, 0.12, 0.55);
+    this.ghostHighlight = ghostMaterial(0xfff0b8, 0.12, 0.55);
 
     this._bind();
     this.resize();
     this._last = performance.now();
-    const loop = now => { requestAnimationFrame(loop); this._frame(Math.min((now - this._last) / 1000, 0.1)); this._last = now; };
+    document.addEventListener('visibilitychange', () => { this._last = performance.now(); });
+    const loop = now => {
+      requestAnimationFrame(loop);
+      const elapsed = Math.max(0, (now - this._last) / 1000);
+      this._last = now;
+      this._frame(Math.min(elapsed, 0.1), elapsed);
+    };
     requestAnimationFrame(loop);
   }
 
@@ -142,6 +153,8 @@ export class Engine {
   }
 
   clear() {
+    this.disposeAliveMaterials?.();
+    this.disposeAliveMaterials = null;
     const geometries = new Set();
     for (const o of [...this.obj.children]) {
       o.traverse(c => { if (c.geometry) geometries.add(c.geometry); });
@@ -159,6 +172,12 @@ export class Engine {
     if (this.fxGroup) { this.root.remove(this.fxGroup); this.fxGroup = null; }
     this.obj.quaternion.identity();
     this.root.scale.setScalar(1);
+    this.padTween = null;
+    this.padTarget = null;
+    this.portraitShowcase = false;
+    this.showcaseFitPts = null;
+    this.fixedView = false;
+    this.dragCloseUp = true;
     this.mode = null; this.world = null; this.azLimit = null; this.sweep = 0; this.focus = null; this.focusK = 0;
   }
 
@@ -216,7 +235,7 @@ export class Engine {
         // a dozen points spread over the part's surface, for the reachability check
         const pa = p.geo.attributes.position, samples = [];
         for (let k = 0; k < 12; k++) { const vi = Math.floor((k + 0.5) / 12 * pa.count); samples.push(V().fromBufferAttribute(pa, vi)); }
-        this.slots.push({ samples, id, uid: `${def.id}.${id}`, step: this.steps.length, kind: p.kind ?? '#' + id, name: p.name, tol: p.tol, mesh, ghost, outline, filled: show, used: show, r: p.geo.boundingSphere.radius });
+        this.slots.push({ samples, id, uid: `${def.id}.${id}`, step: this.steps.length, kind: p.kind ?? '#' + id, name: p.name, tol: p.tol, warmHighlight: p.warmHighlight, mesh, ghost, outline, filled: show, used: show, r: p.geo.boundingSphere.radius });
         if (show) this.solids.push(mesh);
       }
       for (let start = firstSlot; start < this.slots.length; start += batchSize) {
@@ -251,17 +270,30 @@ export class Engine {
     const fb = new THREE.Box3().setFromPoints(pts);
     this.center = fb.getCenter(V());
     this.fitPts = pts.map(p => p.sub(this.center));
+    // Reserve the extra space used by functional animations that lift above the assembled shape.
+    const lift = progression.showcaseLift[def.id] ?? 0;
+    if (!show && lift) {
+      const raised = this.fitPts.filter(p => p.y >= 0).map(p => p.clone().add(V().set(0, lift, 0)));
+      this.showcaseFitPts = this.fitPts.concat(raised);
+    }
     this.target.copy(this.center);
     this.radius = sph.radius * 0.86 + (show ? podH * 0.6 : 0);
-    this.margin = show ? 1.0 : 1.14;
+    this.margin = show ? 1.0 : (def.playMargin ?? 1.14);
+    this.dragCloseUp = def.dragCloseUp !== false;
     this.snapFit = true;
     this._fitShadow();
 
     this.zoom = 1;
     this.pol = def.pol ?? 1.12;
     const az = def.az ?? 0.6;
-    this.az = az - 0.9;
-    this.tween(1.1, t => { this.az = az - 0.9 * (1 - easeOut(t)); });
+    this.fixedView = !show && !!def.fixedView;
+    this.az = this.fixedView ? az : az - 0.9;
+    if (this.fixedView) {
+      this.vaz = this.vpol = this.pinch = 0;
+      this.pointers.clear();
+    } else {
+      this.tween(1.1, t => { this.az = az - 0.9 * (1 - easeOut(t)); });
+    }
     this.root.scale.setScalar(0.001);
     this.tween(0.6, t => this.root.scale.setScalar(Math.max(0.001, easeBack(t))));
     this.mode = show ? 'show' : 'play';
@@ -300,9 +332,10 @@ export class Engine {
     for (const s of this.slots) s.ghost.visible = !s.filled;
     this._ghostMats();
     // a new batch whose spots are round the back: swing the camera so they face the player
-    if (i > 0) {
+    if (i > 0 && !this.fixedView) {
+      const slots = this.slots;
       const kinds = new Set(this.steps[i].map(id => this.slots[id].kind));
-      setTimeout(() => { if (this.stepIdx === i && !this.drag) this._reveal(this.slots.filter(s => !s.filled && kinds.has(s.kind))); }, 450);
+      setTimeout(() => { if (this.slots === slots && this.stepIdx === i && !this.drag) this._reveal(this.slots.filter(s => !s.filled && kinds.has(s.kind))); }, 450);
     }
   }
 
@@ -397,7 +430,7 @@ export class Engine {
 
   // A chapter's diorama with its five objects: built ones in full colour, the rest as glassy
   // silhouettes. `next` glows with a bouncing marker; `arrive` drops in from above (just built).
-  loadWorld(ch, { defs, isDone, next = null, arrive = null }) {
+  loadWorld(ch, { defs, isDone, next = null, arrive = null, quick = false }) {
     this.clear();
     this.mode = 'world';
     this.podium.visible = false;
@@ -413,7 +446,7 @@ export class Engine {
     envGeo.computeBoundingBox();
     const box = envGeo.boundingBox.clone();
 
-    this.world = { ch, spots: [], marker: null, arrive: null };
+    this.world = { ch, spots: [], marker: null, arrive: null, cinematic: !!arrive };
     for (const sp of ch.spots) {
       const def = defs(sp.id);
       const { geo, size } = this._objGeo(def);
@@ -435,6 +468,7 @@ export class Engine {
       const s = { id: sp.id, group, mesh, ghost, k, h: sp.h, foot: Math.max(size.x, size.z) * k };
       this.world.spots.push(s);
       const foot = Math.max(size.x, size.z) * k;
+      if (built && sp.id !== arrive) this._replayMarker(s);
       if (sp.id === next && !built) this.world.marker = this._marker(group, sp.h, foot);
       if (sp.id === arrive) { this.world.arrive = s; mesh.visible = false; ghost.visible = true; }
     }
@@ -460,20 +494,27 @@ export class Engine {
     this.azLimit = [az - turn, az + turn];
     this.zoom = 1; this.vaz = this.vpol = 0;
     this.pol = ch.pol ?? 1.0;
-    this.az = az - 0.5;
-    this.tween(1.0, t => { this.az = az - 0.5 * (1 - easeOut(t)); });
-    if (this.world.arrive) {
-      // coming back from building: a gentle settle rather than a pop, and no swing of the view
-      this.tweens = [];
+    const world = this.world;
+    if (world.arrive) {
       this.az = az;
-      this.root.scale.setScalar(0.92);
-      this.tween(0.5, t => this.root.scale.setScalar(0.92 + 0.08 * easeOut(t)));
+      this.pointers.clear();
+      this.pinch = 0;
+      const settle = t => this.root.scale.setScalar(0.96 + 0.04 * easeInOut(t));
+      if (this.reducedMotion.matches) {
+        this._arrive(world);
+      } else {
+        settle(0);
+        this.tween(progression.worldReturn / 2, settle, () => this._arrive(world));
+      }
+    } else if (quick) {
+      this.az = az;
     } else {
+      this.az = az - 0.5;
+      this.tween(1.0, t => { if (!world.entry) this.az = az - 0.5 * (1 - easeOut(t)); });
       this.root.scale.setScalar(0.001);
       this.tween(0.6, t => this.root.scale.setScalar(Math.max(0.001, easeBack(t))));
     }
     this.resize();
-    if (this.world.arrive) setTimeout(() => this._arrive(this.world), 550);
   }
 
   // a soft, glowing ring on the floor around the next object to build (pulses gently)
@@ -487,14 +528,30 @@ export class Engine {
     return ring;
   }
 
+  // Completed objects have a static, thinner ring to distinguish them from the pulsing next marker.
+  _replayMarker(spot) {
+    const size = spot.mesh.geometry.boundingBox.getSize(V()).multiplyScalar(spot.k);
+    const material = this.replayMarkerMaterial ??= new THREE.MeshBasicMaterial({
+      color: 0x308ebe, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40).rotateX(-Math.PI / 2), material);
+    ring.scale.set(Math.max(0.22, size.x * 0.61), 1, Math.max(0.18, size.z * 0.64));
+    ring.position.y = 0.055; // clear floor and shelf surfaces
+    ring.renderOrder = 3;
+    spot.group.add(ring);
+  }
+
   // the object just built drops onto its spot with a bounce; its silhouette makes way
   _arrive(world) {
     const s = world.arrive;
     if (!s || this.world !== world) return;
     const { mesh, ghost, k } = s;
     const y0 = 2.6;
+    mesh.position.y = y0;
+    mesh.scale.setScalar(k * 0.55);
     mesh.visible = true;
-    this.tween(0.55, t => {
+    this.cb.onDrop?.(s.id);
+    this.tween(progression.drop, t => {
       const fall = t < 0.7 ? 1 - Math.pow(t / 0.7, 2) : 0;                // falls in…
       const bounce = t >= 0.7 ? Math.sin((t - 0.7) / 0.3 * Math.PI) * 0.18 : 0;   // …and hops once
       mesh.position.y = y0 * fall + bounce;
@@ -503,35 +560,59 @@ export class Engine {
     }, () => {
       mesh.position.y = 0;
       ghost.visible = false;
-      this.tween(0.3, t => { const q = Math.sin(t * Math.PI) * (1 - t); mesh.scale.set(k * (1 + 0.12 * q), k * (1 - 0.14 * q), k * (1 + 0.12 * q)); }, () => mesh.scale.setScalar(k));
+      this._replayMarker(s);
+      this.tween(progression.landingBounce, t => { const q = Math.sin(t * Math.PI) * (1 - t); mesh.scale.set(k * (1 + 0.12 * q), k * (1 - 0.14 * q), k * (1 + 0.12 * q)); }, () => mesh.scale.setScalar(k));
       s.group.updateWorldMatrix(true, true);
       this._burst(s.group.getWorldPosition(V()).add(V().set(0, s.h * 0.5, 0)), Math.max(0.4, s.h * 0.35));
       this.cb.onArrive && this.cb.onArrive(s.id);
     });
   }
 
-  // after an object lands: the next one to build lights up and gets the bouncing marker
-  setWorldNext(id) {
-    const w = this.world;
-    if (!w) return;
-    if (w.marker) { w.marker.parent.remove(w.marker); w.marker.geometry.dispose(); w.marker.material.dispose(); w.marker = null; }
-    for (const s of w.spots) if (s.ghost.visible || !s.mesh.visible) s.ghost.material = s.id === id ? this.ghostNext : this.ghostWorld;
-    const s = w.spots.find(s => s.id === id);
-    if (s) w.marker = this._marker(s.group, s.h, s.foot);
+  markWorldNext(id) {
+    const spot = this.world.spots.find(s => s.id === id);
+    spot.ghost.material = this.ghostNext;
+    this.world.marker = this._marker(spot.group, spot.h, spot.foot);
+  }
+
+  highlightWorldSpot(id, duration, done) {
+    const spot = this.world.spots.find(s => s.id === id);
+    const material = this.ghostHighlight;
+    const { uBase, uRim } = material.uniforms;
+    uBase.value = 0.12;
+    uRim.value = 0.55;
+    spot.ghost.material = material;
+    this.tween(duration, t => {
+      const glow = Math.sin(t * Math.PI);
+      uBase.value = 0.12 + 0.22 * glow;
+      uRim.value = 0.55 + 0.24 * glow;
+    }, () => {
+      spot.ghost.material = this.ghostWorld;
+      queueMicrotask(done);
+    });
+  }
+
+  panForWorldEntry(id, duration, done) {
+    const entry = this.world.entry = { target: this.target.clone(), distance: this.dist, blend: 0 };
+    this.pointers.clear();
+    this.vaz = this.vpol = this.pinch = 0;
+    this.worldFocus(id, 0.65, duration, null, done, t => { entry.blend = easeInOut(t); });
   }
 
   // ease the camera toward one object of the world (amount 0..1, plus an optional extra zoom for diving in)
-  worldFocus(id, amount = 1, dur = 0.8, zoomTo = null) {
+  worldFocus(id, amount = 1, dur = 0.8, zoomTo = null, done, onFrame) {
     const s = this.world?.spots.find(s => s.id === id);
     if (!s) return;
     s.group.updateWorldMatrix(true, false);
     this.focus = s.group.getWorldPosition(V()).add(V().set(0, s.h * 0.45, 0));
+    const previous = this.tweens.indexOf(this.world.focusTween);
+    if (previous !== -1) this.tweens.splice(previous, 1);
     const k0 = this.focusK || 0, z0 = this.zoom;
-    this.tween(dur, t => {
+    this.world.focusTween = this.tween(dur, t => {
       const e = easeInOut(t);
       this.focusK = k0 + (amount - k0) * e;
       if (zoomTo) this.zoom = z0 + (zoomTo - z0) * e;
-    });
+      onFrame?.(t);
+    }, done && (() => queueMicrotask(done)));
   }
 
   // screen-space left/right edges (CSS px) of the whole diorama, as currently framed
@@ -548,11 +629,11 @@ export class Engine {
     return { left: x0, right: x1 };
   }
 
-  // CSS pixel position of a world object (for the spotlight behind it), or null
-  worldSpotScreen(id) {
+  // CSS pixel position of a world object, or null
+  worldSpotScreen(id, height = 0.45) {
     const s = this.world?.spots.find(s => s.id === id);
     if (!s) return null;
-    const p = s.group.getWorldPosition(V()).add(V().set(0, s.h * 0.45, 0)).project(this.cam);
+    const p = s.group.getWorldPosition(V()).add(V().set(0, s.h * height, 0)).project(this.cam);
     const rect = this.canvas.getBoundingClientRect();
     return { x: rect.left + (p.x + 1) / 2 * rect.width, y: rect.top + (1 - p.y) / 2 * rect.height, r: s.foot };
   }
@@ -560,6 +641,7 @@ export class Engine {
   // chapter complete: the camera sweeps slowly from side to side to show the whole little world
   worldShowcase(on = true) {
     this.sweep = on ? 1 : 0;
+    if (on && this.world) this.world.cinematic = false;
     this.sweepT = 0;
     // while showing off, leave a little air round the whole world so no corner is ever cut off as it turns
     if (this.mode === 'world') this.margin = on ? 1.06 : 1.0;
@@ -571,7 +653,7 @@ export class Engine {
     const rect = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2((x - rect.left) / rect.width * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1), this.cam);
     this.ray.far = Infinity;
-    const hit = this.ray.intersectObjects(this.world.spots.flatMap(s => [s.mesh, s.ghost]), false)[0];
+    const hit = this.ray.intersectObjects(this.world.spots.map(s => s.mesh.visible ? s.mesh : s.ghost), false)[0];
     return hit ? this.world.spots.find(s => s.mesh === hit.object || s.ghost === hit.object)?.id ?? null : null;
   }
 
@@ -585,9 +667,12 @@ export class Engine {
     this._fit();
   }
 
-  _fit() {
+  _updateViewOffset() {
     this.cam.setViewOffset(this.w, this.h, ((this.pad.right || 0) - (this.pad.left || 0)) / 2, (this.pad.bottom - this.pad.top) / 2, this.w, this.h);
-    this.cam.updateProjectionMatrix();
+  }
+
+  _fit() {
+    this._updateViewOffset();
     this._autoFrame(0);
   }
 
@@ -597,23 +682,30 @@ export class Engine {
     if (!this.fitPts) return;
     const w = this.w, h = this.h, { top, bottom, left = 0, right = 0 } = this.pad;
     const freeH = Math.max(h - top - bottom, 120), freeW = Math.max(w - left - right, 120);
+    const fitPts = this.portraitShowcase && this.showcaseFitPts ? this.showcaseFitPts : this.fitPts;
+    const margin = this.portraitShowcase ? 1.08 : this.margin;
     const t = Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2));
-    const tv = t * freeH / h / this.margin, th = t * this.cam.aspect * freeW / w / this.margin;
+    const tv = t * freeH / h / margin, th = t * this.cam.aspect * freeW / w / margin;
     const sp = Math.sin(this.pol);
     const back = V().set(sp * Math.sin(this.az), Math.cos(this.pol), sp * Math.cos(this.az));
     const r = V().crossVectors(V().set(0, 1, 0), back).normalize(), u = V().crossVectors(back, r);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const p of this.fitPts) { const x = p.dot(r), y = p.dot(u); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    for (const p of fitPts) { const x = p.dot(r), y = p.dot(u); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const sx = (x0 + x1) / 2, sy = (y0 + y1) / 2;
     let need = 0;
-    for (const p of this.fitPts) {
+    for (const p of fitPts) {
       const a = p.dot(back);
       need = Math.max(need, a + Math.abs(p.dot(r) - sx) / th, a + Math.abs(p.dot(u) - sy) / tv);
     }
     const aim = this.center.clone().addScaledVector(r, sx).addScaledVector(u, sy);
-    if (this.focus && this.focusK > 0) { aim.lerp(this.focus, 0.6 * this.focusK); need *= 1 - 0.3 * this.focusK; }
+    if (this.focus && this.focusK > 0) aim.lerp(this.focus, this.focusK);
     // snap on a fresh level, otherwise glide (layout changes such as the finish card ease in too)
-    const k = this.snapFit ? 1 : dt ? 1 - Math.exp(-dt * 3.5) : 0;
+    const entry = this.world?.entry;
+    if (entry && entry.blend < 1) {
+      aim.lerp(entry.target, 1 - entry.blend);
+      need = entry.distance + (need - entry.distance) * entry.blend;
+    }
+    const k = this.snapFit || this.world?.cinematic || entry ? 1 : dt ? 1 - Math.exp(-dt * 3.5) : 0;
     this.dist += (need - this.dist) * k;
     this.target.lerp(aim, k);
     this.cam.far = this.dist * 4;
@@ -621,7 +713,33 @@ export class Engine {
     this.cam.updateProjectionMatrix();
   }
 
-  setPad(top, bottom, left = 0, right = 0) { this.pad = { top, bottom, left, right }; this.resize(); }
+  setPad(top, bottom, left = 0, right = 0, duration = 0) {
+    const target = { top, bottom, left, right };
+    const edges = Object.keys(target);
+    if (duration && this.padTween && edges.every(edge => target[edge] === this.padTarget[edge])) {
+      this.resize();
+      return;
+    }
+    const previous = this.tweens.indexOf(this.padTween);
+    if (previous !== -1) this.tweens.splice(previous, 1);
+    this.padTween = null;
+    this.padTarget = target;
+
+    if (duration && !this.reducedMotion.matches && edges.some(edge => (this.pad[edge] ?? 0) !== target[edge])) {
+      const from = { ...this.pad };
+      this.padTween = this.tween(duration, t => {
+        const blend = easeInOut(t);
+        for (const edge of edges) {
+          const start = from[edge] ?? 0;
+          this.pad[edge] = start + (target[edge] - start) * blend;
+        }
+        this._updateViewOffset();
+      }, () => { this.padTween = null; });
+    } else {
+      this.pad = target;
+    }
+    this.resize();
+  }
 
   _placeCam() {
     this.cam.position.copy(this._camAt(this.az + this.dragYaw, this.pol, this.zoom * this.dragZoom));
@@ -633,7 +751,7 @@ export class Engine {
   _bind() {
     const cv = this.canvas;
     cv.addEventListener('pointerdown', e => {
-      if (this.drag || this.locked) return;
+      if (this.drag || this.locked || this.fixedView) return;
       cv.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.vaz = this.vpol = 0;
@@ -660,12 +778,12 @@ export class Engine {
     const up = e => { this.pointers.delete(e.pointerId); this.pinch = 0; };
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', up);
-    cv.addEventListener('wheel', e => { e.preventDefault(); this.zoom = clamp(this.zoom * Math.exp(-e.deltaY * 0.001), 0.85, 1.7); }, { passive: false });
+    cv.addEventListener('wheel', e => { e.preventDefault(); if (!this.fixedView) this.zoom = clamp(this.zoom * Math.exp(-e.deltaY * 0.001), 0.85, 1.7); }, { passive: false });
   }
   _pinchDist() { const [a, b] = [...this.pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
 
   // ---------- helpers ----------
-  tween(dur, update, done) { this.tweens.push({ t: 0, dur, update, done }); }
+  tween(dur, update, done) { const tween = { t: 0, dur, update, done }; this.tweens.push(tween); return tween; }
   // +/- buttons: a quick eased step, within the same limits as pinch / wheel
   zoomBy(f) {
     const prev = this.tweens.indexOf(this._zt);
@@ -722,8 +840,10 @@ export class Engine {
     const d = this.drag;
     for (const slot of this.slots) {
       if (!slot.ghost.visible) continue;
-      slot.ghost.material = slot === ready ? this.ghostReady
-        : d ? (slot.kind === d.kind ? this.ghostMatch : this.ghostFaint)
+      const match = slot.warmHighlight ? this.ghostWarmMatch : this.ghostMatch;
+      const snap = slot.warmHighlight ? this.ghostWarmReady : this.ghostReady;
+      slot.ghost.material = slot === ready ? snap
+        : d ? (slot.kind === d.kind ? match : this.ghostFaint)
         : slot === this.hintSlot ? this.ghostHot : this.ghostDim;
       if (slot.outline) slot.outline.material = slot === ready ? this.lineReady : this.lineDim;
     }
@@ -741,10 +861,11 @@ export class Engine {
     this.scene.add(mesh);
     this.drag = { id, kind: src.kind, mesh, lift: touch ? 70 : 0, k: 0.45, want: 1.14, ready: null, px: x, tilt: 0, viewMatrix: new THREE.Matrix4() };
     this.moveDrag(x, y);
+    if (this.fixedView) return true;
     const open = this.slots.filter(s => !s.filled && s.kind === src.kind);
     const visible = open.find(slot => !this._occluded(slot));
     // Very small pieces benefit from a modest close-up. Keep the player's orbit and zoom separate.
-    if (!this.reducedMotion.matches && src.r < this.radius * 0.17 && open.length) {
+    if (this.dragCloseUp && !this.reducedMotion.matches && src.r < this.radius * 0.17 && open.length) {
       const zoom = Math.max(1, Math.min(1.12, 1.7 / this.zoom));
       let yaw = 0;
       if (visible) {
@@ -818,12 +939,6 @@ export class Engine {
     return best;
   }
 
-  // on-screen radius (CSS px) of a spot from the current camera
-  _spotPx(slot) {
-    const c = slot.mesh.getWorldPosition(V());
-    return slot.r * this.root.scale.x / c.distanceTo(this.cam.position) * (this.h / 2) / Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2));
-  }
-
   get snapR() { return Math.max(44, Math.min(this.w, this.h) * 0.085) * Math.sqrt(this.zoom); }
 
   _dropSlot(drag) {
@@ -890,7 +1005,12 @@ export class Engine {
     const si = this.stepIdx;
     if (this.steps[si].every(i => this.slots[i].used)) {
       const last = placed === this.slots.length;
-      setTimeout(() => { last ? (this.cb.onLevelDone && this.cb.onLevelDone()) : (this.cb.onStepDone && this.cb.onStepDone(si + 1)); }, 480);
+      const slots = this.slots;
+      setTimeout(() => {
+        if (this.slots !== slots) return;
+        if (last) this.cb.onLevelDone?.();
+        else this.cb.onStepDone?.(si + 1);
+      }, this.fixedView && !last ? 280 : 480);
     }
   }
 
@@ -926,21 +1046,23 @@ export class Engine {
     if (preferId != null) { const k = this.slots[preferId].kind; slot = this.slots.find(s => !s.filled && s.kind === k); }
     slot = slot || this.slots.find(s => !s.filled && kinds.has(s.kind));
     if (!slot) return null;
-    const c = slot.mesh.getWorldPosition(V());
-    const want = Math.atan2(c.x - this.target.x, c.z - this.target.z);
-    const d = this.dist / this.zoom, pol = clamp(this.pol, 0.95, 1.2);
-    let bestAz = this.az;
-    const base = Math.hypot(c.x - this.target.x, c.z - this.target.z) > this.radius * 0.15 ? want : this.az;
-    for (const off of [0.35, -0.35, 0.8, -0.8, 0, 1.3, -1.3, 2, -2, Math.PI]) {
-      const a = base + off;
-      const cp = V().set(this.target.x + d * Math.sin(pol) * Math.sin(a), this.target.y + d * Math.cos(pol), this.target.z + d * Math.sin(pol) * Math.cos(a));
-      if (!this._occluded(slot, cp)) { bestAz = a; break; }
+    if (!this.fixedView) {
+      const c = slot.mesh.getWorldPosition(V());
+      const want = Math.atan2(c.x - this.target.x, c.z - this.target.z);
+      const d = this.dist / this.zoom, pol = clamp(this.pol, 0.95, 1.2);
+      let bestAz = this.az;
+      const base = Math.hypot(c.x - this.target.x, c.z - this.target.z) > this.radius * 0.15 ? want : this.az;
+      for (const off of [0.35, -0.35, 0.8, -0.8, 0, 1.3, -1.3, 2, -2, Math.PI]) {
+        const a = base + off;
+        const cp = V().set(this.target.x + d * Math.sin(pol) * Math.sin(a), this.target.y + d * Math.cos(pol), this.target.z + d * Math.sin(pol) * Math.cos(a));
+        if (!this._occluded(slot, cp)) { bestAz = a; break; }
+      }
+      const a0 = this.az, p0 = this.pol;
+      let da = (bestAz - a0) % (Math.PI * 2);
+      if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
+      this.vaz = this.vpol = 0;
+      this.tween(0.8, t => { const e = easeInOut(t); this.az = a0 + da * e; this.pol = p0 + (pol - p0) * e; });
     }
-    const a0 = this.az, p0 = this.pol;
-    let da = (bestAz - a0) % (Math.PI * 2);
-    if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
-    this.vaz = this.vpol = 0;
-    this.tween(0.8, t => { const e = easeInOut(t); this.az = a0 + da * e; this.pol = p0 + (pol - p0) * e; });
     this.hintSlot = slot;
     this.hintUntil = this.time + 2.2;
     if (!this.drag) this._ghostMats();
@@ -969,12 +1091,12 @@ export class Engine {
   }
 
   // ---------- frame ----------
-  _frame(dt) {
+  _frame(dt, elapsed = dt) {
     this.time += dt;
     if (this.alive) this.alive(dt);
     for (let i = this.tweens.length - 1; i >= 0; i--) {
       const tw = this.tweens[i];
-      tw.t += dt / tw.dur;
+      tw.t += (this.world?.cinematic || this.world?.entry ? elapsed : dt) / tw.dur;
       tw.update(Math.min(tw.t, 1));
       if (tw.t >= 1) { this.tweens.splice(i, 1); tw.done && tw.done(); }
     }
@@ -1011,7 +1133,7 @@ export class Engine {
     this.ghostNext.uniforms.uBase.value = 0.22 + 0.16 * pulse;
     // the spot the part will snap into swells gently so it can't be missed
     for (const s of this.slots) {
-      const k = s.ghost.material === this.ghostReady ? 1.13 + 0.04 * pulse : 1;
+      const k = (s.ghost.material === this.ghostReady || s.ghost.material === this.ghostWarmReady) ? 1.13 + 0.04 * pulse : 1;
       s.ghost.scale.setScalar(s.ghost.scale.x + (k - s.ghost.scale.x) * Math.min(1, dt * 14));
     }
     this._autoFrame(dt);

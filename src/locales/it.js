@@ -1,6 +1,7 @@
 export default {
   "name": "Italiano",
   "messages": {
+    "replayTip": "Tocca per ricostruire!",
     "loading": "Caricamento",
     "retry": "Riprova",
     "settings": "Impostazioni",
@@ -11,6 +12,7 @@ export default {
     "done": "Fatto",
     "home": "Home",
     "continue": "Continua",
+    "viewWorld": "Vedi il mondo",
     "previous": "Livelli precedenti",
     "more": "Altri livelli",
     "rotate": "Oggetto 3D — scorri per ruotarlo",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "Inizia a costruire",
     "continueBuilding": "Continua a costruire",
     "buildNext": "Costruisci il prossimo",
+    "returnToWorld": "Torna a {name}",
     "buildAgain": "Costruisci di nuovo",
     "worldComplete": "Mondo completato!",
     "nextWorld": "Mondo successivo",
     "exploreWorld": "Esplora il mondo",
-    "unlockHint": "Completa {name} per sbloccare",
+    "unlockHint": "Completa {name}",
     "prevWorld": "Mondo precedente",
     "nextWorldAria": "Mondo successivo",
     "zoomIn": "Ingrandisci",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "Costruisci {name}"
   },
   "objects": {
-    "chair": "Sedia",
-    "table": "Tavolo",
+    "vacuum": "Aspirapolvere",
+    "fishtank": "Acquario",
     "lamp": "Lampada da tavolo",
     "mug": "Tazza da caffè",
     "clock": "Sveglia",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "Nave pirata"
   },
   "parts": {
+    "Support rod": "Asta",
+    "Light bulb": "Lampadina",
+    "Floor nozzle": "Bocchetta per pavimenti",
+    "Extension wand": "Tubo di prolunga",
+    "Hose": "Tubo flessibile",
+    "Tank frame": "Telaio dell'acquario",
+    "Gravel": "Ghiaia",
+    "Aquarium plant": "Pianta acquatica",
+    "Goldfish": "Pesce rosso",
     "Air intake": "Presa d'aria",
     "Antenna": "Antenna",
     "Antenna & ears": "Antenna e orecchie",

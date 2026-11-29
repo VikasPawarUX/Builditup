@@ -4,13 +4,12 @@ const palette = ['#32bd54', '#f3424a', '#ffc91f', '#258ff1', '#a85be8'];
 const random = (min, max) => min + Math.random() * (max - min);
 let run = 0;
 
-// Stops any confetti still falling.
 export function stopConfetti(canvas) {
   run++;
   canvas.hidden = true;
 }
 
-export function celebrate(canvas) {
+export function celebrate(canvas, { world = false } = {}) {
   const ctx = canvas.getContext('2d');
   if (reducedMotion.matches || !ctx) return Promise.resolve();
   const id = ++run;
@@ -21,7 +20,8 @@ export function celebrate(canvas) {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   canvas.hidden = false;
 
-  const pieces = Array.from({ length: width < 600 ? 24 : 38 }, () => {
+  const count = width < 600 ? 24 : 38;
+  const pieces = Array.from({ length: world ? Math.round(count * 1.6) : count }, () => {
     const vertices = Math.floor(random(5, 9));
     const outline = Array.from({ length: vertices }, (_, i) => {
       const angle = (i + random(-.2, .2)) * Math.PI * 2 / vertices;

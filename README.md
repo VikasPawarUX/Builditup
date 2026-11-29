@@ -36,11 +36,11 @@ level by itself), `?sheet` (every finished object on one page), `?debug` (expose
 | `src/engine.js` | Rendering, lights and shadows, camera framing and swipe-to-turn, drag / snap / return-to-tray, placeholders, thumbnails, showcase spin. |
 | `src/main.js` | World home screen (stacked on tall screens, two columns on wide ones: world left, title and Build button right), chapter navigation and unlocking, HUD, tray gestures, object → world transition, World Complete, settings, saving, tutorial hand and idle hints. |
 | `src/chapters.js` | The 10 worlds: name key, emoji, five object ids in build order, background, the diorama scenery (`env`) and each object's spot (`x`, `y`, `z`, `ry`, height `h`). |
-| `src/levels.js` | Chair, Table and Table Lamp, plus the play order (taken from the chapters). |
+| `src/levels.js` | Vacuum Cleaner, Fish Tank and Table Lamp, plus the play order (taken from the chapters). |
 | `src/levels2.js`, `src/levels3.js` | The other 47 objects. |
 | `src/audio.js`, `src/poki.js`, `src/style.js` | Reused unchanged from Tiny Wonders. |
 | `src/i18n.js`, `src/locales/` | Language detection, formatting, and one translation catalogue per language. |
-| `assets/font/` | Local Fredoka fonts (Latin, extended Latin and Hebrew), bundled under the SIL Open Font License (`OFL-fredoka.txt`). |
+| `assets/font/` | Local Lilita One and Fredoka fonts, bundled with their SIL Open Font Licenses. |
 
 ## Updating translations
 
@@ -48,9 +48,8 @@ Each catalogue has the native language name, UI messages, model names keyed by l
 labels keyed by the English label passed to `P.part`. Add new labels to all twelve catalogues and
 keep message placeholders such as `{n}` and `{total}` intact. Settings saves the language with the
 existing local progress and audio preferences. Hebrew sets the document direction to RTL while the
-logo, model carousel and parts tray retain their original orientation. Fredoka lacks the
-precomposed Turkish letters Ğ, ğ, İ, Ş and ş. The renderer uses the equivalent base letters and
-combining marks from Fredoka.
+logo and parts tray retain their original orientation. Hebrew uses Fredoka. The other languages
+use Lilita One. For Turkish Ğ, ğ, İ, Ş and ş, Fredoka supplies the base letters and combining marks.
 
 ## Worlds
 

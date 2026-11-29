@@ -205,6 +205,7 @@ const camera = {
 // ---------- 12. Skateboard ----------
 const skate = {
   id: 'skateboard', name: 'Skateboard', bg: ['#ece4ff', '#bba8f4'], tint: 0x7a64c4, az: 0.6, pol: 1.0,
+  playMargin: 1.24, dragCloseUp: false,
   build(P) {
     const PINK = 0xff6b9a, GRIP = 0x3a3f5c, W = 0xffe066;
     P.part(g => {

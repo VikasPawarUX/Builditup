@@ -1,6 +1,7 @@
 export default {
   "name": "Bahasa Melayu",
   "messages": {
+    "replayTip": "Ketik untuk bina semula!",
     "loading": "Memuatkan",
     "retry": "Cuba lagi",
     "settings": "Tetapan",
@@ -11,6 +12,7 @@ export default {
     "done": "Selesai",
     "home": "Laman utama",
     "continue": "Teruskan",
+    "viewWorld": "Lihat dunia",
     "previous": "Peringkat sebelumnya",
     "more": "Peringkat lain",
     "rotate": "Objek 3D — leret untuk putar",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "Mula Membina",
     "continueBuilding": "Teruskan Membina",
     "buildNext": "Bina Seterusnya",
+    "returnToWorld": "Kembali ke {name}",
     "buildAgain": "Bina Semula",
     "worldComplete": "Dunia Selesai!",
     "nextWorld": "Dunia Seterusnya",
     "exploreWorld": "Teroka Dunia",
-    "unlockHint": "Selesaikan {name} untuk membuka",
+    "unlockHint": "Selesaikan {name}",
     "prevWorld": "Dunia sebelumnya",
     "nextWorldAria": "Dunia seterusnya",
     "zoomIn": "Zum masuk",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "Bina {name}"
   },
   "objects": {
-    "chair": "Kerusi",
-    "table": "Meja",
+    "vacuum": "Penyedut habuk",
+    "fishtank": "Akuarium",
     "lamp": "Lampu meja",
     "mug": "Cawan kopi",
     "clock": "Jam loceng",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "Kapal lanun"
   },
   "parts": {
+    "Support rod": "Batang sokongan",
+    "Light bulb": "Mentol",
+    "Floor nozzle": "Muncung lantai",
+    "Extension wand": "Tiub sambungan",
+    "Hose": "Hos",
+    "Tank frame": "Rangka akuarium",
+    "Gravel": "Batu kerikil",
+    "Aquarium plant": "Tumbuhan akuarium",
+    "Goldfish": "Ikan emas",
     "Air intake": "Salur masuk udara",
     "Antenna": "Antena",
     "Antenna & ears": "Antena dan telinga",

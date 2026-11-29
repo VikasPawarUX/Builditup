@@ -72,7 +72,7 @@ const table = (g, x, z, r, h, top, leg, y = 0) => { g.rcyl(r, 0.12, x, y + h - 0
 
 export const chapters = [
   {
-    id: 'home', emoji: '🏠', objects: ['lamp', 'chair', 'table', 'clock', 'tv'], bg: ['#cfe6ff', '#8cc2f7'], az: 0.72, pol: 1.02,
+    id: 'home', emoji: '🏠', objects: ['lamp', 'vacuum', 'fishtank', 'clock', 'tv'], bg: ['#cfe6ff', '#8cc2f7'], az: 0.72, pol: 1.02,
     env(g) {
       base(g, 0xf8cf98, 0xe39a5c, { stripe: { cols: [0xf8cf98, 0xf1c084], n: 1.6, axis: 'x' } });
       walls(g, 0xfff1e0, 0xffe4cf);
@@ -82,13 +82,31 @@ export const chapters = [
       shelfLeft(g, -1.6, 1.6, 1.2);
       rug(g, 0.2, 0.7, 2.1, 0x8cc2ff, 0xdcecff);
       table(g, -2.75, -1.1, 0.55, 0.8, 0xffffff, 0xd99a5b);   // side table for the lamp
+
+      // Study desk under the window, with its chair facing the desktop.
+      const wood = 0xc48b63, top = 0xe7b782, seat = 0x66aaa2;
+      const deskX = -1.27, deskZ = -2.96;
+      g.rbox(1.78, 0.14, 0.93, deskX, 0.92, deskZ, top, { r: 0.06 });
+      for (const dx of [-0.74, 0.74]) for (const dz of [-0.32, 0.32]) {
+        g.rbox(0.13, 0.94, 0.13, deskX + dx, 0, deskZ + dz, wood, { r: 0.035 });
+      }
+      g.rbox(0.56, 0.22, 0.72, deskX + 0.47, 0.71, deskZ, wood, { r: 0.045 });
+      g.rbox(0.22, 0.046, 0.075, deskX + 0.47, 0.79, deskZ + 0.37, CREAM, { r: 0.02 });
+
+      const chairX = -1.42, chairZ = -1.85;
+      for (const dx of [-0.28, 0.28]) for (const dz of [-0.26, 0.26]) {
+        g.rbox(0.10, 0.51, 0.10, chairX + dx, 0, chairZ + dz, wood, { r: 0.028 });
+      }
+      g.rbox(0.73, 0.12, 0.68, chairX, 0.50, chairZ, seat, { r: 0.055 });
+      for (const dx of [-0.28, 0.28]) g.rbox(0.10, 0.61, 0.11, chairX + dx, 0.53, chairZ + 0.26, wood, { r: 0.028 });
+      g.rbox(0.73, 0.24, 0.14, chairX, 0.92, chairZ + 0.26, seat, { r: 0.045 });
       plant(g, -3.2, -3.2, 1.1);
       plant(g, 3.3, -3.2, 0.8, 0xffd2b0);
     },
     spots: [
-      { id: 'table', x: 0.45, z: 0.75, ry: 0.15, h: 1.15 },
+      { id: 'fishtank', x: 0.45, z: 0.75, ry: 0.15, h: 1.55 },
       { id: 'lamp', x: -2.75, y: 0.8, z: -1.1, ry: 0.9, h: 1.15 },
-      { id: 'chair', x: -1.75, z: 1.15, ry: 1.25, h: 1.95 },
+      { id: 'vacuum', x: -1.88, z: 1.22, ry: 0.95, h: 1.30 },
       { id: 'clock', x: -3.35, y: 2.3, z: 0.6, ry: PI / 2, h: 0.75 },
       { id: 'tv', x: 2.0, z: -2.55, ry: -0.2, h: 2.0 },
     ],

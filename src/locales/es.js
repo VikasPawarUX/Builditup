@@ -1,6 +1,7 @@
 export default {
   "name": "Español",
   "messages": {
+    "replayTip": "¡Toca para volver a construir!",
     "loading": "Cargando",
     "retry": "Reintentar",
     "settings": "Ajustes",
@@ -11,6 +12,7 @@ export default {
     "done": "Listo",
     "home": "Inicio",
     "continue": "Continuar",
+    "viewWorld": "Ver mundo",
     "previous": "Niveles anteriores",
     "more": "Más niveles",
     "rotate": "Objeto 3D — desliza para girarlo",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "Empezar a construir",
     "continueBuilding": "Seguir construyendo",
     "buildNext": "Construir el siguiente",
+    "returnToWorld": "Volver a {name}",
     "buildAgain": "Construir otra vez",
     "worldComplete": "¡Mundo completado!",
     "nextWorld": "Siguiente mundo",
     "exploreWorld": "Explorar el mundo",
-    "unlockHint": "Completa {name} para desbloquear",
+    "unlockHint": "Completa {name}",
     "prevWorld": "Mundo anterior",
     "nextWorldAria": "Mundo siguiente",
     "zoomIn": "Acercar",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "Construir {name}"
   },
   "objects": {
-    "chair": "Silla",
-    "table": "Mesa",
+    "vacuum": "Aspiradora",
+    "fishtank": "Pecera",
     "lamp": "Lámpara de mesa",
     "mug": "Taza de café",
     "clock": "Despertador",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "Barco pirata"
   },
   "parts": {
+    "Support rod": "Varilla",
+    "Light bulb": "Bombilla",
+    "Floor nozzle": "Boquilla para suelos",
+    "Extension wand": "Tubo de extensión",
+    "Hose": "Manguera",
+    "Tank frame": "Marco de la pecera",
+    "Gravel": "Grava",
+    "Aquarium plant": "Planta acuática",
+    "Goldfish": "Pez dorado",
     "Air intake": "Toma de aire",
     "Antenna": "Antena",
     "Antenna & ears": "Antena y orejas",

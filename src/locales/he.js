@@ -1,6 +1,7 @@
 export default {
   "name": "עברית",
   "messages": {
+    "replayTip": "הקישו כדי לבנות שוב!",
     "loading": "בטעינה",
     "retry": "נסו שוב",
     "settings": "הגדרות",
@@ -11,6 +12,7 @@ export default {
     "done": "סיום",
     "home": "בית",
     "continue": "המשך",
+    "viewWorld": "לראות את העולם",
     "previous": "שלבים קודמים",
     "more": "שלבים נוספים",
     "rotate": "עצם תלת־ממדי — החליקו כדי לסובב",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "להתחיל לבנות",
     "continueBuilding": "להמשיך לבנות",
     "buildNext": "לבנות את הבא",
+    "returnToWorld": "חזרה אל {name}",
     "buildAgain": "לבנות שוב",
     "worldComplete": "העולם הושלם!",
     "nextWorld": "העולם הבא",
     "exploreWorld": "לחקור את העולם",
-    "unlockHint": "השלימו את {name} כדי לפתוח",
+    "unlockHint": "השלימו את {name}",
     "prevWorld": "העולם הקודם",
     "nextWorldAria": "העולם הבא",
     "zoomIn": "הגדלה",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "לבנות: {name}"
   },
   "objects": {
-    "chair": "כיסא",
-    "table": "שולחן",
+    "vacuum": "שואב אבק",
+    "fishtank": "אקווריום",
     "lamp": "מנורת שולחן",
     "mug": "ספל קפה",
     "clock": "שעון מעורר",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "ספינת פיראטים"
   },
   "parts": {
+    "Support rod": "מוט תמיכה",
+    "Light bulb": "נורה",
+    "Floor nozzle": "פיית רצפה",
+    "Extension wand": "מוט הארכה",
+    "Hose": "צינור גמיש",
+    "Tank frame": "מסגרת האקווריום",
+    "Gravel": "חצץ",
+    "Aquarium plant": "צמח מים",
+    "Goldfish": "דג זהב",
     "Air intake": "כונס אוויר",
     "Antenna": "אנטנה",
     "Antenna & ears": "אנטנה ואוזניים",

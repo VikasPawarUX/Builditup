@@ -1,6 +1,7 @@
 export default {
   "name": "English",
   "messages": {
+    "replayTip": "Tap to build again!",
     "loading": "Loading",
     "retry": "Retry",
     "settings": "Settings",
@@ -11,6 +12,7 @@ export default {
     "done": "Done",
     "home": "Home",
     "continue": "Continue",
+    "viewWorld": "View World",
     "previous": "Previous levels",
     "more": "More levels",
     "rotate": "3D object — swipe to turn",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "Start Building",
     "continueBuilding": "Continue Building",
     "buildNext": "Build Next",
+    "returnToWorld": "Return to {name}",
     "buildAgain": "Build Again",
     "worldComplete": "World Complete!",
     "nextWorld": "Next World",
     "exploreWorld": "Explore World",
-    "unlockHint": "Complete {name} to unlock",
+    "unlockHint": "Complete {name}",
     "prevWorld": "Previous world",
     "nextWorldAria": "Next world",
     "zoomIn": "Zoom in",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "Build {name}"
   },
   "objects": {
-    "chair": "Chair",
-    "table": "Table",
+    "vacuum": "Vacuum Cleaner",
+    "fishtank": "Fish Tank",
     "lamp": "Table Lamp",
     "mug": "Coffee Mug",
     "clock": "Alarm Clock",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "Pirate Ship"
   },
   "parts": {
+    "Support rod": "Support rod",
+    "Light bulb": "Light bulb",
+    "Floor nozzle": "Floor nozzle",
+    "Extension wand": "Extension wand",
+    "Hose": "Hose",
+    "Tank frame": "Tank frame",
+    "Gravel": "Gravel",
+    "Aquarium plant": "Aquarium plant",
+    "Goldfish": "Goldfish",
     "Air intake": "Air intake",
     "Antenna": "Antenna",
     "Antenna & ears": "Antenna & ears",

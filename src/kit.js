@@ -268,7 +268,7 @@ export class Plan {
     const opts = (kind ? c : b) || {};
     const g = this._g();
     fn(g);
-    this.steps[this.steps.length - 1].push({ kind, name: opts.name || kind || 'part', tol: opts.tol ?? 1, geo: g.done(), lines: g.doneLines() });
+    this.steps[this.steps.length - 1].push({ kind, name: opts.name || kind || 'part', tol: opts.tol ?? 1, warmHighlight: opts.warmHighlight, geo: g.done(), lines: g.doneLines() });
   }
 }
 

@@ -1,6 +1,7 @@
 export default {
   "name": "Türkçe",
   "messages": {
+    "replayTip": "Tekrar yapmak için dokun!",
     "loading": "Yükleniyor",
     "retry": "Tekrar dene",
     "settings": "Ayarlar",
@@ -11,6 +12,7 @@ export default {
     "done": "Tamam",
     "home": "Ana sayfa",
     "continue": "Devam",
+    "viewWorld": "Dünyayı gör",
     "previous": "Önceki bölümler",
     "more": "Diğer bölümler",
     "rotate": "3B nesne — döndürmek için kaydır",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "İnşaya Başla",
     "continueBuilding": "İnşaya Devam Et",
     "buildNext": "Sıradakini İnşa Et",
+    "returnToWorld": "{name} dünyasına dön",
     "buildAgain": "Yeniden İnşa Et",
     "worldComplete": "Dünya Tamamlandı!",
     "nextWorld": "Sonraki Dünya",
     "exploreWorld": "Dünyayı Keşfet",
-    "unlockHint": "Açmak için {name} dünyasını tamamla",
+    "unlockHint": "{name} dünyasını tamamla",
     "prevWorld": "Önceki dünya",
     "nextWorldAria": "Sonraki dünya",
     "zoomIn": "Yakınlaştır",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "İnşa Et: {name}"
   },
   "objects": {
-    "chair": "Sandalye",
-    "table": "Masa",
+    "vacuum": "Elektrik süpürgesi",
+    "fishtank": "Akvaryum",
     "lamp": "Masa lambası",
     "mug": "Kahve kupası",
     "clock": "Çalar saat",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "Korsan gemisi"
   },
   "parts": {
+    "Support rod": "Destek çubuğu",
+    "Light bulb": "Ampul",
+    "Floor nozzle": "Yer başlığı",
+    "Extension wand": "Uzatma borusu",
+    "Hose": "Hortum",
+    "Tank frame": "Akvaryum çerçevesi",
+    "Gravel": "Çakıl",
+    "Aquarium plant": "Akvaryum bitkisi",
+    "Goldfish": "Japon balığı",
     "Air intake": "Hava girişi",
     "Antenna": "Anten",
     "Antenna & ears": "Anten ve kulaklar",

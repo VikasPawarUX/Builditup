@@ -10,16 +10,36 @@ import id from './locales/id.js';
 import ms from './locales/ms.js';
 import he from './locales/he.js';
 import tr from './locales/tr.js';
+import da from './locales/da.js';
+import nb from './locales/nb.js';
+import fi from './locales/fi.js';
+import hr from './locales/hr.js';
+import sl from './locales/sl.js';
+import ca from './locales/ca.js';
 
-const locales = { en, fr, de, es, it, pt, nl, sv, id, ms, he, tr };
-export const languages = Object.entries(locales).map(([code, { name }]) => ({ code, name }));
+const locales = { en, fr, de, es, it, pt, nl, sv, id, ms, he, tr, da, nb, fi, hr, sl, ca };
+// Fetch the extra dictionaries only when their language is selected.
+const extraLanguages = {
+  th: { name: 'ไทย', load: () => import('./locales/th.js') },
+  vi: { name: 'Tiếng Việt', load: () => import('./locales/vi.js') },
+  ja: { name: '日本語', load: () => import('./locales/ja.js') },
+  ko: { name: '한국어', load: () => import('./locales/ko.js') },
+};
+export const languages = Object.entries({ ...locales, ...extraLanguages }).map(([code, { name }]) => ({ code, name }));
+
+const supported = code => Object.hasOwn(locales, code) || Object.hasOwn(extraLanguages, code);
+export async function loadLanguage(code) {
+  if (Object.hasOwn(extraLanguages, code) && !Object.hasOwn(locales, code)) {
+    locales[code] = (await extraLanguages[code].load()).default;
+  }
+}
 
 export function detectLanguage(saved, preferences) {
-  if (Object.hasOwn(locales, saved)) return saved;
+  if (supported(saved)) return saved;
   for (const tag of preferences) {
     const base = tag.toLowerCase().split(/[-_]/)[0];
-    const code = base === 'iw' ? 'he' : base === 'in' ? 'id' : base;
-    if (Object.hasOwn(locales, code)) return code;
+    const code = base === 'iw' ? 'he' : base === 'in' ? 'id' : base === 'no' ? 'nb' : base;
+    if (supported(code)) return code;
   }
   return 'en';
 }
@@ -27,7 +47,7 @@ export function detectLanguage(saved, preferences) {
 export function localize(code) {
   const locale = locales[code];
   const number = new Intl.NumberFormat(code, { useGrouping: false });
-  // Fredoka supplies the base letters and marks for these Turkish letters separately.
+  // The Turkish fallback, Fredoka, provides these letters as separate bases and marks.
   const display = code === 'tr'
     ? text => text.replace(/[ĞğİŞş]/g, letter => letter.normalize('NFD'))
     : text => text;

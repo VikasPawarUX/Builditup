@@ -1,6 +1,7 @@
 export default {
   "name": "Svenska",
   "messages": {
+    "replayTip": "Tryck för att bygga igen!",
     "loading": "Laddar",
     "retry": "Försök igen",
     "settings": "Inställningar",
@@ -11,6 +12,7 @@ export default {
     "done": "Klart",
     "home": "Hem",
     "continue": "Fortsätt",
+    "viewWorld": "Visa världen",
     "previous": "Föregående nivåer",
     "more": "Fler nivåer",
     "rotate": "3D-objekt — svep för att vrida",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "Börja bygga",
     "continueBuilding": "Fortsätt bygga",
     "buildNext": "Bygg nästa",
+    "returnToWorld": "Tillbaka till {name}",
     "buildAgain": "Bygg igen",
     "worldComplete": "Världen klar!",
     "nextWorld": "Nästa värld",
     "exploreWorld": "Utforska världen",
-    "unlockHint": "Klara {name} för att låsa upp",
+    "unlockHint": "Klara {name}",
     "prevWorld": "Föregående värld",
     "nextWorldAria": "Nästa värld",
     "zoomIn": "Zooma in",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "Bygg {name}"
   },
   "objects": {
-    "chair": "Stol",
-    "table": "Bord",
+    "vacuum": "Dammsugare",
+    "fishtank": "Akvarium",
     "lamp": "Bordslampa",
     "mug": "Kaffemugg",
     "clock": "Väckarklocka",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "Piratskepp"
   },
   "parts": {
+    "Support rod": "Stödarm",
+    "Light bulb": "Glödlampa",
+    "Floor nozzle": "Golvmunstycke",
+    "Extension wand": "Förlängningsrör",
+    "Hose": "Sugslang",
+    "Tank frame": "Akvarieram",
+    "Gravel": "Grus",
+    "Aquarium plant": "Akvarieväxt",
+    "Goldfish": "Guldfisk",
     "Air intake": "Luftintag",
     "Antenna": "Antenn",
     "Antenna & ears": "Antenn och öron",

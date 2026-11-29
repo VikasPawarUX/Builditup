@@ -1,6 +1,7 @@
 export default {
   "name": "Nederlands",
   "messages": {
+    "replayTip": "Tik om opnieuw te bouwen!",
     "loading": "Laden",
     "retry": "Opnieuw proberen",
     "settings": "Instellingen",
@@ -11,6 +12,7 @@ export default {
     "done": "Klaar",
     "home": "Start",
     "continue": "Verder",
+    "viewWorld": "Bekijk wereld",
     "previous": "Vorige levels",
     "more": "Meer levels",
     "rotate": "3D-object — veeg om te draaien",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "Begin met bouwen",
     "continueBuilding": "Verder bouwen",
     "buildNext": "Volgende bouwen",
+    "returnToWorld": "Terug naar {name}",
     "buildAgain": "Opnieuw bouwen",
     "worldComplete": "Wereld voltooid!",
     "nextWorld": "Volgende wereld",
     "exploreWorld": "Wereld verkennen",
-    "unlockHint": "Voltooi {name} om te ontgrendelen",
+    "unlockHint": "Voltooi {name}",
     "prevWorld": "Vorige wereld",
     "nextWorldAria": "Volgende wereld",
     "zoomIn": "Inzoomen",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "{name} bouwen"
   },
   "objects": {
-    "chair": "Stoel",
-    "table": "Tafel",
+    "vacuum": "Stofzuiger",
+    "fishtank": "Aquarium",
     "lamp": "Tafellamp",
     "mug": "Koffiemok",
     "clock": "Wekker",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "Piratenschip"
   },
   "parts": {
+    "Support rod": "Steunstang",
+    "Light bulb": "Lampje",
+    "Floor nozzle": "Vloermondstuk",
+    "Extension wand": "Verlengbuis",
+    "Hose": "Zuigslang",
+    "Tank frame": "Aquariumframe",
+    "Gravel": "Grind",
+    "Aquarium plant": "Aquariumplant",
+    "Goldfish": "Goudvis",
     "Air intake": "Luchtinlaat",
     "Antenna": "Antenne",
     "Antenna & ears": "Antenne en oren",

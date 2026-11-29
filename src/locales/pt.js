@@ -1,6 +1,7 @@
 export default {
   "name": "Português",
   "messages": {
+    "replayTip": "Toque para construir de novo!",
     "loading": "Carregando",
     "retry": "Tentar novamente",
     "settings": "Configurações",
@@ -11,6 +12,7 @@ export default {
     "done": "Concluído",
     "home": "Início",
     "continue": "Continuar",
+    "viewWorld": "Ver mundo",
     "previous": "Fases anteriores",
     "more": "Mais fases",
     "rotate": "Objeto 3D — deslize para girá-lo",
@@ -31,11 +33,12 @@ export default {
     "startBuilding": "Começar a construir",
     "continueBuilding": "Continuar a construir",
     "buildNext": "Construir o próximo",
+    "returnToWorld": "Voltar para {name}",
     "buildAgain": "Construir de novo",
     "worldComplete": "Mundo concluído!",
     "nextWorld": "Próximo mundo",
     "exploreWorld": "Explorar o mundo",
-    "unlockHint": "Conclua {name} para desbloquear",
+    "unlockHint": "Conclua {name}",
     "prevWorld": "Mundo anterior",
     "nextWorldAria": "Próximo mundo",
     "zoomIn": "Aproximar",
@@ -45,8 +48,8 @@ export default {
     "buildObject": "Construir {name}"
   },
   "objects": {
-    "chair": "Cadeira",
-    "table": "Mesa",
+    "vacuum": "Aspirador de pó",
+    "fishtank": "Aquário",
     "lamp": "Abajur",
     "mug": "Caneca de café",
     "clock": "Despertador",
@@ -97,6 +100,15 @@ export default {
     "pirateship": "Navio pirata"
   },
   "parts": {
+    "Support rod": "Haste",
+    "Light bulb": "Lâmpada",
+    "Floor nozzle": "Bocal de piso",
+    "Extension wand": "Tubo extensor",
+    "Hose": "Mangueira",
+    "Tank frame": "Moldura do aquário",
+    "Gravel": "Cascalho",
+    "Aquarium plant": "Planta aquática",
+    "Goldfish": "Peixe-dourado",
     "Air intake": "Entrada de ar",
     "Antenna": "Antena",
     "Antenna & ears": "Antena e orelhas",

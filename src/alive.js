@@ -3,6 +3,7 @@
 // object (keyed by level id) gets a toolkit `A` and returns `t => { ... }`, called every frame with the
 // seconds since completion. Positions are in the object's own modelling coordinates (as in levels*.js).
 import { THREE, softDot } from './kit.js';
+import { completionSfxTrack, lampSwitchTimes } from './completion-sfx.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -29,7 +30,7 @@ const glyphTex = ch => canvasTex('g' + ch, x => {
 
 const puffGeo = new THREE.IcosahedronGeometry(1, 2);
 
-export function startAlive(engine, def) {
+export function startAlive(engine, def, { sound = false, duration, complete } = {}) {
   const setup = ANIM[def.id];
   if (!setup) return false;
   const obj = engine.obj, fx = [];
@@ -124,9 +125,25 @@ export function startAlive(engine, def) {
     }
   }
 
+  const existingChildren = new Set(obj.children);
   const update = setup(A);
+  const addedChildren = obj.children.filter(child => !existingChildren.has(child));
+  engine.disposeAliveMaterials = () => {
+    for (const particle of layer.children) particle.material.dispose();
+    for (const child of addedChildren) {
+      if (child.material && child.material !== engine.mat) child.material.dispose();
+    }
+  };
+  const playCues = sound ? completionSfxTrack(def.id, duration) : null;
   let t = 0;
-  engine.alive = dt => { t += dt; update(t); stepFx(dt); };
+  engine.alive = dt => {
+    t += dt;
+    update(t); playCues?.(t); stepFx(dt);
+    if (complete && t >= duration) {
+      engine.alive = null;
+      queueMicrotask(complete);
+    }
+  };
   return true;
 }
 
@@ -152,23 +169,41 @@ const rock = (A, pivot, axis, amp, speed = 1.6) => t => A.pose(A.whole, { pivot,
 
 // ---------- one animation per object ----------
 const ANIM = {
-  chair: A => { const h = hop(A, 0.25), heart = A.every(2.4, 0.5); return t => { h(t); if (heart(t)) A.emit('heart', [0, 3.9, 0]); }; },
-  table: A => { const h = hop(A, 0.2, 2.2), heart = A.every(2.2, 0.4); return t => { h(t); if (heart(t)) A.emit('heart', [0, 2.6, 0]); }; },
+  vacuum: A => {
+    const dust = A.every(0.42, 0.18);
+    return t => {
+      A.pose(A.whole, { offset: [0.26 * sin(t * 3) * ease(0, 0.25, t), 0, 0] });
+      if (dust(t)) A.emit('puff', [3.35, 0.12, 0.55], { color: 0xe8d5bc, size: 0.085, life: 0.32, v: [-0.9, 0.05, 0] });
+    };
+  },
+  fishtank: A => {
+    const fish = A.part('Goldfish');
+    const bubbles = A.every(0.55);
+    return t => {
+      const x = 0.22 * sin(t * 1.8), y = 0.09 * sin(t * 2.6);
+      A.pose(fish, { offset: [x, y, 0], axis: [0, 1, 0], angle: 0.23 * sin(t * 4) });
+      if (bubbles(t)) A.emit('bubble', [0.82 + x, 1.4 + y, 0.28], { size: 0.055, life: 0.72 });
+    };
+  },
 
   lamp: A => {
-    const sw = A.part('Switch'), shade = A.parts('Shade', 'Upper arm');
-    const bulb = A.glow([-0.89, 2.53, 0.05], 0xfff0a0, 2.2), pool = A.glow([-1.55, 1.75, 0], 0xfff1b8, 2.6);
-    // a soft cone of light from the shade down to the base
-    const dir = V(-Math.sin(0.72), -Math.cos(0.72), 0), tip = V(-0.62, 2.82, 0);
+    const button = A.part('Switch');
+    const bulb = A.glow([-0.89, 2.53, 0.05], 0xfff0a0, 1.65);
+    const pool = A.glow([-1.55, 1.75, 0], 0xfff1b8, 2.1);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.6, 32, 1, true).translate(0, -0.8, 0),
       new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-    cone.position.copy(tip); cone.quaternion.setFromUnitVectors(V(0, -1, 0), dir);
+    cone.position.set(-0.62, 2.82, 0);
+    cone.quaternion.setFromUnitVectors(V(0, -1, 0), V(-sin(0.72), -cos(0.72), 0));
     A.whole.add(cone);
+    const [firstOn, off, finalOn] = lampSwitchTimes;
     return t => {
-      A.pose(sw, { offset: [0, -0.07 * (ease(0.1, 0.25, t) - ease(0.35, 0.5, t)), 0] });
-      const on = ease(0.3, 0.45, t) * (t < 0.9 ? 0.6 + 0.4 * abs(sin(t * 40)) : 1);   // flicker, then steady
-      bulb.set(on, 1 + 0.05 * sin(t * 3)); pool.set(on * 0.6); cone.material.opacity = on * 0.22;
-      for (const m of shade) A.pose(m, { pivot: [0.75, 2.05, 0], axis: [0, 0, 1], angle: 0.08 * sin(t * 1.4) * ease(0.8, 1.6, t) });
+      const press = lampSwitchTimes.reduce((depth, at) => depth + ease(at - 0.06, at, t) - ease(at, at + 0.12, t), 0);
+      A.pose(button, { offset: [0, -0.07 * press, 0] });
+      const on = ease(firstOn, firstOn + 0.09, t) - ease(off, off + 0.06, t)
+        + ease(finalOn, finalOn + 0.09, t);
+      bulb.set(on);
+      pool.set(on * 0.6);
+      cone.material.opacity = on * 0.22;
     };
   },
   mug: A => { const s = A.every(0.45); return t => { if (s(t)) A.emit('puff', [(Math.random() - 0.5) * 0.6, 1.8, (Math.random() - 0.5) * 0.4], { size: 0.12, life: 1.8, v: [0, 0.6, 0] }); }; },
@@ -324,11 +359,30 @@ const ANIM = {
     };
   },
   fridge: A => {
-    const door = A.part('Freezer door'), lower = A.part('Fridge door'), light = A.glow([0, 1.2, 0.75], 0xfff6c8, 2.2), chill = A.every(0.2), heart = A.every(5, 2.4);
+    const freezer = [A.part('Freezer door')], lower = [A.part('Fridge door')];
+    // These tray pieces span both doors. Split their triangles at the door seam for playback.
+    for (const mesh of A.parts('Magnets', 'Handles')) {
+      const position = mesh.geometry.getAttribute('position');
+      const upperTriangles = [], lowerTriangles = [];
+      for (let i = 0; i < position.count; i += 3) {
+        const y = mesh.position.y + position.getY(i);
+        (y >= 2.10 ? upperTriangles : lowerTriangles).push(i, i + 1, i + 2);
+      }
+      mesh.visible = false;
+      for (const [door, triangles] of [[freezer, upperTriangles], [lower, lowerTriangles]]) {
+        const trim = mesh.clone();
+        trim.geometry = mesh.geometry.clone().setIndex(triangles);
+        trim.visible = true;
+        A.whole.add(trim);
+        door.push(trim);
+      }
+    }
+    const pivot = [-0.77, 0, 0.78], axis = [0, 1, 0];
+    const light = A.glow([0, 1.2, 0.75], 0xfff6c8, 2.2), chill = A.every(0.2), heart = A.every(5, 2.4);
     return t => {
       const c = t % 5, open = ease(0.6, 1.1, c) - ease(2.6, 3.0, c);   // the big door swings open, then shuts
-      A.pose(lower, { pivot: [-0.77, 0, 0.78], axis: [0, 1, 0], angle: -1.1 * open });
-      A.pose(door, { pivot: [-0.77, 0, 0.78], axis: [0, 1, 0], angle: 0.08 * Math.max(0, sin(t * 9)) * (c > 3.0 && c < 3.4 ? 1 : 0) });
+      A.poseAll(lower, { pivot, axis, angle: -1.1 * open });
+      A.poseAll(freezer, { pivot, axis, angle: 0.08 * Math.max(0, sin(t * 9)) * (c > 3.0 && c < 3.4 ? 1 : 0) });
       light.set(open * 0.85);
       if (open > 0.5 && chill(t)) A.emit('puff', [(Math.random() - 0.3) * 1.2, 0.4 + Math.random() * 1.4, 1.0], { size: 0.08, life: 1.0, v: [0.1, -0.15, 0.5] });
       if (heart(t)) A.emit('heart', [0, 4.1, 0]);

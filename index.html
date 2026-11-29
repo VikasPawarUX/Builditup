@@ -10,21 +10,32 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Build It Up!">
-<link rel="preload" href="assets/font/Fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/font/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <style>
+@font-face { font-family: "Lilita One"; src: url("assets/font/LilitaOne-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
 @font-face { font-family: "Fredoka"; src: url("assets/font/Fredoka-latin.woff2") format("woff2"); font-weight: 400 700; font-display: block; }
 @font-face { font-family: "Fredoka"; src: url("assets/font/Fredoka-full.ttf") format("truetype"); font-weight: 400 700; font-display: block; unicode-range: U+0100-024F, U+02BB-02BC, U+0300-036F, U+0590-05FF, U+1E00-1EFF, U+FB1D-FB4F; }
 @font-face { font-family: "Fredoka Turkish"; src: url("assets/font/Fredoka-full.ttf") format("truetype"); font-weight: 400 700; font-display: block; }
 :root {
-  --ink: #2b3556; --soft: #5d6788; --font: "Fredoka";
+  --ink: #2b3556; --soft: #5d6788; --font: "Lilita One";
   --glass: rgba(255, 255, 255, .5); --panel: rgba(255, 255, 255, .9); --line: rgba(255, 255, 255, .95);
   --bg1: #cfe6ff; --bg2: #8cc2f7; --y1: #ffe46b; --y2: #ffc31f; --shadow: 0 12px 26px -14px rgba(31, 45, 90, .45);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 html { background: var(--bg2) linear-gradient(180deg, var(--bg1), var(--bg2)) fixed; min-height: 100%; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
-html:lang(tr) { --font: "Fredoka Turkish"; }
-body { font-family: var(--font); color: var(--ink); background: transparent; }
+html:lang(tr) { --font: "Lilita One", "Fredoka Turkish"; }
+html:lang(hr, sl) { --font: "Lilita One", system-ui; }
+html:lang(he) { --font: "Fredoka"; }
+@font-face { font-family: "Mitr UI"; src: url("assets/font/Mitr-ui.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+html:lang(th) { --font: "Mitr UI", system-ui; }
+@font-face { font-family: "Baloo2 UI"; src: url("assets/font/Baloo2-ui.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+html:lang(vi) { --font: "Baloo2 UI", system-ui; }
+@font-face { font-family: "MPlusRounded1c UI"; src: url("assets/font/MPlusRounded1c-ui.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+html:lang(ja) { --font: "MPlusRounded1c UI", system-ui; }
+@font-face { font-family: "Jua UI"; src: url("assets/font/Jua-ui.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+html:lang(ko) { --font: "Jua UI", system-ui; }
+body { font-family: var(--font); font-synthesis-weight: none; color: var(--ink); background: transparent; }
 #bg { position: fixed; inset: 0; background: linear-gradient(180deg, var(--bg1), var(--bg2)); transition: background .6s; }
 #bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(55% 42% at 50% 48%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 72%); }
 #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
@@ -32,8 +43,9 @@ body { font-family: var(--font); color: var(--ink); background: transparent; }
 body.booting #home, body.booting #c, body.booting #hud { visibility: hidden; }
 #loading { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 12px; background: linear-gradient(180deg, #cfe6ff, #8cc2f7); transition: opacity .24s, visibility .24s; }
 body:not(.booting) #loading { opacity: 0; visibility: hidden; pointer-events: none; }
-#loadingPercent { color: var(--ink); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-#loadingSpinner { width: 48px; height: 48px; border: 5px solid rgba(255,255,255,.6); border-top-color: #ffc31f; border-radius: 50%; animation: loadingSpin .8s linear infinite; }
+#loadingStatus { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: clamp(16px, 5vw, 20px); font-weight: 700; white-space: nowrap; }
+#loadingPercent { font-variant-numeric: tabular-nums; }
+#loadingSpinner { flex: none; width: 25px; height: 25px; border: 3px solid rgba(255,255,255,.6); border-top-color: #ffc31f; border-radius: 50%; animation: loadingSpin .8s linear infinite; }
 body:not(.booting) #loadingSpinner { animation: none; }
 @keyframes loadingSpin { to { transform: rotate(1turn); } }
 .hidden { display: none !important; }
@@ -110,12 +122,17 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* the yellow call-to-action pill */
 .cta { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-width: 220px; padding: 16px 40px 18px; border-radius: 99px; background: linear-gradient(180deg, var(--y1), var(--y2)); color: #3a2a10; font-size: clamp(22px, 5.6vw, 28px); font-weight: 700; letter-spacing: .01em; box-shadow: inset 0 -5px 0 rgba(214, 140, 0, .55), inset 0 3px 0 rgba(255, 255, 255, .6), 0 16px 26px -14px rgba(190, 120, 0, .8); transition: transform .12s, filter .2s; }
+.cta { border: 3px solid #fff; }
 .cta svg { width: .85em; height: .85em; fill: #3a2a10; }
 .cta:active { transform: scale(.95); }
 @media (hover: hover) and (pointer: fine) { .cta:hover { filter: brightness(1.05); transform: translateY(-2px); } }
-#bNext { min-width: 200px; padding: 14px 36px 16px; font-size: 22px; }
-/* short, wide screens: the finished card slides in on the right so the object stays in view on the left */
-@media (orientation: landscape) and (max-height: 560px) {
+#completionActions { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
+#sheet:has(#completionActions:not(.hidden)) { animation-duration: .24s; }
+#bViewWorld { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; max-width: 100%; padding: 4px 12px; color: #14276e; font-size: clamp(15px, 4vw, 18px); line-height: 1.3; overflow-wrap: anywhere; }
+@media (hover: hover) { #bViewWorld:hover { text-decoration: underline; } }
+#bNext { min-width: min(200px, 100%); padding: 14px 36px 16px; font-size: 22px; }
+/* Wide screens leave the left side free for the completed object's animation. */
+@media (min-aspect-ratio: 5/4), (orientation: landscape) and (max-height: 560px) {
   #done { top: 0; left: auto; width: min(44%, 360px); align-items: center; padding: 56px calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) 0; }
   #sheet { width: 100%; margin-top: 34px; padding: 12px 16px 16px; border-radius: 28px; animation: slideIn .55s cubic-bezier(.2, 1.15, .4, 1); }
   #tick { width: 64px; height: 64px; margin: -44px 0 2px; padding: 5px; }
@@ -123,14 +140,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #bNext { min-width: 0; width: 100%; padding: 10px 18px 12px; font-size: clamp(18px, 5.5vh, 22px); }
 }
 @keyframes slideIn { from { transform: translateX(110%); opacity: 0; } }
-/* short portrait screens: a slimmer card */
-@media (orientation: portrait) and (max-height: 680px) {
-  #tick { width: 64px; height: 64px; margin: -46px 0 2px; padding: 5px; }
-  #sheet { margin-top: 30px; padding: 12px 18px 16px; }
-  #dName { font-size: 26px; margin-bottom: 8px; }
-  #bNext { padding: 11px 30px 13px; font-size: 20px; }
-}
-
 /* ---- home ---- */
 #home { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); pointer-events: none; }
 #hSet { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); }
@@ -145,9 +154,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #hProgN { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @keyframes bob { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-.06em); } }
 #hero { flex: 1; min-height: 120px; }
-#play { margin-bottom: clamp(12px, 2.4vh, 22px); min-width: min(330px, 84vw); padding: clamp(12px, 1.8vh, 16px) 44px clamp(14px, 2vh, 18px); gap: 16px; }
-#play svg { width: 30px; height: 30px; flex: none; }
-#play { font-size: clamp(26px, 6.6vw, 34px); }
+#worldActions { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 1.5vh, 16px); max-width: 100%; margin-bottom: clamp(12px, 2.4vh, 22px); }
+#play { min-width: min(330px, 84vw); padding: clamp(12px, 1.8vh, 16px) 44px clamp(14px, 2vh, 18px); gap: 16px; }
+#play { color: #1c1306; font-size: clamp(26px, 6.6vw, 34px); }
 /* the level strip runs edge to edge */
 #shelf { pointer-events: auto; position: relative; width: calc(100% + 32px); margin: 0 -16px; }
 /* round arrows float over the ends of the full-width strip */
@@ -194,7 +203,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #hSet { width: 42px; height: 42px; border-radius: 15px; right: calc(10px + env(safe-area-inset-right)); }
   #hSet svg { width: 22px; height: 22px; }
   #hero { min-height: clamp(64px, 18vh, 110px); }
-  #play { margin-bottom: clamp(8px, 2vh, 14px); }
+  #worldActions { margin-bottom: clamp(8px, 2vh, 14px); }
   .lv { width: clamp(82px, 22vh, 120px); height: clamp(82px, 22vh, 120px); }
 }
 /* short landscape: tighter */
@@ -205,7 +214,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #hProg { font-size: 13px; padding: 4px 12px 4px 6px; } #hProg svg { width: 18px; height: 18px; }
   #logo { --lh: min(15vw, 25vh, 112px); }
   #hero { grid-row: 1; width: 100%; }
-  #play { margin: 0 0 clamp(2px, 1.5vh, 8px); min-width: min(300px, 46vw); padding: clamp(8px, 2.2vh, 12px) 30px clamp(10px, 2.6vh, 14px); }
+  #worldActions { margin-bottom: clamp(2px, 1.5vh, 8px); }
+  #play { min-width: min(300px, 46vw); padding: clamp(8px, 2.2vh, 12px) 30px clamp(10px, 2.6vh, 14px); }
   #play { font-size: clamp(18px, 5.6vh, 24px); }
   .lv { width: min(102px, 25vh); height: min(102px, 25vh); border-radius: 24px; } .lv .pic { border-radius: 18px; }
   #grid { padding-top: 8px; padding-bottom: 4px; }
@@ -237,32 +247,33 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #chapNav .arrow svg { width: 32px; height: 32px; }
 #cPrev { left: max(calc(4px + env(safe-area-inset-left)), var(--navL, 4px)); } #cNext { right: max(calc(4px + env(safe-area-inset-right)), var(--navR, 4px)); }
 #cPrev, #cNext { transition: opacity .25s, transform .15s, filter .2s, left .25s, right .25s; }
-#chap { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; margin: -18px 0 clamp(10px, 2vh, 18px); pointer-events: none; max-width: calc(100vw - 32px); }
-#chapCard { display: flex; align-items: center; gap: 10px; padding: 9px 24px 18px 16px; border-radius: 26px; background: linear-gradient(180deg, #fffdf8, #fff3e2); border: 2.5px solid #fff; box-shadow: 0 16px 30px -16px rgba(31, 45, 90, .55); min-width: 0; max-width: 100%; }
-#chapIcon { font-size: clamp(30px, 8vw, 42px); line-height: 1; filter: drop-shadow(0 3px 3px rgba(31, 45, 90, .2)); }
-#chapName { font-size: clamp(22px, 6.2vw, 32px); font-weight: 700; line-height: 1.1; color: #233a8a; overflow-wrap: anywhere; min-width: 0; text-align: center; }
-#chapLock { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #eef2fb; }
-#chapLock svg { width: 17px; height: 17px; } #chapLock .sh { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; } #chapLock .bd { fill: var(--ink); } #chapLock .kh { fill: #fff; }
-#chapProg { margin-top: -15px; padding: 5px 16px 6px; border-radius: 99px; background: linear-gradient(180deg, #3a7bff, #2458d6); color: #fff; font-size: clamp(14px, 3.8vw, 17px); font-weight: 700; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .15), 0 6px 14px -6px rgba(36, 88, 214, .7); border: 2px solid #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#chap { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(9px, 2vw, 16px); row-gap: 6px; margin: 0 0 clamp(14px, 3vh, 28px); pointer-events: none; max-width: calc(100vw - 32px); }
+#chap::before { content: ""; position: absolute; z-index: -1; inset: -20px calc(-1 * clamp(32px, 6vw, 84px)); background: radial-gradient(ellipse at center, rgba(255, 255, 255, .84) 0%, rgba(255, 255, 255, .52) 44%, rgba(255, 255, 255, 0) 74%); }
+#chapCard { display: flex; align-items: center; gap: 7px; grid-column: 2; grid-row: 1; min-width: 0; }
+#chapIcon { position: relative; grid-column: 1; grid-row: 1 / span 2; padding-inline-end: clamp(10px, 2vw, 16px); font-size: clamp(34px, 11vw, 48px); line-height: 1; filter: drop-shadow(0 3px 3px rgba(31, 45, 90, .2)); }
+#chapIcon::after { content: ""; position: absolute; inset-inline-end: 0; top: 24%; bottom: 24%; width: 2px; border-radius: 2px; background: #588fc1; }
+#chapName { font-size: clamp(22px, 6.2vw, 32px); font-weight: 700; line-height: 1.1; color: #14276e; overflow-wrap: anywhere; min-width: 0; text-align: start; -webkit-text-stroke: 2px #f5faff; paint-order: stroke fill; text-shadow: 0 2px 4px rgba(255,255,255,.5); }
+.playLock { flex: none; place-items: center; }
+.worldLockIcon { display: block; width: 17px; height: 17px; color: var(--ink); }
+#worldLock { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; width: clamp(62px, 17vmin, 144px); height: auto; opacity: .13; pointer-events: none; }
+#chapProg { grid-column: 2; grid-row: 2; justify-self: start; padding: 5px 16px 6px; border-radius: 99px; background: linear-gradient(180deg, #3a7bff, #2458d6); color: #fff; font-size: clamp(14px, 3.8vw, 17px); font-weight: 700; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .15), 0 6px 14px -6px rgba(36, 88, 214, .7); border: 2px solid #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #chapProg { display: inline-flex; align-items: center; gap: 7px; }
 #chapProg .chk { display: none; width: 1.35em; height: 1.35em; margin-inline-start: -9px; flex: none; border-radius: 50%; background: linear-gradient(180deg, #4fdc7a, #22b452); border: 2px solid #fff; box-shadow: 0 2px 4px rgba(10, 80, 30, .35); place-items: center; }
 #chapProg .chk svg { width: 70%; height: 70%; fill: none; stroke: #fff; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 #chap.complete #chapProg .chk { display: grid; }
 #chap.complete.pop #chapProg .chk { animation: tickIn .45s cubic-bezier(.2, 1.6, .4, 1); }
-#chap.locked #chapCard { background: linear-gradient(180deg, #f6f7fb, #e9edf6); }
 #chap.locked #chapName { color: var(--soft); }
 #chap.pop #chapProg { animation: progPop .5s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes progPop { 40% { transform: scale(1.25); } }
 #play { flex-direction: row; }
 #play.locked { background: linear-gradient(180deg, #eef1f8, #d9dfec); color: var(--soft); box-shadow: inset 0 -5px 0 rgba(31, 45, 90, .12), 0 12px 22px -14px rgba(31, 45, 90, .6); font-size: clamp(17px, 4.6vw, 22px); }
-#play.locked svg { display: none; }
+#play .playLock, #play.locked .playArrow { display: none; }
+#play .playArrow { width: .85em; height: .85em; flex: none; fill: currentColor; }
+#play.locked .playLock { display: grid; }
+#play .playLock .worldLockIcon { width: 26px; height: 26px; }
 #play.shake { animation: shake .4s; }
 #play.next { animation: ctaIn .5s cubic-bezier(.2, 1.5, .4, 1); }
-/* a gentle wiggle every few seconds so the main button says "tap me" (rotate/scale, so it never fights the press transform) */
-#play:not(.locked) { animation: ctaWiggle 3.4s 1.6s ease-in-out infinite; }
-#play.next:not(.locked) { animation: ctaIn .5s cubic-bezier(.2, 1.5, .4, 1), ctaWiggle 3.4s 1.6s ease-in-out infinite; }
 #play:active { animation-play-state: paused; }
-@keyframes ctaWiggle { 0%, 70%, 100% { rotate: 0deg; scale: 1; } 74% { rotate: -2.5deg; scale: 1.04; } 79% { rotate: 2.5deg; scale: 1.04; } 84% { rotate: -1.5deg; scale: 1.02; } 89% { rotate: 1deg; scale: 1.01; } 94% { rotate: 0deg; scale: 1; } }
 @keyframes ctaIn { from { transform: scale(.6); opacity: 0; } }
 #hProg svg { padding: 2px; background: none; box-shadow: none; stroke: none; width: 24px; height: 24px; }
 #hProg .t { fill: #ffe46b; } #hProg .l { fill: #ffc31f; } #hProg .r { fill: #e8a400; }
@@ -284,7 +295,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #title.long #lname { font-size: inherit; }
 
 /* ---- object done: a short, button-less card; the world takes over by itself ---- */
-#sheet { cursor: pointer; }
 
 /* ---- world complete ---- */
 /* while the World Complete card is up, the home controls step aside so the finished world and the card stand alone */
@@ -293,7 +303,8 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
 #chap, #play, #chapNav { transition: opacity .3s; }
 #wdone { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 0 14px calc(18px + env(safe-area-inset-bottom)); pointer-events: none; }
 #wsheet { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(400px, 100%); padding: 16px 20px 20px; border-radius: 32px; background: rgba(255, 255, 255, .86); border: 2px solid #fff; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); text-align: center; box-shadow: 0 24px 50px -24px rgba(31, 45, 90, .55); animation: rise .55s cubic-bezier(.2, 1.15, .4, 1); margin-top: 40px; }
-#wStar { width: 84px; height: 84px; margin: -58px 0 0; border-radius: 50%; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 35% 28%, #fff7c2, #ffd23f 55%, #f2a925); border: 5px solid #fff; box-shadow: 0 12px 24px -10px rgba(200, 130, 20, .7); animation: tickIn .6s .1s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+:is(#wStar, #dStar) { width: 84px; height: 84px; margin: -58px 0 0; border-radius: 50%; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 35% 28%, #fff7c2, #ffd23f 55%, #f2a925); border: 5px solid #fff; box-shadow: 0 12px 24px -10px rgba(200, 130, 20, .7); animation: tickIn .6s .1s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+#dStar { animation-duration: .3s; animation-delay: 0s; }
 #wTitle { margin: 4px 0 0; font-size: clamp(28px, 7.5vw, 36px); font-weight: 700; line-height: 1.1; color: #233a8a; }
 #wName { font-size: 16px; font-weight: 600; color: var(--soft); overflow-wrap: anywhere; }
 #wBtns { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; margin-top: 10px; }
@@ -305,22 +316,22 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
 @media (orientation: landscape) and (max-height: 560px) {
   #wdone { top: 0; left: auto; width: min(44%, 360px); align-items: center; padding: 40px calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) 0; }
   #wsheet { width: 100%; padding: 10px 14px 14px; animation: slideIn .55s cubic-bezier(.2, 1.15, .4, 1); }
-  #wStar { width: 60px; height: 60px; margin-top: -40px; font-size: 32px; border-width: 4px; }
+  :is(#wStar, #dStar) { width: 60px; height: 60px; margin-top: -40px; font-size: 32px; border-width: 4px; }
   #wTitle { font-size: clamp(22px, 7vh, 28px); }
   #wBtns .cta { font-size: 19px; padding: 9px 18px 11px; } .ghostBtn { font-size: 16px; padding: 8px 16px 9px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   #home { grid-template-rows: 1fr auto auto; }
   #hero { grid-row: 1; }
-  #chap { grid-row: 2; margin: -10px 0 6px; }
-  #chapCard { padding: 6px 18px 13px 12px; } #chapIcon { font-size: 26px; } #chapName { font-size: clamp(18px, 6vh, 24px); }
-  #chapProg { margin-top: -12px; font-size: 13px; padding: 3px 12px 4px; }
-  #play { grid-row: 3; }
+  #chap { grid-row: 2; margin: 0 0 8px; }
+  #chapIcon { font-size: 33px; } #chapName { font-size: clamp(18px, 6vh, 24px); }
+  #chapProg { font-size: 13px; padding: 3px 12px 4px; }
+  #worldActions { grid-row: 3; }
   #chapNav .arrow { width: 50px; height: 50px; } #chapNav .arrow svg { width: 26px; height: 26px; }
   #mid { flex-direction: row; align-items: center; }
 }
 @media (orientation: portrait) and (max-width: 520px) and (max-height: 680px) {
-  #chapCard { padding: 7px 18px 15px 12px; } #chapIcon { font-size: 28px; } #chapName { font-size: 22px; }
+  #chapIcon { font-size: 37px; } #chapName { font-size: 22px; }
 }
 
 /* ---- gameplay header: a quiet breadcrumb (world › object) over one slim progress bar ---- */
@@ -336,11 +347,19 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
 #title #dots i.on { background: linear-gradient(180deg, var(--y1), var(--y2)); box-shadow: 0 1px 3px -1px rgba(200, 130, 0, .6); }
 @media (orientation: landscape) and (max-height: 500px) { #title { gap: 5px; } #title #dots { width: clamp(140px, 28vw, 220px); } }
 
-/* ---- worlds: a soft spotlight on the next object (everything else dims a little) ---- */
-#spot { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; --sx: 50%; --sy: 50%; --sr: 90px;
-  background: radial-gradient(circle at var(--sx) var(--sy), rgba(255, 255, 255, .12) 0, rgba(255, 255, 255, 0) var(--sr), rgba(25, 38, 80, .2) calc(var(--sr) * 2.4)); }
-#spot.on { opacity: 1; }
-#home.diving { opacity: 0; transition: opacity .3s ease-in; }
+#replayTip { position: fixed; z-index: 8; pointer-events: none; width: max-content; max-width: calc(100vw - 16px); translate: -50% calc(-100% - 12px); }
+#replayTip.below { translate: -50% 12px; }
+#replayTipText { display: block; position: relative; padding: 8px 14px; border-radius: 20px; background: #292b31; color: #fff; font-size: clamp(14px, 3.8vw, 17px); font-weight: 700; line-height: 1.2; text-align: center; animation: replayFloat 1.8s ease-in-out infinite; }
+#replayTipText::after { content: ""; position: absolute; left: calc(50% + var(--tip-arrow-x, 0px)); bottom: -6px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; background: inherit; }
+#replayTip.below #replayTipText::after { top: -6px; bottom: auto; }
+@keyframes replayFloat { 50% { transform: translateY(-4px); } }
+/* Preserve the world framing while its controls are hidden for automatic progression. */
+body.autoProgress:not(.landingReady) :is(#worldActions, #chapNav, #hSet, #zoom),
+body.worldDone #worldActions { visibility: hidden; }
+body.autoProgress #c { pointer-events: none; }
+#home.diving,
+body:has(#home.diving) #zoom { opacity: 0; transition: opacity .24s ease-in-out; }
+#home.diving :is(button, .arrow), body:has(#home.diving) :is(#c, #zoom .sq) { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 
@@ -350,6 +369,7 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
 #playT, #bNext span, #dName, #dCount, #hProgT { min-width: 0; overflow-wrap: anywhere; }
 #playT, #bNext span { line-height: 1.12; }
 #bNext svg, #hProg svg { flex: none; }
+#bNext svg { fill: currentColor; }
 #dName { max-width: 100%; }
 #hProg { max-width: calc(100vw - 32px); white-space: normal; }
 #settings .box { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
@@ -360,7 +380,21 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
 #languagePicker[open] .chevron { transform: rotate(180deg); }
 #languageCurrent { min-width: 0; max-width: 48%; font-size: 15px; text-align: center; overflow-wrap: anywhere; }
 #languageOptions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; }
-#languageOptions button, #languageCurrent { font-family: "Fredoka"; }
+#languageOptions button, #languageCurrent { font-family: "Lilita One"; }
+#languageOptions button:lang(hr, sl), #languageCurrent:lang(hr, sl) { font-family: "Lilita One", system-ui; }
+#languageOptions button:lang(he), #languageCurrent:lang(he) { font-family: "Fredoka"; }
+#languageOptions button:lang(tr), #languageCurrent:lang(tr) { font-family: "Lilita One", "Fredoka Turkish"; }
+/* The picker shows inactive language names in a system font, so opening it loads no extra fonts. */
+#languageOptions button:lang(th, vi, ja, ko) { font-family: system-ui; }
+html:lang(th) :is(#languageOptions button:lang(th), #languageCurrent:lang(th)),
+html:lang(vi) :is(#languageOptions button:lang(vi), #languageCurrent:lang(vi)),
+html:lang(ja) :is(#languageOptions button:lang(ja), #languageCurrent:lang(ja)),
+html:lang(ko) :is(#languageOptions button:lang(ko), #languageCurrent:lang(ko)) { font-family: var(--font); }
+
+html:lang(th, vi, ja, ko) :is(#chapName, #lname, #chName, #playT, #bNext span, #resume, #wTitle, #wName, #replayTipText) { line-height: 1.3; }
+html:lang(th, vi, ja, ko) :is(#wProg, #chapProg) { max-width: 100%; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+html:lang(th, vi, ja, ko) #wProg { max-width: calc(100vw - 32px); }
+html:lang(th, vi, ja, ko) #wName { overflow-wrap: anywhere; }
 #languageOptions button { min-height: 38px; padding: 6px; border-radius: 12px; background: #f2f6fd; overflow-wrap: anywhere; touch-action: pan-y; }
 #languageOptions [aria-pressed="true"] { background: var(--y1); font-weight: 600; }
 #languageSummary:focus-visible, #languageOptions button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
@@ -400,13 +434,12 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
   /* title, world card and Build button centred together, with extra air between the title and the card */
   #brand { position: static; grid-column: 2; grid-row: 2; margin: 0 0 clamp(6px, 4.5vh, 44px); align-items: center; }
   #logo { --lh: min(30vh, 19vw, 270px); }
-  #chap { grid-column: 2; grid-row: 3; margin: 0; max-width: 100%; }
-  #chapCard { padding: clamp(8px, 1.6vh, 14px) clamp(20px, 2.4vw, 34px) clamp(16px, 3vh, 26px) clamp(14px, 1.6vw, 22px); gap: clamp(8px, 1vw, 14px); }
-  #chapIcon { font-size: clamp(26px, min(4.2vw, 8vh), 54px); }
+  #chap { grid-column: 2; grid-row: 3; margin: 0 0 clamp(2px, .8vh, 8px); max-width: 100%; }
+  #chapIcon { font-size: clamp(38px, min(5.5vw, 12vh), 75px); }
   #chapName { font-size: clamp(18px, min(3.1vw, 6.2vh), 44px); }
-  #chapProg { margin-top: clamp(-18px, -2.4vh, -12px); font-size: clamp(13px, min(1.5vw, 3vh), 21px); padding: clamp(3px, .6vh, 6px) clamp(12px, 1.4vw, 20px) clamp(4px, .7vh, 7px); }
-  #play { grid-column: 2; grid-row: 4; margin: 0; width: min(100%, 460px); min-width: 0; font-size: clamp(20px, min(2.8vw, 6vh), 38px); padding: clamp(12px, 3vh, 28px) 24px clamp(14px, 3.4vh, 32px); }
-  #play svg { width: 1em; height: 1em; }
+  #chapProg { font-size: clamp(13px, min(1.5vw, 3vh), 21px); padding: clamp(3px, .6vh, 6px) clamp(12px, 1.4vw, 20px) clamp(4px, .7vh, 7px); }
+  #worldActions { grid-column: 2; grid-row: 4; width: min(100%, 460px); margin: 0; }
+  #play { width: 100%; min-width: 0; font-size: clamp(20px, min(2.8vw, 6vh), 38px); padding: clamp(12px, 3vh, 28px) 24px clamp(14px, 3.4vh, 32px); }
   #chapNav .arrow { top: 50%; width: clamp(46px, min(5vw, 9vh), 72px); height: clamp(46px, min(5vw, 9vh), 72px); border-radius: 50%; }
   #chapNav .arrow svg { width: 50%; height: 50%; }
   /* World Complete sits in the right column, under the title (its top is set from main.js) */
@@ -422,7 +455,15 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
   #home { padding-right: calc(clamp(16px, 3vw, 48px) + 40px + env(safe-area-inset-right)); }
   #wdone { padding-top: calc(12px + env(safe-area-inset-top)); }
 }
-/* Zoom buttons on the desktop home screen and on World Complete at any viewport size. */
+#resume { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; min-height: 44px; padding: 4px 12px; pointer-events: auto; color: #fff; font-size: clamp(15px, 2.1vw, 19px); line-height: 1.12; text-align: center; text-shadow: 0 1px 2px rgba(20, 39, 85, .65); }
+:is(#resume, #bViewWorld) span { min-width: 0; overflow-wrap: anywhere; }
+#resume::before, #resume::after { content: ""; flex: none; border-block: .31em solid transparent; }
+#resume::before, #resume::after { filter: drop-shadow(0 1px 2px rgba(20, 39, 85, .65)); }
+#resume::before { margin-inline-end: .45em; border-inline-start: .48em solid currentColor; }
+#resume::after { margin-inline-start: .45em; border-inline-end: .48em solid currentColor; }
+@media (hover: hover) { #resume:hover span { text-decoration: underline; } }
+
+/* Zoom buttons on the desktop home and World Complete screens. */
 #zoom { display: none; position: fixed; z-index: 5; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); gap: 8px; transition: opacity .3s; }
 @media (hover: hover) and (pointer: fine) and (min-width: 640px) { #zoom { display: flex; } }
 #zoom .sq { width: 38px; height: 38px; border-radius: 13px; }
@@ -430,50 +471,77 @@ body.worldDone #chap, body.worldDone #play { opacity: 0; pointer-events: none; t
 #zoom .sq:hover { background: #fff; }
 #zoom .sq[aria-disabled="true"] { opacity: .45; }
 #zoom .sq[aria-disabled="true"]:active { transform: none; }
-body.worldDone #zoom { display: flex; }
-/* Leave room for the bottom-left zoom buttons when the completion card spans the screen. */
-@media (max-width: 640px) and (orientation: portrait),
-       (max-width: 640px) and (min-height: 561px) and (max-aspect-ratio: 5/4) {
-  body.worldDone #wdone { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+@media (hover: hover) and (pointer: fine) {
+  body.worldDone #zoom { display: flex; }
 }
-@media (pointer: coarse) {
-  body.worldDone #zoom .sq { width: 44px; height: 44px; }
+@media (hover: hover) and (pointer: fine) and (max-width: 640px) and (orientation: portrait),
+       (hover: hover) and (pointer: fine) and (max-width: 640px) and (min-height: 561px) and (max-aspect-ratio: 5/4) {
+  body.worldDone #wdone { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 body.booting #zoom, body.zoomOff #zoom { visibility: hidden; opacity: 0; pointer-events: none; }
 body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
+/* Compact portrait completion cards leave more of the viewport for the showcase. */
+@media (orientation: portrait) and (max-width: 640px) {
+  #done, #wdone { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #sheet, #wsheet { gap: 2px; margin-top: 32px; padding: 7px 16px 7px; }
+  #tick { width: 58px; height: 58px; margin: -38px 0 0; padding: 5px; }
+  :is(#dStar, #wStar) { width: 71px; height: 71px; margin: -45px 0 0; font-size: 39px; border-width: 4px; }
+  #dName, #wTitle { margin: 0 0 3px; font-size: clamp(22px, 6.2vw, 28px); overflow-wrap: anywhere; }
+  #completionActions { gap: 0; }
+  #wBtns { margin-top: 4px; }
+}
+@media (orientation: portrait) and (max-height: 680px) {
+  #bNext { padding: 11px 30px 13px; font-size: 20px; }
+}
 /* overall progress: "Worlds completed: n/10" — under the title on tall screens, under the world on wide ones */
 #wProg { position: relative; z-index: 1; align-self: center; margin: 2px 0 0; padding: 6px 18px 7px; border-radius: 99px; background: rgba(31, 45, 90, .1); color: #fff; font-size: clamp(14px, 3.6vw, 17px); font-weight: 700; letter-spacing: .01em; text-shadow: 0 1px 3px rgba(31, 45, 90, .45); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; transition: opacity .3s; }
 @media (min-aspect-ratio: 5/4) {
   #wProg { grid-column: 1; grid-row: 5; align-self: end; justify-self: center; margin: 0 0 2px; font-size: clamp(14px, min(1.5vw, 3vh), 20px); padding: .4em 1.3em .45em; }
 }
 @media (orientation: landscape) and (max-height: 500px) and (max-aspect-ratio: 5/4) { #wProg { display: none; } }
+
 </style>
 </head>
 <body class="booting">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="worldPadlock" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8 11.5V8.6a4 4 0 0 1 8 0v2.9"/>
+    <rect fill="currentColor" x="4.8" y="10.2" width="14.4" height="10.6" rx="3.2"/>
+    <circle fill="#fff" cx="12" cy="15" r="1.7"/>
+  </symbol>
+</svg>
 <div id="loading">
-  <div id="loadingSpinner" role="status" aria-label="Build It Up!"></div>
-  <span id="loadingPercent" dir="ltr">0%</span>
+  <div id="loadingStatus" role="status">
+    <span id="loadingSpinner" aria-hidden="true"></span>
+    <span id="loadingLabel">Loading…</span>
+    <bdi id="loadingPercent">0%</bdi>
+  </div>
   <button id="loadingRetry" class="cta hidden" type="button"></button>
 </div>
 <div id="bg"></div>
 <canvas id="c" data-i18n-aria="rotate" aria-label="3D object — swipe to turn"></canvas>
-<div id="spot" aria-hidden="true"></div>
+<div id="replayTip" class="hidden" role="status"><span id="replayTipText" data-i18n-text="replayTip">Tap to build again!</span></div>
 
 <div id="home">
   <button class="sq" id="hSet" data-i18n-aria="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-  <div id="brand"><h1 id="logo"><img src="assets/title.webp" alt="Build It Up!" width="960" height="542" decoding="async" draggable="false"></h1></div>
+  <div id="brand"><h1 id="logo"><img src="assets/title.webp" alt="Build It Up!" width="960" height="531" decoding="async" draggable="false"></h1></div>
   <div id="wProg"><span id="wProgT"></span></div>
   <div id="hero">
+    <svg id="worldLock" class="worldLockIcon hidden" viewBox="0 0 24 24" aria-hidden="true"><use href="#worldPadlock"/></svg>
     <div id="chapNav" dir="ltr">
       <button class="sq arrow" id="cPrev" data-i18n-aria="prevWorld" aria-label="Previous world"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
       <button class="sq arrow" id="cNext" data-i18n-aria="nextWorldAria" aria-label="Next world"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button>
     </div>
   </div>
   <div id="chap">
-    <div id="chapCard"><span id="chapIcon" aria-hidden="true"></span><span id="chapName"></span><i id="chapLock" class="hidden" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="sh" d="M8 11.5V8.6a4 4 0 0 1 8 0v2.9"/><rect class="bd" x="4.8" y="10.2" width="14.4" height="10.6" rx="3.2"/><circle class="kh" cx="12" cy="15" r="1.7"/></svg></i></div>
+    <span id="chapIcon" aria-hidden="true"></span>
+    <div id="chapCard"><span id="chapName"></span></div>
     <span id="chapProg"><i class="chk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i><span id="chapProgT"></span></span>
   </div>
-  <button class="cta" id="play"><span id="playT">Start Building</span><svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></button>
+  <div id="worldActions">
+  <button class="cta" id="play"><span class="playLock" aria-hidden="true"><svg class="worldLockIcon" viewBox="0 0 24 24"><use href="#worldPadlock"/></svg></span><span id="playT">Start Building</span><svg class="playArrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></button>
+    <button class="hidden" id="resume" type="button"><span id="resumeT"></span></button>
+  </div>
 </div>
 
 <div id="hud" class="hidden">
@@ -498,8 +566,13 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
 <div id="done" class="hidden">
   <div id="sheet">
     <div id="tick"><svg viewBox="0 0 52 52"><defs><radialGradient id="tickG" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#8ff0a6"/><stop offset=".45" stop-color="#4fd27a"/><stop offset="1" stop-color="#2fb562"/></radialGradient></defs><circle cx="26" cy="26" r="26"/><path d="M15.5 27l7 7L37 19.5"/></svg></div>
+    <div id="dStar" class="hidden" aria-hidden="true">⭐</div>
     <span id="dCount"></span>
     <h2 id="dName"></h2>
+    <div id="completionActions" class="hidden">
+      <button class="cta" id="bNext" type="button"><span id="bNextText">Continue</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></button>
+      <button id="bViewWorld" type="button"><span data-i18n-text="viewWorld">View World</span></button>
+    </div>
   </div>
 </div>
 
