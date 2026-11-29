@@ -30,20 +30,16 @@ if (Array.isArray(save.done)) {
   save.done = done;
   persist();
 }
-// the Teapot (and later the Stand Mixer) became the Fridge: keep that kitchen progress
-for (const old of ['teapot', 'mixer']) if (save.done[old]) { save.done.fridge = true; delete save.done[old]; persist(); }
-// Preserve progress for objects replaced in My First Home.
-for (const [old, replacement] of [['table', 'fishtank'], ['chair', 'vacuum']]) {
-  if (!save.done[old]) continue;
-  save.done[replacement] = true;
-  delete save.done[old];
+// IDs returning in the expansion keep their own completion flags.
+if (save.done.teapot && !save.done.fridge) {
+  save.done.fridge = true;
   persist();
 }
-// the Steam Train was retired when the Rubber Duck moved to the seaside
-if (save.done.train) { delete save.done.train; persist(); }
 save.language = detectLanguage(save.language, navigator.languages?.length ? navigator.languages : [navigator.language || 'en']);
 let locale = localize('en');
 const t = (key, values) => locale.t(key, values);
+const guidedObjects = new Set(['table', 'lamp']);
+const assistedObjects = new Set(['table', 'lamp', 'chair', 'clock', 'bookshelf', 'vacuum', 'sofa', 'fishtank', 'tvstand', 'tv', 'skateboard', 'scooter', 'bicycle']);
 const isDone = i => !!(levels[i] && save.done[levels[i].id]);
 const levelIndex = id => levels.findIndex(l => l.id === id);
 const defOf = id => levels[levelIndex(id)];
@@ -244,7 +240,7 @@ function updateWorldUi() {
   // while the object just built is still dropping in, the bar holds the old count, then fills when it lands
   const landing = arriving && chapterOf(arriving) === c && built(arriving) ? 1 : 0;
   const count = chapterCount(c) - landing, total = ch.objects.length;
-  $('chapProgT').textContent = `${count}/${total}`;
+  $('chapProgT').textContent = `${locale.number(count)}/${locale.number(total)}`;
   $('chapProg').setAttribute('aria-label', t('chapterProgress', { n: count, total }));
   $('chapProg').style.setProperty('--fill', (count / total * 100) + '%');
   $('wProgT').textContent = t('worldsDone', { n: chapters.filter((_, k) => chapterDone(k)).length, total: chapters.length });
@@ -303,7 +299,7 @@ function updatePlayLabel() {
   play.setAttribute('aria-label', $('playT').textContent);
 }
 
-// overall progress (all 50 objects) is still counted, for unlocking and saves, but no longer shown
+// overall progress (all objects) is still counted, for unlocking and saves, but no longer shown
 const totalBuilt = () => levels.filter(l => built(l.id)).length;
 function updateProgress() { document.documentElement.dataset.built = totalBuilt(); }
 
@@ -620,7 +616,7 @@ function startLevel(i) {
   $('title').classList.remove('gone');
   selCh = chapterOf(lv.id);
   updateLevelTitle();
-  engine.assist = lv.assist ?? i < 8;
+  engine.assist = lv.assist ?? assistedObjects.has(lv.id);
   steps = engine.load(lv, 'play', takePreparedLevel(lv));
   // one dot per part
   const total = steps.flat().length;
@@ -629,9 +625,9 @@ function startLevel(i) {
   $('tray').classList.remove('hidden', 'out');
   showStep(0);
   layout();
-  // The lamp teaches the drag with the existing animated hand.
+  // The first builds teach dragging with the existing animated hand.
   hand(false);
-  if (lv.id === 'lamp' && !replaying) {
+  if (guidedObjects.has(lv.id) && !replaying) {
     const slots = engine.slots;
     setTimeout(() => {
       if (inLevel && engine.slots === slots && placedCount === 0 && !dragCard) hand(true);
@@ -716,7 +712,7 @@ engine.cb.onReturned = id => {
 };
 engine.cb.onMiss = (id, hidden) => {
   audio.miss(); buzz(6);
-  if (levels[cur].id === 'lamp') {
+  if (guidedObjects.has(levels[cur].id)) {
     if (!replaying && placedCount === 0) hand(true);
   } else if (hidden) swipeHand(2);
 };

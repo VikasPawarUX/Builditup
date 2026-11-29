@@ -144,7 +144,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* the title artwork (assets/title.webp), sized by height so it never crowds the room below */
 #brand { width: min(100%, 680px); display: flex; flex-direction: column; align-items: center; gap: clamp(2px, .8vh, 8px); margin: clamp(6px, 2.4vh, 30px) 0 0; pointer-events: none; }
 #logo { width: 100%; margin: 0; pointer-events: none; line-height: 0; --lh: min(46vw, 21vh, 210px); }
-#logo img { display: block; margin-inline: auto; height: auto; width: min(100%, calc(var(--lh) * 3.42857)); filter: drop-shadow(0 6px 10px rgba(31, 45, 90, .25)); user-select: none; -webkit-user-drag: none; animation: logoIn .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+#logo img { display: block; margin-inline: auto; height: auto; width: min(100%, calc(var(--lh) * 3.48837)); filter: drop-shadow(0 6px 10px rgba(31, 45, 90, .25)); user-select: none; -webkit-user-drag: none; animation: logoIn .6s cubic-bezier(.2, 1.4, .4, 1) both; }
 @keyframes logoIn { from { transform: scale(.8); opacity: 0; } }
 @media (max-width: 520px) and (orientation: portrait) { #brand { margin-top: 62px; } }
 #hProg { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 8px; border-radius: 14px; background: var(--panel); border: 1.5px solid #fff; box-shadow: var(--shadow); font-size: clamp(14px, 3.8vw, 17px); font-weight: 600; color: var(--soft); white-space: nowrap; }
@@ -486,9 +486,9 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
 
 /* title shine: a soft light band sweeps diagonally (bottom left to top right), masked to the artwork */
 #logoShine { position: relative; display: block; }
-#logoShine::after { content: ""; position: absolute; left: 50%; top: 0; height: 100%; width: min(100%, calc(var(--lh) * 3.42857)); translate: -50% 0; pointer-events: none;
+#logoShine::after { content: ""; position: absolute; left: 50%; top: 0; height: 100%; width: min(100%, calc(var(--lh) * 3.48837)); translate: -50% 0; pointer-events: none;
   background: linear-gradient(45deg, transparent 46.5%, rgba(255, 255, 255, .45) 48.6%, rgba(255, 255, 255, .9) 50%, rgba(255, 255, 255, .45) 51.4%, transparent 53.5%) 100% 0% / 300% 300% no-repeat;
-  -webkit-mask: url("assets/title.webp?v=builditup-title6") center / 100% 100% no-repeat; mask: url("assets/title.webp?v=builditup-title6") center / 100% 100% no-repeat;
+  -webkit-mask: url("assets/title.webp?v=nov29-title6") center / 100% 100% no-repeat; mask: url("assets/title.webp?v=nov29-title6") center / 100% 100% no-repeat;
   animation: logoShine 4.2s 1.2s ease-in-out infinite; }
 @keyframes logoShine { 0% { background-position: 100% 0%; } 32%, 100% { background-position: 0% 100%; } }
 /* ---------- home screen revamp: one centred column (world, name, progress bar, button) ---------- */
@@ -716,7 +716,7 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 
 <div id="home">
   <button class="sq" id="hSet" data-i18n-aria="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-  <div id="brand"><h1 id="logo"><span id="logoShine"><img src="assets/title.webp?v=builditup-title6" alt="Build It Up!" width="1200" height="350" decoding="async" draggable="false"></span></h1></div>
+  <div id="brand"><h1 id="logo"><span id="logoShine"><img src="assets/title.webp?v=nov29-title6" alt="Build It Up!" width="1200" height="344" decoding="async" draggable="false"></span></h1></div>
   <div id="wProg"><span id="wProgT"></span></div>
   <div id="hero">
     <img id="peekL" class="peek" alt="" aria-hidden="true" draggable="false">

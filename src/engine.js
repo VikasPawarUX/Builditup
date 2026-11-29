@@ -497,6 +497,15 @@ export class Engine {
   }
 
 
+  _worldSpotHeight(ch, spot, defs, isDone) {
+    if (!spot.support) return spot.y ?? 0;
+    if (!isDone(spot.support)) return 0;
+    const support = ch.spots.find(candidate => candidate.id === spot.support);
+    const { size } = this._objGeo(defs(support.id));
+    const height = Math.min(support.h, (support.width ?? Infinity) * size.y / Math.max(size.x, size.z, 1e-3));
+    return (support.y ?? 0) + height;
+  }
+
   // a picture of a whole world (its scenery and the objects built so far), for the previews beside the current one
   worldPeek(ch, { defs, isDone, size = 512 }) {
     const env = new G(0x7a86b8);
@@ -505,9 +514,10 @@ export class Engine {
     const up = V().set(0, 1, 0);
     for (const sp of ch.spots) {
       if (!isDone(sp.id)) continue;
+      const y = this._worldSpotHeight(ch, sp, defs, isDone);
       const { geo, size: s } = this._objGeo(defs(sp.id));
-      const k = sp.h / Math.max(s.y, 1e-3);
-      const m = new THREE.Matrix4().compose(V().set(sp.x, sp.y ?? 0, sp.z), new THREE.Quaternion().setFromAxisAngle(up, sp.ry ?? 0), V().setScalar(k));
+      const k = Math.min(sp.h / Math.max(s.y, 1e-3), (sp.width ?? Infinity) / Math.max(s.x, s.z, 1e-3));
+      const m = new THREE.Matrix4().compose(V().set(sp.x, y, sp.z), new THREE.Quaternion().setFromAxisAngle(up, sp.ry ?? 0), V().setScalar(k));
       geos.push(geo.clone().applyMatrix4(m));
     }
     geos[0].computeBoundingBox();
@@ -542,10 +552,31 @@ export class Engine {
     return out;
   }
 
-  // A chapter's diorama with its five objects: built ones in full colour, the rest as glassy
+  _releaseDistantWorldModels(ch) {
+    const keep = new Set(ch.objects);
+    const release = geometry => {
+      if (!geometry) return;
+      this.keep.delete(geometry);
+      geometry.dispose();
+    };
+    for (const [id, { geo }] of this.objGeos) {
+      if (keep.has(id)) continue;
+      release(geo);
+      this.objGeos.delete(id);
+    }
+    for (const [id, { core, parts }] of this.liveParts ?? []) {
+      if (keep.has(id)) continue;
+      release(core);
+      for (const part of parts) release(part.geo);
+      this.liveParts.delete(id);
+    }
+  }
+
+  // A chapter's diorama with its objects: built ones in full colour, the rest as glassy
   // silhouettes. `next` glows with a bouncing marker; `arrive` drops in from above (just built).
   loadWorld(ch, { defs, isDone, next = null, arrive = null, quick = false, live = null }) {
     this.clear();
+    this._releaseDistantWorldModels(ch);
     this.mode = 'world';
     this.podium.visible = false;
     this.floor.visible = false;
@@ -564,9 +595,10 @@ export class Engine {
     for (const sp of ch.spots) {
       const def = defs(sp.id);
       const { geo, size } = this._objGeo(def);
-      const k = sp.h / Math.max(size.y, 1e-3);
+      const k = Math.min(sp.h / Math.max(size.y, 1e-3), (sp.width ?? Infinity) / Math.max(size.x, size.z, 1e-3));
       const group = new THREE.Group();
-      group.position.set(sp.x, sp.y ?? 0, sp.z);
+      const y = this._worldSpotHeight(ch, sp, defs, id => isDone(id) || id === arrive);
+      group.position.set(sp.x, y, sp.z);
       group.rotation.y = sp.ry ?? 0;
       const built = isDone(sp.id);
       const mesh = new THREE.Mesh(geo, this.mat);

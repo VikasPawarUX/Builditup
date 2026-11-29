@@ -1,3 +1,4 @@
+import { expansionAnimations } from './alive-expansion.js';
 // Post-assembly animations: once the last part clicks in, each object shows what it does —
 // the lamp switches on, the toaster pops, the fan spins, vehicles drive. One small function per
 // object (keyed by level id) gets a toolkit `A` and returns `t => { ... }`, called every frame with the
@@ -182,6 +183,7 @@ const rock = (A, pivot, axis, amp, speed = 1.6) => t => A.pose(A.whole, { pivot,
 
 // ---------- one animation per object ----------
 const ANIM = {
+  ...expansionAnimations,
   vacuum: A => {
     const dust = A.every(0.42, 0.18);
     return t => {

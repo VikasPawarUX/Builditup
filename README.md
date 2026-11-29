@@ -1,7 +1,7 @@
 # Build It Up
 
 A calm 3D assembly puzzle: drag parts from the tray onto the glassy outlines to finish everyday
-objects, one per level. The 50 objects are grouped into 10 little worlds (chapters) of five: each
+objects, one per level. The 100 objects are grouped into 10 little worlds (chapters) of ten: each
 finished object drops into its world's diorama, and finishing all five completes the world and opens
 the next. Built on the Tiny Wonders architecture (same geometry kit, drag-and-snap
 engine, camera orbit, audio synth and Poki wrapper).

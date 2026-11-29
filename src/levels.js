@@ -4,6 +4,7 @@
 //   id     stable identifier (saves, part uids)      bg      background gradient [top, bottom]
 //   az/pol starting camera angles                    assist  matching placeholders glow on pick-up
 import { objects2 } from './levels2.js';
+import { expansionObjects } from './levels-expansion.js';
 import { objects3 } from './levels3.js';
 
 const PI = Math.PI;
@@ -117,6 +118,6 @@ const lamp = {
 
 // Play order follows the chapters (see chapters.js): ten worlds of five objects, built in turn.
 import { chapters } from './chapters.js';
-const all = [vacuum, fishTank, lamp, ...objects2, ...objects3];
+const all = [vacuum, fishTank, lamp, ...objects2, ...objects3, ...expansionObjects];
 export const levels = chapters.flatMap(c => c.objects.map(id => all.find(l => l.id === id)));
 if (levels.length !== all.length || levels.some(l => !l)) console.warn('chapters.js does not list every object exactly once');

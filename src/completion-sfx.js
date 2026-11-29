@@ -5,6 +5,16 @@ export const lampSwitchTimes = [0.25, 0.85, 1.4];
 // Cues use seconds from the start of the matching animation in alive.js.
 // Entries are [time, clip, gain, playback rate?, repeat interval or "loop"?].
 const cuesByObject = {
+  toolbox: [[0.18, 'latch', 0.15]],
+  kettle: [[0, 'pour', 0.11]],
+  blender: [[0, 'motor', 0.12]],
+  recordplayer: [[0, 'tune', 0.12]],
+  trafficlight: [[0, 'click', 0.14]],
+  fountain: [[0, 'bubble', 0.12]],
+  minitrain: [[0, 'chime', 0.15]],
+  drone: [[0, 'rotor', 0.12]],
+  projector: [[0, 'click', 0.12]],
+
   lamp: lampSwitchTimes.map((time, i) => [time, 'click', i === 1 ? 0.17 : 0.23, i === 1 ? 0.88 : 1]),
   clock: [[0, 'bell', 0.20]],
   phone: [[0, 'bell', 0.18, 0.84]],
