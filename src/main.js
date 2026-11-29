@@ -381,7 +381,7 @@ function diveInto(id) {
     const canvas = $('c');
     engine.worldFocus(id, 1, duration, 2.4, () => {
       if (!stillDiving()) return;
-      engine.tween(progression.entrySettle, t => { canvas.style.opacity = 0.45 * (1 - t); }, () => {
+      engine.tween(progression.entrySettle, () => {}, () => {
         queueMicrotask(() => {
           if (!stillDiving()) return;
           starting = false;
@@ -391,7 +391,7 @@ function diveInto(id) {
     }, t => {
       // Keep the destination visible until the final part of the zoom.
       const fraction = Math.min(1, progression.assemblyFade / duration);
-      if (fraction > 0) canvas.style.opacity = 0.45 + 0.55 * Math.min(1, (1 - t) / fraction);
+      if (fraction > 0) canvas.style.opacity = 0.82 + 0.18 * Math.min(1, (1 - t) / fraction);
     });
   };
   engine.panForWorldEntry(id, progression.manualPan, zoom);
@@ -402,6 +402,7 @@ function showHome({ arrive = null, chapter = null, entering = false } = {}) {
   completionLevel = null;
   stopConfetti($('particles'));
   stopCompletionSfx();
+  if (!entering) takePreparedLevel();
   inLevel = false;
   poki.stop();
   hand(false);
@@ -411,6 +412,7 @@ function showHome({ arrive = null, chapter = null, entering = false } = {}) {
   press0 = dragCard = dragPointer = null;
   $('tray').getAnimations().forEach(a => a.cancel());
   $('hud').classList.add('hidden');
+  $('done').classList.remove('preparing');
   $('done').classList.add('hidden');
   hideWorldDone();
   arriving = arrive;
@@ -433,13 +435,12 @@ function showHome({ arrive = null, chapter = null, entering = false } = {}) {
 }
 
 // ---------- level ----------
-async function playLevel(i, { direct = false } = {}) {
+async function playLevel(i) {
   if (starting) return;
   starting = true;
   try {
     if (playedOnce && ADS) await poki.commercialBreak();
     startLevel(i);
-    if (direct) fadeIn($('c'), progression.assemblyFade * 1000);
   } finally { starting = false; }
 }
 
@@ -459,17 +460,17 @@ function startLevel(i) {
   const entering = $('home').classList.contains('diving');
   $('home').classList.add('hidden');
   $('home').classList.remove('diving');
-  const continuing = engine.world?.arrive && lv.id === nextInChapter(selCh);
+  const continuing = entering && lv.id === nextInChapter(selCh);
   clearLandingEntrance();
   $('c').style.removeProperty('opacity');
-  if (entering && !reduced.matches) fadeIn($('c'), progression.assemblyFade * 1000);
+  $('done').classList.remove('preparing');
   $('done').classList.add('hidden');
   fadeIn($('hud'), 350);
   $('title').classList.remove('gone');
   selCh = chapterOf(lv.id);
   updateLevelTitle();
   engine.assist = lv.assist ?? i < 8;
-  steps = engine.load(lv, 'play');
+  steps = engine.load(lv, 'play', takePreparedLevel(lv));
   // one dot per part
   const total = steps.flat().length;
   $('dots').innerHTML = '<i></i>'.repeat(total);
@@ -602,6 +603,38 @@ engine.cb.onTouch = () => {
 };
 engine.cb.onTurn = () => { if (swiping) hand(false); };
 
+let preparedLevel;
+let prepareIdle;
+
+function takePreparedLevel(def) {
+  if (prepareIdle != null) {
+    cancelIdleCallback(prepareIdle);
+    prepareIdle = null;
+  }
+  const prepared = preparedLevel;
+  preparedLevel = null;
+  if (!prepared || prepared.def === def) return prepared?.plan;
+  for (const geo of prepared.plan.coreG.parts) geo.dispose();
+  for (const part of prepared.plan.steps.flat()) {
+    part.geo.dispose();
+    part.lines?.dispose();
+  }
+}
+
+function warmNextLevel(chapter, slots) {
+  const id = chapterDone(chapter) ? chapters[chapter + 1] && nextInChapter(chapter + 1) : nextInChapter(chapter);
+  if (!id || replaying) return;
+  prepareCompletionSfx(id);
+  const def = defOf(id);
+  if (typeof requestIdleCallback !== 'function') return;
+  prepareIdle = requestIdleCallback(deadline => {
+    prepareIdle = null;
+    if (engine.slots === slots && completionLevel && deadline.timeRemaining() >= 10) {
+      preparedLevel = { def, plan: Engine.build(def) };
+    }
+  });
+}
+
 let completionLevel = null;
 
 function finish() {
@@ -609,7 +642,8 @@ function finish() {
   inLevel = false;
   poki.stop();
   const lv = completionLevel = levels[cur];
-  const chapterFinished = !replaying && chapterDone(chapterOf(lv.id));
+  const chapter = chapterOf(lv.id);
+  const chapterFinished = !replaying && chapterDone(chapter);
   $('completionActions').classList.toggle('hidden', replaying);
   document.body.classList.add('zoomOff');
   hand(false);
@@ -628,16 +662,21 @@ function finish() {
     const duration = progression.functionByObject[lv.id] ?? progression.functionDuration;
     const complete = replaying ? () => { if (showingObject()) toWorld(lv); } : undefined;
     if (!startAlive(engine, lv, { sound, duration, complete }) && complete) scheduleFlow(complete, duration * 1000);
-  }, chapterFinished ? 0 : progression.functionLead * 1000);
+  }, 0);
   $('tray').classList.add('out');
   $('title').classList.add('gone');
   updateCompletion();
+  $('done').classList.add('preparing');
+  $('done').classList.remove('hidden');
+  layout();
   const cardDelay = chapterFinished ? progression.worldFinishCardDelay
     : replaying ? progression.showcaseCardDelay : progression.completionActionsDelay;
   setTimeout(() => {
     if (!showingObject()) return;
     $('tray').classList.add('hidden');
+    $('done').classList.remove('preparing');
     fadeIn($('done'), progression.showcaseCardFade * 1000);
+    warmNextLevel(chapter, slots);
     if (chapterFinished) audio.win();
     celebrate($('particles'), { world: chapterFinished });
     layout();
@@ -672,14 +711,8 @@ $('bNext').onclick = () => {
   stopConfetti($('particles'));
   stopCompletionSfx();
   engine.alive = null;
-  playLevel(levelIndex(next), { direct: true });
+  playLevel(levelIndex(next));
 };
-$('bViewWorld').onclick = () => {
-  if (!completionLevel || starting) return;
-  audio.tap();
-  toWorld(completionLevel);
-};
-
 // The landing updates the world and cues the next build before restoring Home controls.
 engine.cb.onArrive = id => {
   if (arriving !== id) return;
@@ -883,12 +916,10 @@ async function swipeHand(rounds = 3) {
 
 // Refresh labels in place so changing language preserves the current screen and game state.
 function updateLevelTitle() {
-  const lv = levels[cur], c = chapterOf(lv.id), ch = chapters[c];
+  const lv = levels[cur];
   const name = locale.objectName(lv);
   $('lname').textContent = name;
   $('c').setAttribute('aria-label', lv.fixedView ? name : t('rotate'));
-  $('chIco').textContent = ch.emoji;
-  $('chName').textContent = locale.chapterName(ch.id);
 }
 
 function updatePlaced(n, total) {
@@ -896,8 +927,7 @@ function updatePlaced(n, total) {
 }
 
 function updateCompletion() {
-  const lv = levels[cur], c = chapterOf(lv.id), ch = chapters[c];
-  $('dCount').textContent = `${ch.emoji} ${t('chapterProgress', { n: ch.objects.filter(id => save.done[id]).length, total: ch.objects.length })}`;
+  const lv = levels[cur], c = chapterOf(lv.id);
   const chapterFinished = !replaying && !!completionLevel && chapterDone(c);
   const gameFinished = chapterFinished && c === chapters.length - 1;
   $('tick').classList.toggle('hidden', chapterFinished);

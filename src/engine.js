@@ -182,10 +182,9 @@ export class Engine {
   }
 
   // mode 'play': core + placeholders; mode 'show': the finished object on a podium (home screen)
-  load(def, mode = 'play') {
+  load(def, mode = 'play', plan = Engine.build(def)) {
     this.clear();
     const show = mode === 'show';
-    const plan = Engine.build(def);   // placeholders are plain glassy shapes (no edge lines)
     this.hemi.groundColor.set(def.ground ?? 0xd9d2ea);
     const gc = new THREE.Color(def.ghost ?? 0xffffff);
     this.ghostDim.uniforms.uColor.value.copy(gc);
@@ -705,7 +704,7 @@ export class Engine {
       aim.lerp(entry.target, 1 - entry.blend);
       need = entry.distance + (need - entry.distance) * entry.blend;
     }
-    const k = this.snapFit || this.world?.cinematic || entry ? 1 : dt ? 1 - Math.exp(-dt * 3.5) : 0;
+    const k = this.snapFit || this.world?.cinematic || entry ? 1 : dt ? 1 - Math.exp(-dt * (this.padTween ? 12 : 3.5)) : 0;
     this.dist += (need - this.dist) * k;
     this.target.lerp(aim, k);
     this.cam.far = this.dist * 4;

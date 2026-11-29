@@ -1,13 +1,12 @@
 // Seconds. Keep the world beats separate so each has time to read.
 export const progression = {
-  functionLead: 0.35,
   functionDuration: 3.05,
   showcaseCardDelay: 0.65,
-  completionActionsDelay: 0.34,
+  completionActionsDelay: 0.16,
   worldFinishCardDelay: 0.18,
-  showcaseReframe: 0.46,
+  showcaseReframe: 0.28,
   showcaseLift: { rocket: 1.65, toaster: 0.8, helicopter: 0.48, biplane: 0.6 },
-  showcaseCardFade: 0.25,
+  showcaseCardFade: 0.18,
   functionByObject: {
     lamp: 1.85,
     camera: 2.5,
