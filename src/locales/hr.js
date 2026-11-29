@@ -25,11 +25,13 @@ export default {
     "placed": "{n}/{total} dijelova na mjestu",
     "complete": "Razina {n} završena",
     "collection": "Zbirka je potpuna",
-    "myWorld": "Moj svijet",
+    "myWorld": "Moji svjetovi",
     "worldNew": "Novo!",
     "myWorldCount": "{n}/{total} predmeta",
     "myWorldComplete": "Tvoj je svijet potpun!",
-    "myWorldUnavailable": "Tvoj se svijet nije mogao učitati."
+    "myWorldUnavailable": "Tvoj se svijet nije mogao učitati.",
+    "prevWorld": "Prethodni svijet",
+    "nextWorldAria": "Sljedeći svijet"
   },
   "objects": {
     "lamp": "Stolna svjetiljka",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Prednja vratašca",
     "Headlamp": "Prednje svjetlo",
     "Cowcatcher": "Čistač tračnica"
+  },
+  "worlds": {
+    "home": "Moj prvi dom",
+    "kitchen": "Ugodna kuhinja",
+    "garden": "Mali vrt",
+    "studio": "Kreativni studio",
+    "retro": "Retro soba",
+    "garage": "Moja garaža",
+    "town": "Mali grad",
+    "park": "Park pustolovina",
+    "seaside": "Pustolovina na moru",
+    "sky": "Iznad oblaka"
   }
 };

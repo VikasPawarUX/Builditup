@@ -25,11 +25,13 @@ export default {
     "placed": "{n}/{total} peces al lloc",
     "complete": "Nivell {n} superat",
     "collection": "Col·lecció completa",
-    "myWorld": "El meu món",
+    "myWorld": "Els meus mons",
     "worldNew": "Nou!",
     "myWorldCount": "{n}/{total} objectes",
     "myWorldComplete": "El teu món està complet!",
-    "myWorldUnavailable": "No s’ha pogut carregar el teu món."
+    "myWorldUnavailable": "No s’ha pogut carregar el teu món.",
+    "prevWorld": "Món anterior",
+    "nextWorldAria": "Món següent"
   },
   "objects": {
     "lamp": "Llum de taula",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Portella frontal",
     "Headlamp": "Far",
     "Cowcatcher": "Apartapedres"
+  },
+  "worlds": {
+    "home": "La meva primera llar",
+    "kitchen": "Cuina acollidora",
+    "garden": "Jardí petit",
+    "studio": "Taller creatiu",
+    "retro": "Sala retro",
+    "garage": "El meu garatge",
+    "town": "Poblet",
+    "park": "Parc d’aventures",
+    "seaside": "Aventura vora el mar",
+    "sky": "Més enllà del cel"
   }
 };

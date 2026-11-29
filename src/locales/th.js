@@ -29,7 +29,9 @@ export default {
     "worldNew": "ใหม่!",
     "myWorldCount": "{n}/{total} ชิ้น",
     "myWorldComplete": "โลกของคุณสมบูรณ์แล้ว!",
-    "myWorldUnavailable": "เปิดโลกของคุณไม่ได้"
+    "myWorldUnavailable": "เปิดโลกของคุณไม่ได้",
+    "prevWorld": "โลกก่อนหน้า",
+    "nextWorldAria": "โลกถัดไป"
   },
   "objects": {
     "lamp": "โคมไฟตั้งโต๊ะ",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "ฝาหน้า",
     "Headlamp": "ไฟหน้า",
     "Cowcatcher": "ที่กวาดราง"
+  },
+  "worlds": {
+    "home": "บ้านหลังแรกของฉัน",
+    "kitchen": "ครัวแสนอบอุ่น",
+    "garden": "สวนเล็ก ๆ",
+    "studio": "ห้องงานสร้างสรรค์",
+    "retro": "ห้องย้อนยุค",
+    "garage": "โรงรถของฉัน",
+    "town": "เมืองเล็ก ๆ",
+    "park": "สวนสนุกผจญภัย",
+    "seaside": "ผจญภัยริมทะเล",
+    "sky": "เหนือฟากฟ้า"
   }
 };

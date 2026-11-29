@@ -25,11 +25,13 @@ export default {
     "placed": "{total} parçadan {n} tanesi yerinde",
     "complete": "{n}. bölüm tamamlandı",
     "collection": "Koleksiyon tamamlandı",
-    "myWorld": "Dünyam",
+    "myWorld": "Dünyalarım",
     "worldNew": "Yeni!",
     "myWorldCount": "{n}/{total} nesne",
     "myWorldComplete": "Dünyan tamamlandı!",
-    "myWorldUnavailable": "Dünyan yüklenemedi."
+    "myWorldUnavailable": "Dünyan yüklenemedi.",
+    "prevWorld": "Önceki dünya",
+    "nextWorldAria": "Sonraki dünya"
   },
   "objects": {
     "lamp": "Masa lambası",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Ön kapak",
     "Headlamp": "Far",
     "Cowcatcher": "Ray süpürgeliği"
+  },
+  "worlds": {
+    "home": "İlk Evim",
+    "kitchen": "Sıcacık Mutfak",
+    "garden": "Küçük Bahçe",
+    "studio": "Yaratıcı Stüdyo",
+    "retro": "Retro Oda",
+    "garage": "Garajım",
+    "town": "Küçük Kasaba",
+    "park": "Macera Parkı",
+    "seaside": "Sahil Macerası",
+    "sky": "Gökyüzünün Ötesi"
   }
 };

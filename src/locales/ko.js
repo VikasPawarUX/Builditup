@@ -25,11 +25,13 @@ export default {
     "placed": "부품 {n}/{total}개 장착",
     "complete": "{n}단계 완료",
     "collection": "수집 완료",
-    "myWorld": "나의 세계",
+    "myWorld": "나의 세계들",
     "worldNew": "새것!",
     "myWorldCount": "아이템 {n}/{total}개",
     "myWorldComplete": "나의 세계 완성!",
-    "myWorldUnavailable": "세계를 열 수 없어요."
+    "myWorldUnavailable": "세계를 열 수 없어요.",
+    "prevWorld": "이전 월드",
+    "nextWorldAria": "다음 월드"
   },
   "objects": {
     "lamp": "탁상 조명",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "앞쪽 덮개",
     "Headlamp": "전조등",
     "Cowcatcher": "선로 장애물 제거기"
+  },
+  "worlds": {
+    "home": "나의 첫 집",
+    "kitchen": "포근한 주방",
+    "garden": "작은 정원",
+    "studio": "창작 공방",
+    "retro": "레트로 방",
+    "garage": "나의 차고",
+    "town": "작은 마을",
+    "park": "모험 공원",
+    "seaside": "바닷가 모험",
+    "sky": "하늘 너머"
   }
 };

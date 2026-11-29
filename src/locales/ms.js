@@ -25,11 +25,13 @@ export default {
     "placed": "{n} daripada {total} bahagian dipasang",
     "complete": "Peringkat {n} selesai",
     "collection": "Koleksi lengkap",
-    "myWorld": "Duniaku",
+    "myWorld": "Dunia-duniaku",
     "worldNew": "Baharu!",
     "myWorldCount": "{n}/{total} objek",
     "myWorldComplete": "Duniamu sudah lengkap!",
-    "myWorldUnavailable": "Duniamu tak dapat dimuatkan."
+    "myWorldUnavailable": "Duniamu tak dapat dimuatkan.",
+    "prevWorld": "Dunia sebelumnya",
+    "nextWorldAria": "Dunia seterusnya"
   },
   "objects": {
     "lamp": "Lampu meja",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Pintu hadapan",
     "Headlamp": "Lampu hadapan",
     "Cowcatcher": "Penyapu landasan"
+  },
+  "worlds": {
+    "home": "Rumah Pertamaku",
+    "kitchen": "Dapur Selesa",
+    "garden": "Taman Kecil",
+    "studio": "Studio Kreatif",
+    "retro": "Bilik Retro",
+    "garage": "Garaj Saya",
+    "town": "Pekan Kecil",
+    "park": "Taman Pengembaraan",
+    "seaside": "Pengembaraan Tepi Laut",
+    "sky": "Melangkaui Langit"
   }
 };

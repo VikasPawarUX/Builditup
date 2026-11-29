@@ -25,11 +25,13 @@ export default {
     "placed": "{n} av {total} delar på plats",
     "complete": "Nivå {n} klar",
     "collection": "Samlingen komplett",
-    "myWorld": "Min värld",
+    "myWorld": "Mina världar",
     "worldNew": "Nytt!",
     "myWorldCount": "{n}/{total} saker",
     "myWorldComplete": "Din värld är komplett!",
-    "myWorldUnavailable": "Din värld kunde inte laddas."
+    "myWorldUnavailable": "Din värld kunde inte laddas.",
+    "prevWorld": "Föregående värld",
+    "nextWorldAria": "Nästa värld"
   },
   "objects": {
     "lamp": "Bordslampa",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Framlucka",
     "Headlamp": "Strålkastare",
     "Cowcatcher": "Banhinderplog"
+  },
+  "worlds": {
+    "home": "Mitt första hem",
+    "kitchen": "Mysigt kök",
+    "garden": "Liten trädgård",
+    "studio": "Kreativ studio",
+    "retro": "Retrorum",
+    "garage": "Mitt garage",
+    "town": "Liten stad",
+    "park": "Äventyrspark",
+    "seaside": "Äventyr vid havet",
+    "sky": "Bortom himlen"
   }
 };

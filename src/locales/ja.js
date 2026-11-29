@@ -29,7 +29,9 @@ export default {
     "worldNew": "新着！",
     "myWorldCount": "{n}/{total}個",
     "myWorldComplete": "きみの世界が完成！",
-    "myWorldUnavailable": "マイワールドを開けませんでした。"
+    "myWorldUnavailable": "マイワールドを開けませんでした。",
+    "prevWorld": "前のワールド",
+    "nextWorldAria": "次のワールド"
   },
   "objects": {
     "lamp": "デスクライト",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "前のとびら",
     "Headlamp": "ヘッドライト",
     "Cowcatcher": "排障器"
+  },
+  "worlds": {
+    "home": "はじめてのおうち",
+    "kitchen": "ほっこりキッチン",
+    "garden": "小さな庭",
+    "studio": "ものづくり工房",
+    "retro": "レトロルーム",
+    "garage": "わたしのガレージ",
+    "town": "小さな町",
+    "park": "冒険パーク",
+    "seaside": "海辺の冒険",
+    "sky": "空の向こう"
   }
 };

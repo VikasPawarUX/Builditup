@@ -25,11 +25,13 @@ export default {
     "placed": "{n} av {total} deler på plass",
     "complete": "Nivå {n} klart",
     "collection": "Samlingen er komplett",
-    "myWorld": "Min verden",
+    "myWorld": "Mine verdener",
     "worldNew": "Nytt!",
     "myWorldCount": "{n}/{total} ting",
     "myWorldComplete": "Verdenen din er ferdig!",
-    "myWorldUnavailable": "Verdenen din kunne ikke lastes inn."
+    "myWorldUnavailable": "Verdenen din kunne ikke lastes inn.",
+    "prevWorld": "Forrige verden",
+    "nextWorldAria": "Neste verden"
   },
   "objects": {
     "lamp": "Bordlampe",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Frontluke",
     "Headlamp": "Frontlykt",
     "Cowcatcher": "Sporrenser"
+  },
+  "worlds": {
+    "home": "Mitt første hjem",
+    "kitchen": "Koselig kjøkken",
+    "garden": "Liten hage",
+    "studio": "Kreativt verksted",
+    "retro": "Retrorom",
+    "garage": "Garasjen min",
+    "town": "Liten by",
+    "park": "Eventyrpark",
+    "seaside": "Eventyr ved havet",
+    "sky": "Forbi himmelen"
   }
 };

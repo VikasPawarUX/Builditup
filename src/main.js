@@ -159,8 +159,10 @@ function updateProgress() {
   const collected = levels.filter((_, k) => isDone(k));
   const n = collected.length;
   const seen = seenInWorld();
-  $('myWorldCount').textContent = `${locale.number(n)}/${locale.number(levels.length)}`;
-  $('myWorldNew').classList.toggle('hidden', !collected.some(level => !seen.has(level.id)));
+  const hasNew = collected.some(level => !seen.has(level.id));
+  $('myWorldNew').classList.toggle('hidden', !hasNew);
+  if (hasNew) $('myWorld').setAttribute('aria-describedby', 'myWorldNewLabel');
+  else $('myWorld').removeAttribute('aria-describedby');
   const [before, after] = t('assembled', { count: '\u0000' }).split('\u0000');
   const count = document.createElement('bdi');
   const value = document.createElement('b');
@@ -248,71 +250,123 @@ function showHome() {
 
 let worldVisit = null;
 const seenInWorld = () => new Set(Array.isArray(save.myWorldSeen) ? save.myWorldSeen : []);
+const worldView = { surface: $('worldScene'), header: $('worldHeader'), caption: $('worldCaption'), notice: $('worldNotice') };
+const canvas = $('c');
+
+new ResizeObserver(() => {
+  const height = $('play').offsetHeight;
+  if (height) $('myWorld').style.setProperty('--play-height', height + 'px');
+}).observe($('play'));
+
+function showMiniature(visit, index) {
+  const { worlds, createWorld } = visit.module;
+  const world = worlds[index];
+  visit.scene?.dispose();
+  visit.render?.abort();
+  visit.scene = null;
+  engine.previewFrame = null;
+  visit.index = index;
+  $('worldName').textContent = locale.worldName(world.id);
+  $('worldCount').textContent = `${locale.number(world.spots.filter(spot => visit.collected.has(spot.id)).length)}/${locale.number(world.spots.length)}`;
+  $('worldPrevious').disabled = index === 0;
+  $('worldNext').disabled = index === worlds.length - 1;
+  setBg(world.bg);
+  visit.render = new AbortController();
+  visit.scene = createWorld(engine, worldView, world, visit.collected, visit.render.signal);
+  engine.previewFrame = visit.scene.frame;
+  visit.scene.frame(0);
+}
+
+function unavailableWorld(visit, error) {
+  if (worldVisit !== visit) return;
+  visit.scene?.dispose();
+  visit.render?.abort();
+  engine.previewFrame = null;
+  visit.scene = null;
+  visit.module = null;
+  worldView.surface.classList.add('loading');
+  $('worldLoad').classList.remove('hidden', 'loading');
+  $('worldLoadText').textContent = t('myWorldUnavailable');
+  console.error('My Worlds could not load', error);
+}
 
 async function openMyWorld() {
   if (worldVisit || starting) return;
   audio.init();
   audio.tap();
-  const visit = worldVisit = new AbortController();
-  const collected = levels.filter((_, i) => isDone(i));
-  const seen = seenInWorld();
-  // Stage only a few new arrivals so a returning player's first visit stays calm.
-  const fresh = new Set(collected.filter(level => !seen.has(level.id)).slice(-6).map(level => level.id));
-  const surface = $('worldScene');
+  const collected = new Map(levels.filter((_, i) => isDone(i)).map(level => [level.id, level]));
+  const visit = worldVisit = { collected, index: 0, busy: false };
+  const full = collected.size === levels.length;
   $('home').classList.add('hidden');
-  $('worldNotice').classList.add('hidden');
-  $('worldProgressText').textContent = t('myWorldCount', { n: collected.length, total: levels.length });
+  worldView.notice.classList.toggle('hidden', !full);
+  $('worldProgressText').textContent = t('myWorldCount', { n: collected.size, total: levels.length });
   $('worldProgress').max = levels.length;
-  $('worldProgress').value = collected.length;
-  surface.classList.remove('hidden');
-  surface.classList.add('loading');
+  $('worldProgress').value = collected.size;
+  worldView.surface.classList.remove('hidden');
+  worldView.surface.classList.toggle('has-notice', full);
+  worldView.surface.classList.add('loading');
   $('worldLoad').classList.remove('hidden');
   $('worldLoad').classList.add('loading');
   $('worldLoadText').textContent = t('loading');
-  surface.focus({ preventScroll: true });
+  worldView.surface.focus({ preventScroll: true });
   try {
-    const { createWorld } = await import('./my-world.js');
-    if (visit.signal.aborted) return;
-    const world = createWorld(engine, surface, collected, fresh, visit.signal);
-    visit.signal.addEventListener('abort', world.dispose, { once: true });
-    engine.previewFrame = world.frame;
-    await world.populate();
-    if (visit.signal.aborted) return;
-    surface.classList.remove('loading');
+    const module = await import('./my-world.js');
+    if (worldVisit !== visit) return;
+    visit.module = module;
+    showMiniature(visit, 0);
+    worldView.surface.classList.remove('loading');
     $('worldLoad').classList.add('hidden');
-    save.myWorldSeen = collected.map(level => level.id);
-    if (collected.length === levels.length) {
-      const notice = $('worldNotice');
-      notice.classList.remove('hidden');
-      if (!save.myWorldCelebrated) {
-        world.celebrate();
-        celebrate($('particles'));
-        audio.win();
-        if (!reduced.matches) notice.animate(
-          [{ opacity: 0, transform: 'translateY(10px) scale(.97)' }, { opacity: 1, transform: 'none' }],
-          { duration: 275, easing: 'ease-out' },
-        );
-        save.myWorldCelebrated = true;
-      }
+    save.myWorldSeen = [...collected.keys()];
+    if (full && !save.myWorldCelebrated) {
+      celebrate($('particles'));
+      audio.win();
+      save.myWorldCelebrated = true;
     }
     persist();
   } catch (error) {
-    if (visit.signal.aborted) return;
-    engine.previewFrame = null;
-    visit.abort();
-    $('worldLoad').classList.remove('loading');
-    $('worldLoadText').textContent = t('myWorldUnavailable');
-    console.error('My World could not load', error);
+    unavailableWorld(visit, error);
+  }
+}
+
+async function browseWorld(direction) {
+  const visit = worldVisit;
+  if (!visit?.module || visit.busy) return;
+  const index = visit.index + direction;
+  if (index < 0 || index >= visit.module.worlds.length) return;
+  visit.busy = true;
+  audio.tap();
+  try {
+    if (!reduced.matches) {
+      visit.transition = canvas.animate([{ opacity: 1 }, { opacity: 0, transform: `translateX(${-direction * 24}px)` }],
+        { duration: 120, easing: 'ease-in', fill: 'forwards' });
+      await visit.transition.finished;
+    }
+    if (worldVisit !== visit) return;
+    showMiniature(visit, index);
+    visit.transition?.cancel();
+    if (!reduced.matches) {
+      visit.transition = canvas.animate([{ opacity: 0, transform: `translateX(${direction * 24}px)` }, { opacity: 1 }],
+        { duration: 185, easing: 'ease-out' });
+      await visit.transition.finished;
+    }
+  } catch (error) {
+    unavailableWorld(visit, error);
+  } finally {
+    visit.busy = false;
   }
 }
 
 function closeMyWorld() {
   if (!worldVisit) return;
-  worldVisit.abort();
+  const visit = worldVisit;
   worldVisit = null;
+  visit.transition?.cancel();
+  visit.render?.abort();
+  visit.scene?.dispose();
   engine.previewFrame = null;
   stopConfetti($('particles'));
-  $('worldScene').classList.add('hidden');
+  worldView.surface.classList.add('hidden');
+  setBg(levels[sel].bg);
   fadeIn($('home'), 200);
   updateProgress();
   layout();
@@ -321,6 +375,22 @@ function closeMyWorld() {
 
 $('myWorld').onclick = openMyWorld;
 $('worldBack').onclick = () => { audio.tap(); closeMyWorld(); };
+$('worldPrevious').onclick = () => browseWorld(-1);
+$('worldNext').onclick = () => browseWorld(1);
+let swipeStart;
+worldView.surface.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+  swipeStart = { visit: worldVisit, id: event.pointerId, x: event.clientX, y: event.clientY };
+  worldView.surface.setPointerCapture(event.pointerId);
+});
+worldView.surface.addEventListener('pointerup', event => {
+  if (!swipeStart || swipeStart.id !== event.pointerId) return;
+  const { visit, x, y } = swipeStart;
+  swipeStart = null;
+  const dx = event.clientX - x, dy = event.clientY - y;
+  if (worldVisit === visit && Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.35) browseWorld(dx < 0 ? 1 : -1);
+});
+worldView.surface.addEventListener('pointercancel', () => { swipeStart = null; });
 
 // ---------- level ----------
 let playRequest = 0;
@@ -696,6 +766,10 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (worldVisit) {
     if (e.key === 'Escape') closeMyWorld();
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (!e.repeat) browseWorld(e.key === 'ArrowLeft' ? -1 : 1);
+    }
     return;
   }
   if (document.body.classList.contains('booting') || !$('settings').classList.contains('hidden')) return;

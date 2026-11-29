@@ -25,11 +25,13 @@ export default {
     "placed": "{n} מתוך {total} חלקים הונחו",
     "complete": "שלב {n} הושלם",
     "collection": "האוסף הושלם",
-    "myWorld": "העולם שלי",
+    "myWorld": "העולמות שלי",
     "worldNew": "חדש!",
     "myWorldCount": "{n}/{total} חפצים",
     "myWorldComplete": "העולם שלך שלם!",
-    "myWorldUnavailable": "לא הצלחנו לטעון את העולם שלך."
+    "myWorldUnavailable": "לא הצלחנו לטעון את העולם שלך.",
+    "prevWorld": "העולם הקודם",
+    "nextWorldAria": "העולם הבא"
   },
   "objects": {
     "lamp": "מנורת שולחן",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "דלת קדמית",
     "Headlamp": "פנס קדמי",
     "Cowcatcher": "מגן מסילה"
+  },
+  "worlds": {
+    "home": "הבית הראשון שלי",
+    "kitchen": "מטבח נעים",
+    "garden": "גינה קטנה",
+    "studio": "סטודיו יצירתי",
+    "retro": "חדר רטרו",
+    "garage": "המוסך שלי",
+    "town": "עיירה קטנה",
+    "park": "פארק הרפתקאות",
+    "seaside": "הרפתקה על חוף הים",
+    "sky": "מעבר לשמיים"
   }
 };

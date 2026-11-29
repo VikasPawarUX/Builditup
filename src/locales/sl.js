@@ -25,11 +25,13 @@ export default {
     "placed": "{n}/{total} delov na mestu",
     "complete": "Stopnja {n} končana",
     "collection": "Zbirka je popolna",
-    "myWorld": "Moj svet",
+    "myWorld": "Moji svetovi",
     "worldNew": "Novo!",
     "myWorldCount": "{n}/{total} predmetov",
     "myWorldComplete": "Tvoj svet je dokončan!",
-    "myWorldUnavailable": "Tvojega sveta ni bilo mogoče naložiti."
+    "myWorldUnavailable": "Tvojega sveta ni bilo mogoče naložiti.",
+    "prevWorld": "Prejšnji svet",
+    "nextWorldAria": "Naslednji svet"
   },
   "objects": {
     "lamp": "Namizna svetilka",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Sprednja vratca",
     "Headlamp": "Žaromet",
     "Cowcatcher": "Odbojnik"
+  },
+  "worlds": {
+    "home": "Moj prvi dom",
+    "kitchen": "Prijetna kuhinja",
+    "garden": "Mali vrt",
+    "studio": "Ustvarjalni studio",
+    "retro": "Retro soba",
+    "garage": "Moja garaža",
+    "town": "Malo mesto",
+    "park": "Pustolovski park",
+    "seaside": "Pustolovščina ob morju",
+    "sky": "Onkraj neba"
   }
 };

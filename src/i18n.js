@@ -59,6 +59,7 @@ export function localize(code) {
       return typeof value === 'number' ? number.format(value) : value;
     })),
     number: value => number.format(value),
+    worldName: id => display(locale.worlds[id] ?? en.worlds[id]),
     objectName: level => display(locale.objects[level.id] ?? level.name),
     partName: name => display(locale.parts[name] ?? name),
   };

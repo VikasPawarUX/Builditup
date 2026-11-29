@@ -29,7 +29,9 @@ export default {
     "worldNew": "Uutta!",
     "myWorldCount": "{n}/{total} esinettä",
     "myWorldComplete": "Maailmasi on valmis!",
-    "myWorldUnavailable": "Maailmaasi ei voitu ladata."
+    "myWorldUnavailable": "Maailmaasi ei voitu ladata.",
+    "prevWorld": "Edellinen maailma",
+    "nextWorldAria": "Seuraava maailma"
   },
   "objects": {
     "lamp": "Pöytälamppu",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Etuluukku",
     "Headlamp": "Ajovalo",
     "Cowcatcher": "Raideauran levy"
+  },
+  "worlds": {
+    "home": "Ensimmäinen kotini",
+    "kitchen": "Kotoisa keittiö",
+    "garden": "Pieni puutarha",
+    "studio": "Luova paja",
+    "retro": "Retrohuone",
+    "garage": "Autotallini",
+    "town": "Pikkukaupunki",
+    "park": "Seikkailupuisto",
+    "seaside": "Meriseikkailu",
+    "sky": "Taivaan tuolla puolen"
   }
 };

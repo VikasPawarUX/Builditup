@@ -70,14 +70,13 @@ const kettle = {
 - Optional level fields: `pol` (camera tilt), `assist` (outlines glow as soon as a matching part is
   picked up; on by default for levels 1–8), `ghost` (outline colour).
 
-## My World
+## My Worlds
 
-My World opens from the home screen and reads the existing completed-level IDs. Its only
-save fields record which discoveries the player has seen and whether the full collection
-celebration has played. The level order and Continue flow stay linear.
+The globe on the home screen opens the optional collection. It reads the existing completed-level
+IDs. The extra save fields only record when the player has seen new discoveries and whether the
+full collection celebration has played.
 
-The world modules load on the first visit. `src/my-world-layout.js` defines the connected board
-and all 50 placements. `src/my-world.js` draws it using the game renderer, builds only collected
-models, and frees the scene when the player returns home. Drag to rotate and use the wheel or
-pinch to zoom. Shift-drag or move two fingers together to pan. The focused scene also supports
-arrow keys, Shift+arrows, +, −, and Escape.
+The ten original dioramas and their fixed camera angles are defined in `src/my-world-layout.js`.
+The viewer loads on first visit, builds only completed models for the selected diorama, and
+releases the scene when the player changes worlds or returns home. Use a horizontal swipe,
+the visible navigation buttons, or the left and right arrow keys to browse. Escape returns home.

@@ -25,11 +25,13 @@ export default {
     "placed": "{n} of {total} parts placed",
     "complete": "Level {n} complete",
     "collection": "Collection complete",
-    "myWorld": "My World",
+    "myWorld": "My Worlds",
     "worldNew": "New!",
     "myWorldCount": "{n}/{total} Objects",
     "myWorldComplete": "Your World is Complete!",
-    "myWorldUnavailable": "My World couldn't load."
+    "myWorldUnavailable": "My World couldn't load.",
+    "prevWorld": "Previous world",
+    "nextWorldAria": "Next world"
   },
   "objects": {
     "lamp": "Table Lamp",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Smokebox door",
     "Headlamp": "Headlamp",
     "Cowcatcher": "Cowcatcher"
+  },
+  "worlds": {
+    "home": "My First Home",
+    "kitchen": "Cosy Kitchen",
+    "garden": "Little Garden",
+    "studio": "Creative Studio",
+    "retro": "Retro Room",
+    "garage": "My Garage",
+    "town": "Little Town",
+    "park": "Adventure Park",
+    "seaside": "Seaside Adventure",
+    "sky": "Beyond the Sky"
   }
 };

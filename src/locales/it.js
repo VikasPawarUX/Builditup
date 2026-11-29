@@ -25,11 +25,13 @@ export default {
     "placed": "{n} pezzi su {total} posizionati",
     "complete": "Livello {n} completato",
     "collection": "Collezione completa",
-    "myWorld": "Il mio mondo",
+    "myWorld": "I miei mondi",
     "worldNew": "Novità!",
     "myWorldCount": "{n}/{total} oggetti",
     "myWorldComplete": "Il tuo mondo è completo!",
-    "myWorldUnavailable": "Impossibile caricare il tuo mondo."
+    "myWorldUnavailable": "Impossibile caricare il tuo mondo.",
+    "prevWorld": "Mondo precedente",
+    "nextWorldAria": "Mondo successivo"
   },
   "objects": {
     "lamp": "Lampada da tavolo",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Sportello anteriore",
     "Headlamp": "Faro",
     "Cowcatcher": "Spazzapietre"
+  },
+  "worlds": {
+    "home": "La mia prima casa",
+    "kitchen": "Cucina accogliente",
+    "garden": "Piccolo giardino",
+    "studio": "Studio creativo",
+    "retro": "Stanza retrò",
+    "garage": "Il mio garage",
+    "town": "Piccola città",
+    "park": "Parco avventura",
+    "seaside": "Avventura al mare",
+    "sky": "Oltre il cielo"
   }
 };

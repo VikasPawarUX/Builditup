@@ -25,11 +25,13 @@ export default {
     "placed": "{n} van {total} onderdelen geplaatst",
     "complete": "Level {n} voltooid",
     "collection": "Collectie compleet",
-    "myWorld": "Mijn wereld",
+    "myWorld": "Mijn werelden",
     "worldNew": "Nieuw!",
     "myWorldCount": "{n}/{total} voorwerpen",
     "myWorldComplete": "Jouw wereld is compleet!",
-    "myWorldUnavailable": "Je wereld kon niet worden geladen."
+    "myWorldUnavailable": "Je wereld kon niet worden geladen.",
+    "prevWorld": "Vorige wereld",
+    "nextWorldAria": "Volgende wereld"
   },
   "objects": {
     "lamp": "Tafellamp",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Voorste klep",
     "Headlamp": "Koplamp",
     "Cowcatcher": "Baanruimer"
+  },
+  "worlds": {
+    "home": "Mijn eerste huis",
+    "kitchen": "Gezellige keuken",
+    "garden": "Kleine tuin",
+    "studio": "Creatieve studio",
+    "retro": "Retrokamer",
+    "garage": "Mijn garage",
+    "town": "Klein stadje",
+    "park": "Avonturenpark",
+    "seaside": "Avontuur aan zee",
+    "sky": "Voorbij de lucht"
   }
 };

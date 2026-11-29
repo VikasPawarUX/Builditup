@@ -25,11 +25,13 @@ export default {
     "placed": "{n} de {total} peças colocadas",
     "complete": "Fase {n} concluída",
     "collection": "Coleção completa",
-    "myWorld": "Meu mundo",
+    "myWorld": "Meus mundos",
     "worldNew": "Novo!",
     "myWorldCount": "{n}/{total} objetos",
     "myWorldComplete": "Seu mundo está completo!",
-    "myWorldUnavailable": "Não foi possível carregar seu mundo."
+    "myWorldUnavailable": "Não foi possível carregar seu mundo.",
+    "prevWorld": "Mundo anterior",
+    "nextWorldAria": "Próximo mundo"
   },
   "objects": {
     "lamp": "Abajur",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Tampa dianteira",
     "Headlamp": "Farol",
     "Cowcatcher": "Limpa-trilhos"
+  },
+  "worlds": {
+    "home": "Minha primeira casa",
+    "kitchen": "Cozinha aconchegante",
+    "garden": "Pequeno jardim",
+    "studio": "Estúdio criativo",
+    "retro": "Sala retrô",
+    "garage": "Minha garagem",
+    "town": "Pequena cidade",
+    "park": "Parque de aventuras",
+    "seaside": "Aventura à beira-mar",
+    "sky": "Além do céu"
   }
 };

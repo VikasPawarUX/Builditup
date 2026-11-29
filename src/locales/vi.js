@@ -25,11 +25,13 @@ export default {
     "placed": "Đã đặt {n}/{total} mảnh",
     "complete": "Đã qua màn {n}",
     "collection": "Đã đủ bộ sưu tập",
-    "myWorld": "Thế giới của mình",
+    "myWorld": "Các thế giới của mình",
     "worldNew": "Mới!",
     "myWorldCount": "{n}/{total} món đồ",
     "myWorldComplete": "Thế giới của bạn đã hoàn thành!",
-    "myWorldUnavailable": "Không thể mở thế giới của bạn."
+    "myWorldUnavailable": "Không thể mở thế giới của bạn.",
+    "prevWorld": "Thế giới trước",
+    "nextWorldAria": "Thế giới tiếp theo"
   },
   "objects": {
     "lamp": "Đèn bàn",
@@ -356,5 +358,17 @@ export default {
     "Smokebox door": "Cửa trước",
     "Headlamp": "Đèn pha",
     "Cowcatcher": "Tấm gạt ray"
+  },
+  "worlds": {
+    "home": "Ngôi nhà đầu tiên",
+    "kitchen": "Gian bếp ấm cúng",
+    "garden": "Khu vườn nhỏ",
+    "studio": "Xưởng sáng tạo",
+    "retro": "Căn phòng hoài cổ",
+    "garage": "Ga-ra của em",
+    "town": "Thị trấn nhỏ",
+    "park": "Công viên phiêu lưu",
+    "seaside": "Phiêu lưu bên biển",
+    "sky": "Bên kia bầu trời"
   }
 };
