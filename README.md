@@ -62,7 +62,7 @@ logo and parts tray retain their original orientation. The interface uses Fredok
 
 ## Title and icon
 
-The title on the home screen is `assets/title.webp` (made from `assets/title.png`). The app icons in
+The title on the home screen is `assets/title.webp` (made from `assets/BuildItUp_Title.png`). The app icons in
 `assets/icons/` are made from `assets/GameIcon.jpg`.
 
 ## Updating level thumbnails (no longer used by the home screen)

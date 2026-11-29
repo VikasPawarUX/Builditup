@@ -102,11 +102,18 @@ export class Engine {
     this.scene.add(this.cam);
     this.cloudMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x9aa0b8 });
     const cg = cloudGeo();
-    this.clouds = [[-0.8, 0.3, 1.0, 0.014], [0.85, -0.1, 0.85, -0.011], [0.62, 0.62, 0.62, 0.018], [-0.9, -0.38, 0.55, 0.012]].map(([u, v, s, sp], i) => {
-      const m = new THREE.Mesh(cg, this.cloudMat);
+    // spots scattered across the whole sky, as fractions of the visible half-width / half-height
+    // (u right, v up): each cloud sways around its own spot
+    // Each cloud is a soft, out-of-focus picture of the 3D cloud (rendered once, then blurred), so the
+    // background reads as depth of field and the world in front stays the sharp centre of attention.
+    this.cloudGeo = cg;
+    this.cloudSprite = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, opacity: 0 });
+    this.clouds = [[-0.84, 0.8, 1.0], [-0.28, 0.93, 0.62], [0.4, 0.84, 0.86], [0.9, 0.5, 0.76], [-0.96, 0.08, 0.72],
+      [0.97, -0.22, 0.9], [-0.7, -0.62, 0.84], [0.68, -0.72, 0.7]].map(([u, v, s], i) => {
+      const m = new THREE.Sprite(this.cloudSprite);
       m.visible = false;
       this.cam.add(m);
-      return { m, u, v, s, sp, ph: i * 2.1 };
+      return { m, u, v, s, ph: i * 2.1 };
     });
 
     this.root = new THREE.Group();   // scale / pop animations, centred on the floor under the object
@@ -153,6 +160,7 @@ export class Engine {
   }
 
   clear() {
+    for (const spot of this.world?.spots ?? []) spot.live?.dispose();
     this.disposeAliveMaterials?.();
     this.disposeAliveMaterials = null;
     const geometries = new Set();
@@ -304,16 +312,54 @@ export class Engine {
 
   _cloudFrame(dt) {
     const show = this.podium.visible || this.mode === 'world';
-    const D = this.dist * 1.7, hh = D * Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2)), hw = hh * this.cam.aspect;
+    // clouds sit far behind the model, scattered over the whole visible sky (not just around the model),
+    // sized by the screen so they look the same on every layout, and only drift a little to and fro
+    const K = 1.7, D = this.dist / this.zoom * K, t = this.time;
+    const hh = D * Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2)), hw = hh * this.cam.aspect;
+    const unit = Math.min(hh, hw * 0.9) * 0.26;
+    if (show && !this.cloudFrame) this._softCloud();
+    const cf = this.cloudFrame;
+    const inv = this.cam.projectionMatrixInverse, p = this._cloudP ??= V();
     for (const c of this.clouds) {
       c.m.visible = show;
       if (!show) continue;
-      c.u += c.sp * dt;
-      if (c.u > 1.4) c.u = -1.4; if (c.u < -1.4) c.u = 1.4;
-      c.m.position.set(c.u * hw, c.v * hh + Math.sin(this.time * 0.8 + c.ph) * hh * 0.015, -D);
-      c.m.scale.setScalar(c.s * hh * 0.21);
-      c.m.rotation.y = Math.sin(this.time * 0.3 + c.ph) * 0.25;
+      const u = c.u + Math.sin(t * 0.23 + c.ph) * 0.03, v = c.v + Math.sin(t * 0.41 + c.ph * 1.7) * 0.02;
+      // a spot on the screen, carried out to depth D (the view may be shifted to make room for the UI)
+      p.set(u, v, 0.5).applyMatrix4(inv);
+      c.m.position.copy(p.multiplyScalar(-D / p.z));
+      const k = c.s * unit;
+      c.m.position.x += cf.cx * k; c.m.position.y += cf.cy * k;   // the picture is centred on the cloud's middle
+      c.m.scale.set(cf.w * k, cf.w * k, 1);
     }
+  }
+
+  // render the cloud once from the front, then blur it into a soft sprite texture
+  _softCloud() {
+    this._thumbRig();
+    const size = 320, cg = this.cloudGeo;
+    cg.computeBoundingBox();
+    const b = cg.boundingBox, cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2;
+    const w = (b.max.x - b.min.x) * 1.45;   // room around it for the blur to spread into
+    const d = w / 2 / Math.tan(THREE.MathUtils.degToRad(10));
+    const mesh = new THREE.Mesh(cg, this.cloudMat);
+    this.tg.add(mesh);
+    this.tr.setPixelRatio(1);
+    this.tr.setSize(size, size, false);
+    this.tc.fov = 20; this.tc.near = d * 0.3; this.tc.far = d * 3; this.tc.updateProjectionMatrix();
+    this.tc.position.set(cx, cy + d * 0.08, d); this.tc.lookAt(cx, cy, 0); this.tc.updateMatrixWorld();
+    this.tr.render(this.ts, this.tc);
+    this.tg.remove(mesh);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const ctx = cv.getContext('2d');
+    ctx.filter = `blur(${Math.round(size * 0.016)}px)`;
+    ctx.drawImage(this.tr.domElement, 0, 0);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this.cloudSprite.map = tex;
+    this.cloudSprite.opacity = 0.92;
+    this.cloudSprite.needsUpdate = true;
+    this.cloudFrame = { w, cx, cy };
   }
 
   _fitShadow() {
@@ -363,7 +409,43 @@ export class Engine {
   thumbFor(id, size = 168) { return this.snapshot([this.slots[id].mesh.geometry], size, { az: 0.55, pol: 1.05 }); }
 
   // ---------- thumbnails (separate tiny renderer) ----------
-  snapshot(geos, size = 168, opts = {}) {
+  // World Complete badge: a chunky gold star, pre-rendered as `n` frames of one full turn side by side
+  // (a strip the page plays back on a 2D canvas, so no second live 3D scene is needed)
+  starStrip(size = 152, n = 48) {
+    const GOLD = 0xffc21a;
+    const g = new G(0xc77a00);
+    const star = [];
+    for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.5 : 1.08; star.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    g.prism(star, 0.34, 0, 0, 0, GOLD, { bevel: 0.14, g: 0.08 });
+    const geos = g.done();
+    const list = Array.isArray(geos) ? geos : geos.parts ?? [geos];
+    this._thumbRig();
+    const mat = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 70, specular: 0x6a5428 });
+    this.tr.setPixelRatio(1);
+    this.tr.setSize(size, size, false);
+    const box = new THREE.Box3();
+    const meshes = list.map(geo => { const m = new THREE.Mesh(geo, mat); this.tg.add(m); geo.computeBoundingBox(); box.union(geo.boundingBox); return m; });
+    const sph = box.getBoundingSphere(new THREE.Sphere());
+    const d = sph.radius / Math.sin(THREE.MathUtils.degToRad(10)) * 0.98, pol = 1.28;
+    this.tc.fov = 20;
+    this.tc.position.set(sph.center.x, sph.center.y + d * Math.cos(pol), sph.center.z + d * Math.sin(pol));
+    this.tc.near = d * 0.3; this.tc.far = d * 3; this.tc.updateProjectionMatrix();
+    this.tc.lookAt(sph.center);
+    const strip = document.createElement('canvas');
+    strip.width = size * n; strip.height = size;
+    const ctx = strip.getContext('2d');
+    for (let i = 0; i < n; i++) {
+      this.tg.rotation.y = i / n * Math.PI * 2;
+      this.tr.render(this.ts, this.tc);
+      ctx.drawImage(this.tr.domElement, i * size, 0);
+    }
+    this.tg.rotation.y = 0;
+    for (const m of meshes) { this.tg.remove(m); m.geometry.dispose(); }
+    mat.dispose();
+    return { canvas: strip, size, n };
+  }
+
+  _thumbRig() {
     if (!this.tr) {
       const cv = document.createElement('canvas');
       this.tr = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -375,20 +457,34 @@ export class Engine {
       this.tg = new THREE.Group();
       this.ts.add(this.tg);
     }
+  }
+
+  snapshot(geos, size = 168, opts = {}) {
+    this._thumbRig();
     this.tr.setPixelRatio(1);
     this.tr.setSize(size, size, false);
     const box = new THREE.Box3();
     const meshes = geos.map(g => { const m = new THREE.Mesh(g, this.mat); this.tg.add(m); g.computeBoundingBox(); box.union(g.boundingBox); return m; });
     const sph = box.getBoundingSphere(new THREE.Sphere());
-    const d = sph.radius / Math.sin(THREE.MathUtils.degToRad(10)) * (opts.fit || 1.02);
+    const fov = opts.fov ?? 20;
+    const d = sph.radius / Math.sin(THREE.MathUtils.degToRad(fov / 2)) * (opts.fit || 1.02);
     const az = opts.az ?? 0.6, pol = opts.pol ?? 1.1;
+    this.tc.fov = fov;
     this.tc.position.set(sph.center.x + d * Math.sin(pol) * Math.sin(az), sph.center.y + d * Math.cos(pol), sph.center.z + d * Math.sin(pol) * Math.cos(az));
     this.tc.near = d * 0.3; this.tc.far = d * 3; this.tc.updateProjectionMatrix();
     this.tc.lookAt(sph.center);
+    this.tc.updateMatrixWorld();
     this.tr.render(this.ts, this.tc);
     const url = this.tr.domElement.toDataURL('image/png');
     for (const m of meshes) this.tg.remove(m);
-    return url;
+    if (!opts.measure) return url;
+    // where the given points fall in the picture, as fractions of its size: [left, top, right, bottom]
+    const b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const p of opts.measure) {
+      const v = p.clone().project(this.tc), x = (v.x + 1) / 2, y = (1 - v.y) / 2;
+      b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y);
+    }
+    return { url, box: b };
   }
 
   // a finished-object picture for level cards
@@ -400,6 +496,25 @@ export class Engine {
     return url;
   }
 
+
+  // a picture of a whole world (its scenery and the objects built so far), for the previews beside the current one
+  worldPeek(ch, { defs, isDone, size = 512 }) {
+    const env = new G(0x7a86b8);
+    ch.env(env);
+    const geos = [env.done()];
+    const up = V().set(0, 1, 0);
+    for (const sp of ch.spots) {
+      if (!isDone(sp.id)) continue;
+      const { geo, size: s } = this._objGeo(defs(sp.id));
+      const k = sp.h / Math.max(s.y, 1e-3);
+      const m = new THREE.Matrix4().compose(V().set(sp.x, sp.y ?? 0, sp.z), new THREE.Quaternion().setFromAxisAngle(up, sp.ry ?? 0), V().setScalar(k));
+      geos.push(geo.clone().applyMatrix4(m));
+    }
+    geos[0].computeBoundingBox();
+    const shot = this.snapshot(geos, size, { az: ch.az ?? 0.72, pol: ch.pol ?? 1.0, fit: 1.0, fov: this.cam.fov, measure: corners(geos[0].boundingBox) });
+    geos.forEach(g => g.dispose());
+    return shot;   // { url, box }: box is where the diorama sits in the picture
+  }
 
   // ---------- worlds (chapter dioramas) ----------
   // One finished object as a single mesh, standing on the origin. Cached: worlds reuse them on every visit.
@@ -429,7 +544,7 @@ export class Engine {
 
   // A chapter's diorama with its five objects: built ones in full colour, the rest as glassy
   // silhouettes. `next` glows with a bouncing marker; `arrive` drops in from above (just built).
-  loadWorld(ch, { defs, isDone, next = null, arrive = null, quick = false }) {
+  loadWorld(ch, { defs, isDone, next = null, arrive = null, quick = false, live = null }) {
     this.clear();
     this.mode = 'world';
     this.podium.visible = false;
@@ -445,7 +560,7 @@ export class Engine {
     envGeo.computeBoundingBox();
     const box = envGeo.boundingBox.clone();
 
-    this.world = { ch, spots: [], marker: null, arrive: null, cinematic: !!arrive };
+    this.world = { ch, spots: [], marker: null, arrive: null, cinematic: !!arrive, live };
     for (const sp of ch.spots) {
       const def = defs(sp.id);
       const { geo, size } = this._objGeo(def);
@@ -464,8 +579,9 @@ export class Engine {
       ghost.visible = !built;
       group.add(mesh, ghost);
       this.obj.add(group);
-      const s = { id: sp.id, group, mesh, ghost, k, h: sp.h, foot: Math.max(size.x, size.z) * k };
+      const s = { id: sp.id, def, group, mesh, ghost, k, h: sp.h, foot: Math.max(size.x, size.z) * k };
       this.world.spots.push(s);
+      if (built && sp.id !== arrive) this._makeLive(s);
       const foot = Math.max(size.x, size.z) * k;
       if (built && sp.id !== arrive) this._replayMarker(s);
       if (sp.id === next && !built) this.world.marker = this._marker(group, sp.h, foot);
@@ -516,6 +632,49 @@ export class Engine {
     this.resize();
   }
 
+  // A finished object in its world keeps performing its completion animation. The world normally draws
+  // it as one merged mesh; for the animation it gets its separate parts back (cached per object).
+  _liveParts(def) {
+    this.liveParts ??= new Map();
+    if (this.liveParts.has(def.id)) return this.liveParts.get(def.id);
+    const plan = Engine.build(def);
+    const box = new THREE.Box3();
+    const core = plan.coreG.done();
+    if (core.attributes.position.count) { core.computeBoundingBox(); box.union(core.boundingBox); this.keep.add(core); }
+    const parts = plan.steps.flat().map(p => {
+      p.lines?.dispose();
+      p.geo.computeBoundingBox();
+      box.union(p.geo.boundingBox);
+      const pos = p.geo.boundingBox.getCenter(V());
+      p.geo.translate(-pos.x, -pos.y, -pos.z);   // centred like the level's parts, so spins turn about the part
+      this.keep.add(p.geo);
+      return { name: p.name, geo: p.geo, pos };
+    });
+    const c = box.getCenter(V());
+    const out = { core: core.attributes.position.count ? core : null, parts, offset: V().set(-c.x, -box.min.y, -c.z) };
+    this.liveParts.set(def.id, out);
+    return out;
+  }
+  _makeLive(s) {
+    const make = this.world?.live;
+    if (!make || s.live || this.reducedMotion.matches) return;
+    const L = this._liveParts(s.def);
+    const holder = new THREE.Group();
+    holder.scale.setScalar(s.k);
+    const inner = new THREE.Group();
+    inner.position.copy(L.offset);
+    holder.add(inner);
+    const add = (geo, pos) => { const m = new THREE.Mesh(geo, this.mat); if (pos) m.position.copy(pos); m.castShadow = m.receiveShadow = true; inner.add(m); return m; };
+    if (L.core) add(L.core);
+    const slots = L.parts.map(p => ({ name: p.name, mesh: add(p.geo, p.pos) }));
+    const size = this._objGeo(s.def).size;
+    const anim = make({ obj: inner, slots, root: holder, size: Math.max(size.x, size.y, size.z), mat: this.mat }, s.def);
+    if (!anim) return;
+    s.group.add(holder);
+    s.mesh.visible = false;
+    s.live = { holder, inner, t: 0, ...anim };
+  }
+
   // a soft, glowing ring on the floor around the next object to build (pulses gently)
   _marker(group, h, foot) {
     const r = Math.max(0.35, foot * 0.62);
@@ -527,14 +686,26 @@ export class Engine {
     return ring;
   }
 
-  // Completed objects have a static, thinner ring to distinguish them from the pulsing next marker.
+  // Completed objects sit on a soft dashed outline (the pulsing yellow ring marks the next one).
   _replayMarker(spot) {
     const size = spot.mesh.geometry.boundingBox.getSize(V()).multiplyScalar(spot.k);
+    this.dashTex ??= (() => {
+      const n = 256, cv = document.createElement('canvas');
+      cv.width = cv.height = n;
+      const c = cv.getContext('2d'), w = n * 0.055, r = n * 0.3, o = w;
+      c.strokeStyle = '#ffffff'; c.lineWidth = w; c.lineCap = 'round';
+      c.setLineDash([n * 0.2, n * 0.12]);
+      c.beginPath(); c.roundRect(o, o, n - 2 * o, n - 2 * o, r); c.stroke();
+      const tex = new THREE.CanvasTexture(cv);
+      tex.anisotropy = 4;
+      return tex;
+    })();
     const material = this.replayMarkerMaterial ??= new THREE.MeshBasicMaterial({
-      color: 0x308ebe, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide,
+      map: this.dashTex, color: 0x3d9be0, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide,
     });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40).rotateX(-Math.PI / 2), material);
-    ring.scale.set(Math.max(0.22, size.x * 0.61), 1, Math.max(0.18, size.z * 0.64));
+    if (!this.dashGeo) { this.dashGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.keep.add(this.dashGeo); }
+    const ring = new THREE.Mesh(this.dashGeo, material);
+    ring.scale.set(Math.max(0.5, size.x * 1.22 + 0.22), 1, Math.max(0.45, size.z * 1.22 + 0.22));
     ring.position.y = 0.055; // clear floor and shelf surfaces
     ring.renderOrder = 3;
     spot.group.add(ring);
@@ -560,7 +731,7 @@ export class Engine {
       mesh.position.y = 0;
       ghost.visible = false;
       this._replayMarker(s);
-      this.tween(progression.landingBounce, t => { const q = Math.sin(t * Math.PI) * (1 - t); mesh.scale.set(k * (1 + 0.12 * q), k * (1 - 0.14 * q), k * (1 + 0.12 * q)); }, () => mesh.scale.setScalar(k));
+      this.tween(progression.landingBounce, t => { const q = Math.sin(t * Math.PI) * (1 - t); mesh.scale.set(k * (1 + 0.12 * q), k * (1 - 0.14 * q), k * (1 + 0.12 * q)); }, () => { mesh.scale.setScalar(k); if (this.world === world) this._makeLive(s); });
       s.group.updateWorldMatrix(true, true);
       this._burst(s.group.getWorldPosition(V()).add(V().set(0, s.h * 0.5, 0)), Math.max(0.4, s.h * 0.35));
       this.cb.onArrive && this.cb.onArrive(s.id);
@@ -619,13 +790,14 @@ export class Engine {
     if (this.mode !== 'world' || !this.fitPts) return null;
     this._placeCam();
     const rect = this.canvas.getBoundingClientRect();
-    let x0 = Infinity, x1 = -Infinity;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const p of this.fitPts) {
       const v = p.clone().add(this.center).project(this.cam);
-      const x = rect.left + (v.x + 1) / 2 * rect.width;
+      const x = rect.left + (v.x + 1) / 2 * rect.width, y = rect.top + (1 - v.y) / 2 * rect.height;
       if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
-    return { left: x0, right: x1 };
+    return { left: x0, right: x1, top: y0, bottom: y1 };
   }
 
   // CSS pixel position of a world object, or null
@@ -652,8 +824,10 @@ export class Engine {
     const rect = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2((x - rect.left) / rect.width * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1), this.cam);
     this.ray.far = Infinity;
-    const hit = this.ray.intersectObjects(this.world.spots.map(s => s.mesh.visible ? s.mesh : s.ghost), false)[0];
-    return hit ? this.world.spots.find(s => s.mesh === hit.object || s.ghost === hit.object)?.id ?? null : null;
+    const hit = this.ray.intersectObjects(this.world.spots.map(s => s.live ? s.live.inner : s.mesh.visible ? s.mesh : s.ghost), true).find(h => h.object.isMesh);
+    if (!hit) return null;
+    for (let o = hit.object; o; o = o.parent) { const spot = this.world.spots.find(s => s.group === o); if (spot) return spot.id; }
+    return null;
   }
 
   // ---------- camera ----------
@@ -1093,6 +1267,7 @@ export class Engine {
   _frame(dt, elapsed = dt) {
     this.time += dt;
     if (this.alive) this.alive(dt);
+    if (this.mode === 'world') for (const s of this.world?.spots ?? []) if (s.live) { s.live.t += dt; s.live.update(s.live.t); s.live.step(dt); }
     for (let i = this.tweens.length - 1; i >= 0; i--) {
       const tw = this.tweens[i];
       tw.t += (this.world?.cinematic || this.world?.entry ? elapsed : dt) / tw.dur;

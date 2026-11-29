@@ -6,7 +6,7 @@ import { audio } from './audio.js';
 import { completionSfxReady, prepareCompletionSfx, stopCompletionSfx } from './completion-sfx.js';
 import { poki } from './poki.js';
 import { celebrate, stopConfetti } from './confetti.js';
-import { startAlive } from './alive.js';
+import { startAlive, createAlive, hasAlive } from './alive.js';
 import { chapters, chapterOf } from './chapters.js';
 import { detectLanguage, languages, loadLanguage, localize } from './i18n.js?object-complete';
 import { progression } from './progression.js';
@@ -120,6 +120,7 @@ function setBg(bg) {
 const sideCard = matchMedia('(orientation: landscape) and (max-height: 560px)');   // short-landscape World Complete layout
 const wide = matchMedia('(min-aspect-ratio: 5/4)');   // matches the CSS for the two-column home screen
 const portraitCompletion = matchMedia('(orientation: portrait) and (max-width: 640px)');
+const portraitHome = matchMedia('(orientation: portrait)');
 function completionBottom(container, sheet, badge) {
   const cardTop = $(container).getBoundingClientRect().top + $(sheet).offsetTop;
   const badgeOverhang = Math.max(0, -parseFloat(getComputedStyle($(badge)).marginTop));
@@ -131,29 +132,26 @@ function layout() {
   if ($('home').classList.contains('hidden') && $('hud').classList.contains('hidden')) return;   // mid-switch: nothing to measure
   engine.portraitShowcase = false;
   if (!$('home').classList.contains('hidden')) {
-    // wide screens: the world fills the left column, framed between its arrows
-    if (wide.matches) {
-      const hero = $('hero').getBoundingClientRect();
-      const brand = $('brand').getBoundingClientRect();
-      document.documentElement.style.setProperty('--brandB', Math.round(brand.bottom + 8) + 'px');
-      engine.setPad(Math.max(16, hero.top + 8), Math.max(16, H - hero.bottom + 8), hero.left + 2, innerWidth - hero.right + 2);   // the arrows may overlap the world's side corners
-      placeArrows();
-      return;
-    }
-    const side = getComputedStyle($('brand')).position === 'absolute';   // short landscape: title sits top-left
-    const top = side ? 12 : Math.max($('brand').getBoundingClientRect().bottom, $('wProg').getBoundingClientRect().bottom) + 4;
+    // one centred column: the world on top, then its name, progress bar and button
+    const top = Math.max(12, $('hSet').getBoundingClientRect().top);
     // World Complete card: keep the whole finished world in view beside / above it
     if (!$('wdone').classList.contains('hidden')) {
-      if (sideCard.matches) return engine.setPad(top, 16, 0, innerWidth - $('wdone').getBoundingClientRect().left + 8);
+      if (sideCard.matches || wide.matches) return engine.setPad(top, 16, 0, innerWidth - $('wdone').getBoundingClientRect().left + 8);
       if (portraitCompletion.matches) {
         return engine.setPad(top, completionBottom('wdone', 'wsheet', 'wGlobe'), 0, 0, progression.showcaseReframe);
       }
       const panelHeight = H - $('wdone').getBoundingClientRect().top;
       return engine.setPad(top, panelHeight - 30);
     }
-    // Leave room between the diorama and the world name.
-    const bottom = H - $('chap').getBoundingClientRect().top + 6;
-    engine.setPad(top, bottom);
+    // the diorama's front corner may tuck just behind the world name, as in the design. On wide screens
+    // the world also rides up: its framing leaves ~30px of empty sky above it, which the name can use instead.
+    const name = $('chapName').getBoundingClientRect();
+    const lift = wide.matches ? 30 : 0;
+    const bottom = H - (name.height ? name.top + name.height * (wide.matches ? 0.2 : 0.75) : $('chap').getBoundingClientRect().top);
+    // phones (portrait): the room is limited by the screen's width and leaves big empty bands above and
+    // below, so let it run past the side edges (its back walls crop a little) and fill the height instead
+    const side = portraitHome.matches ? -Math.round(innerWidth * 0.36) : 0;
+    engine.setPad(top - lift, bottom, side, side);
     placeArrows();
     return;
   }
@@ -193,7 +191,7 @@ function clearLandingEntrance() {
 engine.cb.onDrop = id => {
   if (arriving !== id) return;
   const chapter = chapterOf(id);
-  if (chapterDone(chapter)) { worldComplete(chapter); return; }
+  if (chapterDone(chapter)) return;   // celebrated once it lands (onArrive)
   document.body.classList.add('landingReady');
   if (reduced.matches) return;
   const frames = [{ opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1 }];
@@ -228,6 +226,8 @@ function showWorld(c, { arrive = null, quick = false, entering = false } = {}) {
     isDone: built,
     next: open && !arrive && !entering ? nextInChapter(c) : null,
     arrive, quick,
+    // finished objects keep performing their completion animation in the world
+    live: (ctx, def) => hasAlive(def.id) ? createAlive(ctx, def) : null,
   });
   updateWorldUi();
   layout();
@@ -241,28 +241,66 @@ function updateWorldUi() {
   $('chapName').textContent = name;
   $('worldLock').classList.toggle('hidden', open);
   $('chap').classList.toggle('locked', !open);
-  $('chapProgT').textContent = t('chapterProgress', { n: chapterCount(c), total: ch.objects.length });
+  // while the object just built is still dropping in, the bar holds the old count, then fills when it lands
+  const landing = arriving && chapterOf(arriving) === c && built(arriving) ? 1 : 0;
+  const count = chapterCount(c) - landing, total = ch.objects.length;
+  $('chapProgT').textContent = `${count}/${total}`;
+  $('chapProg').setAttribute('aria-label', t('chapterProgress', { n: count, total }));
+  $('chapProg').style.setProperty('--fill', (count / total * 100) + '%');
   $('wProgT').textContent = t('worldsDone', { n: chapters.filter((_, k) => chapterDone(k)).length, total: chapters.length });
-  $('chap').classList.toggle('complete', chapterCount(c) === ch.objects.length);
+  $('chap').classList.toggle('complete', count === total);
   $('chap').setAttribute('aria-label', open ? name : t('worldLocked', { name }));
   $('cPrev').classList.toggle('off', c === 0);
   $('cNext').classList.toggle('off', c === chapters.length - 1);
   updatePlayLabel();
+  updatePeeks();
 }
+
+// the neighbouring worlds sit small beside the current one (pictures rendered once per world and progress)
+const peekCache = new Map();
+const peekKey = k => k + ':' + chapterCount(k);
+const hasWorld = k => k >= 0 && k < chapters.length;
+function peekOf(k) {   // { url, box }: box is where the diorama sits inside the picture
+  const key = peekKey(k);
+  if (!peekCache.has(key)) peekCache.set(key, engine.worldPeek(chapters[k], { defs: defOf, isDone: built }));
+  return peekCache.get(key);
+}
+const idle = cb => typeof requestIdleCallback === 'function' ? requestIdleCallback(cb, { timeout: 400 }) : setTimeout(cb, 60);
+let peekJob = 0;
+function updatePeeks() {
+  const c = selCh, job = ++peekJob;
+  if (!wide.matches) { $('peekL').removeAttribute('src'); $('peekR').removeAttribute('src'); return; }
+  for (const [id, k] of [['peekL', c - 1], ['peekR', c + 1]]) {
+    const img = $(id);
+    if (!hasWorld(k)) { img.removeAttribute('src'); continue; }
+    if (peekCache.has(peekKey(k))) { img.src = peekCache.get(peekKey(k)).url; continue; }
+    img.removeAttribute('src');
+    idle(() => { if (job === peekJob && selCh === c) img.src = peekOf(k).url; });
+  }
+  // get the next pictures ready too, so the world after next is already there when the carousel turns
+  for (const k of [c + 2, c - 2, c]) if (hasWorld(k)) idle(() => { if (job === peekJob) peekOf(k); });
+}
+$('peekL').addEventListener('click', () => goChapter(-1));
+$('peekR').addEventListener('click', () => goChapter(1));
+wide.addEventListener('change', updatePeeks);
 
 function updatePlayLabel() {
   const c = selCh, open = chapterOpen(c), n = chapterCount(c), total = chapters[c].objects.length, next = nextInChapter(c);
   const play = $('play');
   const ongoing = ongoingChapter();
   const canResume = ongoing >= 0 && c !== ongoing;
-  $('resume').classList.toggle('hidden', !canResume);
-  if (canResume) $('resumeT').textContent = t('returnToWorld', { name: locale.chapterName(chapters[ongoing].id) });
+  // icons, not words: ▶ plays on (here, or back in the world in progress); ↻ rebuilds a finished world
+  const finished = open && (n === total || !next);
+  $('retry').classList.toggle('hidden', !(finished && canResume));
+  play.classList.toggle('replay', finished && !canResume);
   play.classList.toggle('locked', !open);
   play.setAttribute('aria-disabled', !open);
   $('playT').textContent = !open ? t('unlockHint', { name: locale.chapterName(chapters[c - 1].id) })
+    : finished && canResume ? t('returnToWorld', { name: locale.chapterName(chapters[ongoing].id) })
+    : finished ? t('buildAgain')
     : afterBuild && next ? t('buildObject', { name: locale.objectName(defOf(next)) })
-    : n === total || !next ? t('buildAgain')
     : n > 0 ? t('continueBuilding') : t('startBuilding');
+  play.setAttribute('aria-label', $('playT').textContent);
 }
 
 // overall progress (all 50 objects) is still counted, for unlocking and saves, but no longer shown
@@ -275,6 +313,15 @@ function placeArrows() {
   const nav = $('chapNav').style;
   if (!span) { nav.removeProperty('--navL'); nav.removeProperty('--navR'); return; }
   const gap = 14, w = $('cPrev').offsetWidth || 62, box = $('chapNav').getBoundingClientRect();
+  // the previous / next worlds: small, centred in the space left beside the arrows
+  // (a preview picture is about 1.2× as wide as the diorama inside it)
+  const hero = $('hero').getBoundingClientRect(), st = $('hero').style;
+  const sideL = span.left - hero.left - w - gap, sideR = hero.right - span.right - w - gap;
+  const pw = Math.max(0, Math.min((span.right - span.left) * 0.66, Math.min(sideL, sideR) * 1.08));
+  st.setProperty('--peekW', Math.round(pw) + 'px');
+  st.setProperty('--peekLX', Math.round(sideL / 2) + 'px');
+  st.setProperty('--peekRX', Math.round(sideR / 2) + 'px');
+  st.setProperty('--peekY', Math.round((engine.pad.top + innerHeight - engine.pad.bottom) / 2 - hero.top) + 'px');
   nav.setProperty('--navL', Math.max(4, span.left - box.left - w - gap) + 'px');
   nav.setProperty('--navR', Math.max(4, box.right - span.right - w - gap) + 'px');
 }
@@ -285,7 +332,8 @@ function followArrows(ms = 1400) {
   requestAnimationFrame(step);
 }
 
-function goChapter(d, { resume = false } = {}) {
+let settleTimer = 0;
+function goChapter(d, { resume = false, then = null } = {}) {
   const c = selCh + d;
   homeHand(false);
   if (c < 0 || c >= chapters.length) return;
@@ -293,13 +341,102 @@ function goChapter(d, { resume = false } = {}) {
   afterBuild = resume;
   arriving = null;
   hideWorldDone();
-  showWorld(c, { quick: resume });
-  if (resume) {
+  stopConfetti($('particles'));
+  hideReplayTip();
+  // the "tap to build again" hint waits until the new world has landed in the centre
+  const settled = () => { if (selCh !== c) return; if (!resume) showReplayTip(); then?.(); };
+  const swap = Math.abs(d) === 1 ? carouselSwap(d, settled) : null;
+  showWorld(c, { quick: resume || !!swap });
+  swap?.();
+  if (resume && !swap) {
     fadeIn($('c'), 230, 'ease-in-out');
     fadeIn($('chap'), 230, 'ease-in-out');
-    $('play').focus({ preventScroll: true });
-  } else showReplayTip();
+  }
+  if (resume) $('play').focus({ preventScroll: true });
+  // no slide to wait for: let the world settle on screen, then carry on
+  if (!swap) { clearTimeout(settleTimer); settleTimer = setTimeout(settled, reduced.matches ? 60 : 420); }
   requestAnimationFrame(zoomUi);
+}
+// Carousel switch: the big centre world slides aside and shrinks into a preview, while the neighbour
+// slides into the middle and grows. Pictures stand in for the 3D world during the move; they are framed
+// with the same lens as the 3D view and land exactly on the new world's on-screen size, so the real
+// world takes over with a soft cross-fade. Returns null (plain switch) when there is nothing to slide,
+// e.g. on narrow screens or with reduced motion.
+let swapDone = null;
+function carouselSwap(d, then = null) {
+  swapDone?.();
+  const span = engine.worldScreenSpan();
+  const inImg = $(d > 0 ? 'peekR' : 'peekL'), farImg = $(d > 0 ? 'peekL' : 'peekR');
+  const inPeek = hasWorld(selCh + d) ? peekCache.get(peekKey(selCh + d)) : null;
+  if (reduced.matches || !wide.matches || !span || !inPeek || !inImg.naturalWidth) return null;
+  const curPeek = peekOf(selCh);
+  // the picture's rectangle that puts its diorama exactly over a world spanning `sp` on screen
+  const over = (p, sp) => { const [x0, y0, x1] = p.box, w = (sp.right - sp.left) / (x1 - x0); return { x: sp.left - x0 * w, y: sp.top - y0 * w, w }; };
+  const rect = el => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width }; };
+  // a side slot, from the positions placeArrows() works out for the current world
+  const slot = left => {
+    const hero = $('hero').getBoundingClientRect(), cs = getComputedStyle($('hero'));
+    const w = parseFloat(cs.getPropertyValue('--peekW')) || 0, y = hero.top + (parseFloat(cs.getPropertyValue('--peekY')) || hero.height / 2);
+    const x = left ? hero.left + parseFloat(cs.getPropertyValue('--peekLX')) : hero.right - parseFloat(cs.getPropertyValue('--peekRX'));
+    return { x: x - w / 2, y: y - w / 2, w };
+  };
+  const ghost = (src, at) => {
+    const g = document.createElement('img');
+    g.className = 'peekGhost'; g.alt = ''; g.src = src;
+    Object.assign(g.style, { left: at.x + 'px', top: at.y + 'px', width: at.w + 'px' });
+    $('hero').insertBefore(g, $('chapNav'));
+    return g;
+  };
+  const move = (from, to) => `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.w / from.w})`;
+  const ms = 520, ease = 'cubic-bezier(.45, 0, .2, 1)';
+  const SOFT = `blur(${getComputedStyle(document.documentElement).getPropertyValue('--peekBlur').trim() || '3px'})`;   // side worlds are out of focus
+  const centre = over(curPeek, span), side = rect(inImg);
+  const out = ghost(curPeek.url, centre), inn = ghost(inPeek.url, side);
+  const ghosts = [out, inn];
+  if (farImg.naturalWidth) {   // the preview on the far side leaves the screen
+    const far = rect(farImg), gone = ghost(farImg.src, far);
+    ghosts.push(gone);
+    gone.animate([{ opacity: 0.8, filter: SOFT }, { filter: SOFT, transform: `translate(${d > 0 ? -far.w * 0.8 : far.w * 0.8}px, 0) scale(.7)`, opacity: 0 }], { duration: ms * 0.7, easing: ease, fill: 'forwards' });
+  }
+  $('hero').classList.add('swapping');
+  let timer = 0, frame = 0;
+  const finish = () => {
+    clearTimeout(timer); cancelAnimationFrame(frame);
+    swapDone = null;
+    engine.root.visible = true;
+    $('hero').classList.remove('swapping', 'settle');
+    for (const g of ghosts) g.remove();
+  };
+  swapDone = finish;
+  // runs once the new world is loaded: it stays hidden while the pictures move
+  return () => {
+    engine.root.visible = false;
+    // wait for the 3D view to frame the new world, then aim the pictures at its real size and place
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => {
+      placeArrows();
+      const sp = engine.worldScreenSpan();
+      const target = sp ? over(inPeek, sp) : centre, aside = slot(d > 0);
+      out.animate([{ opacity: 1, filter: 'blur(0px)' }, { transform: move(centre, aside), opacity: 0.8, filter: SOFT }], { duration: ms, easing: ease, fill: 'forwards' });
+      inn.animate([{ opacity: 0.8, filter: SOFT }, { transform: move(side, target), opacity: 1, filter: 'blur(0px)' }], { duration: ms, easing: ease, fill: 'forwards' });
+      // the world after next slides in from the edge to take the emptied side slot
+      const next = hasWorld(selCh + d) ? peekCache.get(peekKey(selCh + d)) : null;
+      if (next) {
+        const at = slot(d < 0), from = { ...at, x: at.x + (d > 0 ? at.w * 0.8 : -at.w * 0.8) };
+        const come = ghost(next.url, from);
+        ghosts.push(come);
+        come.animate([{ opacity: 0, transform: 'scale(.8)', filter: SOFT }, { transform: move(from, at), opacity: 0.8, filter: SOFT }], { duration: ms, easing: ease, fill: 'forwards' });
+      }
+      timer = setTimeout(() => {
+        engine.root.visible = true;
+        // the real previews take over exactly where the side pictures landed (no fade, so no flicker)
+        $('hero').classList.add('settle');
+        $('hero').classList.remove('swapping');
+        for (const g of ghosts) if (g !== inn) g.remove();
+        requestAnimationFrame(() => $('hero').classList.remove('settle'));
+        inn.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).onfinish = () => { finish(); then?.(); };
+      }, ms);
+    }); });
+  };
 }
 $('cPrev').onclick = () => goChapter(-1);
 $('cNext').onclick = () => goChapter(1);
@@ -308,11 +445,19 @@ $('resume').onclick = () => {
   if (ongoing >= 0 && ongoing !== selCh) goChapter(ongoing - selCh, { resume: true });
 };
 
-// Start / Continue / Build Next / Build Again: the next unbuilt object (or the first, to rebuild a finished world)
+// ▶ builds the next unbuilt object here; in a finished world it carries on in the world in progress
+// (or, when every world is done, rebuilds this one). ↻ rebuilds a finished world from its first object.
 $('play').onclick = () => {
   if (!chapterOpen(selCh)) { audio.init(); audio.tap(); const p = $('play'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); return; }
-  diveInto(nextInChapter(selCh) ?? chapters[selCh].objects[0]);
+  const ongoing = ongoingChapter(), next = nextInChapter(selCh);
+  // a finished world: slide over to the world in progress, then fly straight into its next object
+  if (!next && ongoing >= 0 && ongoing !== selCh) {
+    const target = nextInChapter(ongoing), world = ongoing;
+    return goChapter(ongoing - selCh, { resume: true, then: () => { if (target && selCh === world) diveInto(target); } });
+  }
+  diveInto(next ?? chapters[selCh].objects[0]);
 };
+$('retry').onclick = () => diveInto(chapters[selCh].objects[0]);
 
 // Point out a completed object when revisiting a world outside the current build.
 let replayTipFrame = 0, replayTipTimer = 0;
@@ -730,7 +875,7 @@ engine.cb.onArrive = id => {
   const c = chapterOf(id);
   updateWorldUi();
   $('chap').classList.remove('pop'); void $('chap').offsetWidth; $('chap').classList.add('pop');
-  if (chapterDone(c)) return;
+  if (chapterDone(c)) return worldComplete(c);
   const next = nextInChapter(c);
   const world = engine.world;
   const stillArriving = () => engine.world === world && !starting;
@@ -754,82 +899,30 @@ engine.cb.onArrive = id => {
 };
 
 let globeFrame;
-
-function startGlobe() {
-  const canvas = $('wGlobe').querySelector('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  cancelAnimationFrame(globeFrame);
-  const center = canvas.width / 2, radius = center - 1;
-  const gold = ctx.createRadialGradient(center * .64, center * .47, 2, center, center, radius);
-  gold.addColorStop(0, '#fff9ce');
-  gold.addColorStop(.54, '#ffda52');
-  gold.addColorStop(1, '#e99b15');
-  const started = performance.now();
-  function draw(now) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = gold;
-    ctx.beginPath();
-    ctx.arc(center, center, radius, 0, Math.PI * 2);
-    ctx.fill();
-    const yaw = (now - started) / 3900;
-    const tilt = .24;
-    ctx.strokeStyle = 'rgba(145, 80, 0, .40)';
-    ctx.lineWidth = 2;
-    // Orthographic sphere projection. Draw only the near hemisphere.
-    function line(latitude, longitude) {
-      ctx.beginPath();
-      let visibleBefore = false;
-      for (let i = 0; i <= 72; i++) {
-        const lat = latitude(i / 72), lon = longitude(i / 72) + yaw;
-        const x = Math.cos(lat) * Math.sin(lon);
-        const depth = Math.cos(lat) * Math.cos(lon);
-        const y = Math.sin(lat);
-        const visible = depth * Math.cos(tilt) - y * Math.sin(tilt) >= 0;
-        if (visible) {
-          const px = center + x * radius;
-          const py = center - (y * Math.cos(tilt) + depth * Math.sin(tilt)) * radius;
-          if (visibleBefore) ctx.lineTo(px, py);
-          else ctx.moveTo(px, py);
-        }
-        visibleBefore = visible;
-      }
-      ctx.stroke();
-    }
-    for (const lat of [-.92, -.48, 0, .48, .92]) line(() => lat, t => t * Math.PI * 2);
-    for (let i = 0; i < 10; i++) line(t => Math.PI * (t - .5), () => i * Math.PI / 5);
-    if (!reduced.matches && !$('wdone').classList.contains('hidden')) globeFrame = requestAnimationFrame(draw);
-  }
-  draw(started);
-}
-
 // ---------- a whole world finished ----------
+// No card: we stay on Home with the finished world in the middle; the bar has just filled up green,
+// confetti rains over the world, and ▶ (on to the next world) and ↻ (rebuild this one) come back.
 function worldComplete(c) {
   homeHand(false);
   afterBuild = false;
-  updatePlayLabel();
-  engine.worldShowcase(true);
+  updateWorldUi();
   const world = engine.world;
-  $('wName').textContent = locale.chapterName(chapters[c].id);
-  const last = c === chapters.length - 1;
-  $('bWorldNext').classList.toggle('hidden', last);
-  $('wTitle').textContent = t(last ? 'allWorlds' : 'worldComplete');
   setTimeout(() => {
     if (engine.world !== world || starting || $('home').classList.contains('hidden')) return;
-    document.body.classList.add('worldDone');
-    document.body.classList.remove('autoProgress', 'landingReady');
-    fadeIn($('wdone'), 220);
-    startGlobe();
+    clearLandingEntrance();
+    if (!reduced.matches) for (const control of landingControls) control.animate([{ opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1 }], { duration: progression.landingCta * 1000, easing: 'ease-out' });
     audio.win();
-    celebrate($('particles'), { world: true });
-    layout(); zoomUi(); hugArrows();
+    buzz([20, 50, 30]);
+    zoomUi();
+    $('play').focus({ preventScroll: true });
+    // as soon as the confetti is over, slide on to the next world (unless the player already moved on)
+    celebrate($('particles'), { world: true }).then(() => setTimeout(() => {
+      const home = $('home');
+      if (selCh !== c || engine.world !== world || starting || inLevel || home.classList.contains('hidden') || home.classList.contains('diving')) return;
+      if (!$('settings').classList.contains('hidden') || c + 1 >= chapters.length || !chapterOpen(c + 1)) return;
+      goChapter(1);
+    }, reduced.matches ? 1200 : 0));
   }, progression.worldCompleteDelay * 1000);
-}
-// while the finished world slowly turns behind the World Complete card, keep its arrows beside it
-function hugArrows() {
-  if (!document.body.classList.contains('worldDone')) return;
-  placeArrows();
-  requestAnimationFrame(hugArrows);
 }
 function hideWorldDone() { cancelAnimationFrame(globeFrame); $('wdone').classList.add('hidden'); document.body.classList.remove('worldDone'); engine.worldShowcase(false); layout(); }
 $('wHome').onclick = () => { audio.tap(); showHome({ chapter: selCh }); };
@@ -992,10 +1085,14 @@ function updatePlaced(n, total) {
 function updateCompletion() {
   const lv = levels[cur];
   const world = chapters[chapterOf(lv.id)];
-  $('dCount').textContent = t('objectComplete', {
-    n: world.objects.filter(id => save.done[id]).length,
-    total: world.objects.length,
-  });
+  // the world's progress as Home's green pill: it fills up by the object just built as the card appears
+  const n = world.objects.filter(id => save.done[id]).length, total = world.objects.length;
+  const count = $('dCount');
+  count.setAttribute('role', 'img');
+  count.setAttribute('aria-label', t('objectComplete', { n, total }));
+  count.innerHTML = `<span class="dTrack" aria-hidden="true"><i></i></span><span class="dT" aria-hidden="true">${n}/${total}</span>`;
+  count.style.setProperty('--from', ((replaying ? n : n - 1) / total * 100) + '%');
+  count.style.setProperty('--to', (n / total * 100) + '%');
   $('dName').textContent = locale.objectName(lv);
 }
 

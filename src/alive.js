@@ -31,22 +31,45 @@ const glyphTex = ch => canvasTex('g' + ch, x => {
 const puffGeo = new THREE.IcosahedronGeometry(1, 2);
 
 export function startAlive(engine, def, { sound = false, duration, complete } = {}) {
+  if (!ANIM[def.id]) return false;
+  if (engine.fxGroup) engine.root.remove(engine.fxGroup);
+  const size = engine.size ? Math.max(engine.size.x, engine.size.y, engine.size.z) : 3;
+  const live = createAlive({ obj: engine.obj, slots: engine.slots, root: engine.root, size, mat: engine.mat }, def);
+  engine.fxGroup = live.layer;
+  engine.disposeAliveMaterials = live.dispose;
+  const playCues = sound ? completionSfxTrack(def.id, duration) : null;
+  let t = 0;
+  engine.alive = dt => {
+    t += dt;
+    live.update(t); playCues?.(t); live.step(dt);
+    if (complete && t >= duration) {
+      engine.alive = null;
+      queueMicrotask(complete);
+    }
+  };
+  return true;
+}
+
+// does this object have a completion animation?
+export const hasAlive = id => !!ANIM[id];
+
+// The animation itself, for any object made of named part meshes: `obj` holds the parts (in the
+// object's own modelling coordinates), `root` holds the particle layer. Used by the level (above) and
+// by finished objects in their world, which keep performing it on a loop.
+export function createAlive({ obj, slots, root, size, mat }, def) {
   const setup = ANIM[def.id];
-  if (!setup) return false;
-  const obj = engine.obj, fx = [];
+  const fx = [];
   // particles live in their own layer beside the object, not inside it: once released, a water drop
   // or a puff of steam keeps falling or rising on its own instead of swinging along as the object moves
-  if (engine.fxGroup) engine.root.remove(engine.fxGroup);
-  const layer = engine.fxGroup = new THREE.Group();
-  engine.root.add(layer);
+  const layer = new THREE.Group();
+  root.add(layer);
   const toLayer = p => { obj.updateWorldMatrix(true, false); return layer.worldToLocal(obj.localToWorld(p)); };
-  const size = engine.size ? Math.max(engine.size.x, engine.size.y, engine.size.z) : 3;
   const base = m => (m.userData.base ||= { p: m.position.clone(), q: m.quaternion.clone() });
   const q = new THREE.Quaternion();
 
   const A = {
-    part: n => engine.slots.find(s => s.name === n)?.mesh,
-    parts: (...names) => engine.slots.filter(s => names.includes(s.name)).map(s => s.mesh),
+    part: n => slots.find(s => s.name === n)?.mesh,
+    parts: (...names) => slots.filter(s => names.includes(s.name)).map(s => s.mesh),
     whole: obj,
     // set a mesh (or the whole object) to: rotated `angle` about `axis` through `pivot`, then moved by `offset`
     pose(m, { pivot, axis = [0, 1, 0], angle = 0, offset = [0, 0, 0] } = {}) {
@@ -128,23 +151,13 @@ export function startAlive(engine, def, { sound = false, duration, complete } = 
   const existingChildren = new Set(obj.children);
   const update = setup(A);
   const addedChildren = obj.children.filter(child => !existingChildren.has(child));
-  engine.disposeAliveMaterials = () => {
+  const dispose = () => {
     for (const particle of layer.children) particle.material.dispose();
     for (const child of addedChildren) {
-      if (child.material && child.material !== engine.mat) child.material.dispose();
+      if (child.material && child.material !== mat) child.material.dispose();
     }
   };
-  const playCues = sound ? completionSfxTrack(def.id, duration) : null;
-  let t = 0;
-  engine.alive = dt => {
-    t += dt;
-    update(t); playCues?.(t); stepFx(dt);
-    if (complete && t >= duration) {
-      engine.alive = null;
-      queueMicrotask(complete);
-    }
-  };
-  return true;
+  return { layer, update, step: stepFx, dispose };
 }
 
 // ---------- reusable behaviours ----------
