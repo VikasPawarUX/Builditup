@@ -1,18 +1,19 @@
 // Game flow and UI: home screen, level HUD, parts tray, completion, settings, saving, Poki events.
-import { Engine } from './engine.js?v=camera-assist';
-import { popCss } from './style.js';
-import { levels } from './levels.js?v=camera-assist';
-import { audio } from './audio.js?v=next-click';
-import { completionSfxReady, prepareCompletionSfx, stopCompletionSfx } from './completion-sfx.js?v=popcorn';
+import { Engine } from './engine.js?v=resume-next';
+import { popCss } from './style.js?v=release-check';
+import { levels } from './levels.js?v=resume-next';
+import { audio } from './audio.js?v=object-celebration';
+import { completionSfxReady, prepareCompletionSfx, stopCompletionSfx } from './completion-sfx.js?v=resume-next';
 import { poki } from './poki.js';
 import { celebrate, stopConfetti } from './confetti.js';
-import { startAlive, createAlive, hasAlive } from './alive.js?v=popcorn';
-import { chapters, chapterOf } from './chapters.js?v=popcorn';
-import { detectLanguage, languages, loadLanguage, localize } from './i18n.js?v=part-labels';
-import { progression } from './progression.js?v=popcorn';
+import { startAlive, createAlive, hasAlive } from './alive.js?v=resume-next';
+import { chapters, chapterOf } from './chapters.js?v=resume-next';
+import { detectLanguage, languages, loadLanguage, localize } from './i18n.js?v=resume-next';
+import { progression } from './progression.js?v=resume-next';
+import { celebrationRays } from './rays.js?v=resume-next';
 
 const $ = id => document.getElementById(id);
-const qs = new URLSearchParams(location.search);
+const qs = new URLSearchParams(document.documentElement.hasAttribute('data-poki-build') ? '' : location.search);
 const KEY = 'builditup.v1';
 // between-level ads: only when the Poki SDK is loaded AND the page opts in (./build.sh ads sets data-ads="on")
 const ADS = !!window.PokiSDK && document.documentElement.dataset.ads === 'on';
@@ -20,6 +21,7 @@ const ADS = !!window.PokiSDK && document.documentElement.dataset.ads === 'on';
 const save = { done: {}, music: true, sfx: true, haptics: true };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+if (!save.done || typeof save.done !== 'object') save.done = {};
 // progress is kept per object id, so the level order can change without mixing up what's been built.
 // Older saves listed finished levels by position in the original order: convert those once.
 if (Array.isArray(save.done)) {
@@ -47,11 +49,31 @@ if (save.done.suitcase && !save.done.popcornmachine) {
   save.done.popcornmachine = true;
   persist();
 }
+if (save.done.table && !save.done.musicbox) {
+  save.done.musicbox = true;
+  persist();
+}
+if (save.done.helmet && !save.done.rccar) {
+  save.done.rccar = true;
+  persist();
+}
+if (save.done.airpump && !save.done.extinguisher) {
+  save.done.extinguisher = true;
+  persist();
+}
+if (save.done.skateboard && !save.done.mountainboard) {
+  save.done.mountainboard = true;
+  persist();
+}
+// Creative Studio's first two objects were replaced: the Drum Kit and 3D Printer take over their progress.
+for (const [old, now] of [['easel', 'drumkit'], ['palette', 'printer3d']]) {
+  if (save.done[old] && !save.done[now]) { save.done[now] = true; persist(); }
+}
 save.language = detectLanguage(save.language, navigator.languages?.length ? navigator.languages : [navigator.language || 'en']);
 let locale = localize('en');
 const t = (key, values) => locale.t(key, values);
-const guidedObjects = new Set(['chair', 'table', 'lamp']);
-const assistedObjects = new Set(['table', 'lamp', 'chair', 'clock', 'bookshelf', 'vacuum', 'sofa', 'fishtank', 'tvstand', 'tv', 'skateboard', 'scooter', 'bicycle']);
+const guidedObjects = new Set([chapters[0].objects[0]]);
+const assistedObjects = new Set(['musicbox', 'lamp', 'chair', 'clock', 'bookshelf', 'vacuum', 'sofa', 'fishtank', 'tvstand', 'tv', 'mountainboard', 'scooter', 'bicycle']);
 const isDone = i => !!(levels[i] && save.done[levels[i].id]);
 const levelIndex = id => levels.findIndex(l => l.id === id);
 const defOf = id => levels[levelIndex(id)];
@@ -87,6 +109,7 @@ try {
   throw error;
 }
 if (qs.has('debug')) window.engine = engine;
+const rays = celebrationRays(engine, $('rays'));
 let cur = -1, steps = [], placedCount = 0, inLevel = false, starting = false, playedOnce = false, selCh = currentChapter();
 let lastAct = 0, replaying = false, rebuildingWorld = false;
 const nextAfter = id => {
@@ -110,7 +133,7 @@ function cancelProgression() {
 }
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const canBuzz = 'vibrate' in navigator && window.self === window.top;
+const canBuzz = typeof navigator.vibrate === 'function' && navigator.maxTouchPoints > 0 && window.self === window.top;
 const buzz = pattern => { if (save.haptics && canBuzz && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(pattern); } catch (e) {} };
 
 function fadeIn(el, ms = 300, easing = 'ease-out') {
@@ -240,6 +263,9 @@ function showWorld(c, { arrive = null, quick = false, entering = false } = {}) {
     isDone: built,
     next: open && !arrive && !entering ? nextInChapter(c) : null,
     arrive, quick,
+    canShine: open ? () => !starting && !inLevel && !arriving
+      && !$('home').classList.contains('hidden') && !$('worldActions').inert
+      && $('settings').classList.contains('hidden') : null,
     // finished objects keep performing their completion animation in the world
     live: (ctx, def) => hasAlive(def.id) ? createAlive(ctx, def) : null,
   });
@@ -298,6 +324,12 @@ $('peekL').addEventListener('click', () => goChapter(-1));
 $('peekR').addEventListener('click', () => goChapter(1));
 wide.addEventListener('change', updatePeeks);
 
+// a finished world while another is still in progress: ▶ goes back there and builds its next object
+function resumesElsewhere(c) {
+  const ongoing = ongoingChapter();
+  return chapterOpen(c) && !nextInChapter(c) && ongoing >= 0 && c !== ongoing;
+}
+
 function updatePlayLabel() {
   const c = selCh, open = chapterOpen(c), n = chapterCount(c), total = chapters[c].objects.length, next = nextInChapter(c);
   const play = $('play');
@@ -307,6 +339,7 @@ function updatePlayLabel() {
   const finished = open && (n === total || !next);
   $('retry').classList.toggle('hidden', !(finished && canResume));
   play.classList.toggle('replay', finished && !canResume);
+  play.classList.toggle('resume', finished && canResume);   // shows the ▶▶ Next icon
   play.classList.toggle('locked', !open);
   play.setAttribute('aria-disabled', !open);
   $('playT').textContent = !open ? t('unlockHint', { name: locale.chapterName(chapters[c - 1].id) })
@@ -333,6 +366,7 @@ function placeArrows() {
   const sideL = span.left - hero.left - w - gap, sideR = hero.right - span.right - w - gap;
   const pw = Math.max(0, Math.min((span.right - span.left) * 0.66, Math.min(sideL, sideR) * 1.08));
   st.setProperty('--peekW', Math.round(pw) + 'px');
+  $('hero').classList.toggle('noPeek', pw < 96);   // zoomed in: no real room beside the world, so no sliver of a preview
   st.setProperty('--peekLX', Math.round(sideL / 2) + 'px');
   st.setProperty('--peekRX', Math.round(sideR / 2) + 'px');
   st.setProperty('--peekY', Math.round((engine.pad.top + innerHeight - engine.pad.bottom) / 2 - hero.top) + 'px');
@@ -345,11 +379,25 @@ function followArrows(ms = 1400) {
   const step = () => { placeArrows(); if (performance.now() < end) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
+// The previews and arrows are page elements drawn over the 3D view, so they must always sit beside the
+// world, never on it. Zoom (buttons, wheel, pinch) and turning change how wide the world is on screen:
+// re-place them whenever the framing changes (a preview shrinks away once there is no room beside it).
+let worldFrameKey = '';
+(function followWorldFrame() {
+  requestAnimationFrame(followWorldFrame);
+  if (engine.mode !== 'world' || $('home').classList.contains('hidden')) { worldFrameKey = ''; return; }
+  const p = engine.pad;
+  const key = [engine.zoom, engine.az, engine.pol, engine.target.x, engine.target.y, engine.target.z, p.top, p.bottom, p.left, p.right, innerWidth, innerHeight].map(n => (+n || 0).toFixed(4)).join();
+  if (key === worldFrameKey) return;
+  worldFrameKey = key;
+  placeArrows();
+})();
 
 let settleTimer = 0;
 function goChapter(d, { resume = false, then = null } = {}) {
   const c = selCh + d;
   homeHand(false);
+  hidePlayTip();
   if (c < 0 || c >= chapters.length) return;
   audio.init(); audio.tap();
   afterBuild = resume;
@@ -358,7 +406,7 @@ function goChapter(d, { resume = false, then = null } = {}) {
   stopConfetti($('particles'));
   hideReplayTip();
   // the "tap to build again" hint waits until the new world has landed in the centre
-  const settled = () => { if (selCh !== c) return; if (!resume) showReplayTip(); then?.(); };
+  const settled = () => { if (selCh !== c) return; if (!resume && !showContinueTip(c)) showReplayTip(); then?.(); };
   const swap = Math.abs(d) === 1 ? carouselSwap(d, settled) : null;
   showWorld(c, { quick: resume || !!swap });
   swap?.();
@@ -413,13 +461,19 @@ function carouselSwap(d, then = null) {
     gone.animate([{ opacity: 0.8, filter: SOFT }, { filter: SOFT, transform: `translate(${d > 0 ? -far.w * 0.8 : far.w * 0.8}px, 0) scale(.7)`, opacity: 0 }], { duration: ms * 0.7, easing: ease, fill: 'forwards' });
   }
   $('hero').classList.add('swapping');
-  let timer = 0, frame = 0;
+  let timer = 0, frame = 0, ended = false;
+  // Ends this swap once. Its pictures' animations are cancelled, not just detached: a removed picture's
+  // animation still runs, and its late finish used to end the NEXT swap too (showing the live world under
+  // that swap's sliding pictures and dropping its clean-up, so old pictures lingered over the new world).
   const finish = () => {
+    if (ended) return;
+    ended = true;
     clearTimeout(timer); cancelAnimationFrame(frame);
+    for (const g of ghosts) { g.getAnimations().forEach(a => a.cancel()); g.remove(); }
+    if (swapDone !== finish) return;   // a newer swap owns the view now
     swapDone = null;
     engine.root.visible = true;
     $('hero').classList.remove('swapping', 'settle');
-    for (const g of ghosts) g.remove();
   };
   swapDone = finish;
   // runs once the new world is loaded: it stays hidden while the pictures move
@@ -506,7 +560,68 @@ function showReplayTip() {
   replayTipTimer = setTimeout(hideReplayTip, 5000);
 }
 
-// tap an object in an open world to build it (built ones can be rebuilt any time)
+// A small tip above ▶. "Next World" once one of the first worlds is finished, to show the game goes on
+// (only the first two worlds: players know the way by then; never after the last one). "Continue" the
+// first time the player looks back at a finished world, where ▶ takes them back to the world in progress.
+// It stays until ▶ is pressed, the world changes or the player leaves Home (goChapter/diveInto/showHome).
+const NEXT_TIP_WORLDS = 2;
+let playTipFrame = 0, playTipTimer = 0;
+
+function hidePlayTip() {
+  clearTimeout(playTipTimer);
+  cancelAnimationFrame(playTipFrame);
+  playTipFrame = 0;
+  $('playTip').classList.add('hidden');
+}
+
+function showNextTip(c) {
+  if (c >= NEXT_TIP_WORLDS || c + 1 >= chapters.length || !chapterOpen(c + 1)) return;
+  showPlayTip('nextWorld', c);
+}
+
+// once only: returns whether it showed
+function showContinueTip(c) {
+  if (save.continueTip || !resumesElsewhere(c)) return false;
+  save.continueTip = true;
+  persist();
+  showPlayTip('continue', c);
+  return true;
+}
+
+function showPlayTip(key, c) {
+  const tip = $('playTip'), text = $('playTipText'), play = $('play'), world = engine.world;
+  text.dataset.i18nText = key;
+  text.textContent = t(key);
+  hideReplayTip();
+  function followButton() {
+    const home = $('home');
+    if (selCh !== c || engine.world !== world || starting || inLevel || home.classList.contains('hidden') || home.classList.contains('diving')) return hidePlayTip();
+    const r = play.getBoundingClientRect();
+    tip.classList.remove('hidden');
+    const half = tip.offsetWidth / 2, mid = r.left + r.width / 2;
+    let x = mid;
+    // the progress bar sits just above ▶: slide the bubble aside so the count stays readable
+    const count = $('chapProgT').getBoundingClientRect(), tick = $('chapProg').querySelector('.chk').getBoundingClientRect();
+    const left = tick.width ? Math.min(count.left, tick.left) : count.left, right = count.right;
+    if (count.bottom > r.top - 12 - tip.offsetHeight && x - half < right + 6 && x + half > left - 6) {
+      x = right + 6 + half;   // past the count, toward the end of the bar (the start, right to left)
+      if (document.dir === 'rtl') x = left - 6 - half;
+    }
+    // the arrow stays in the middle of the bubble, so the bubble itself must stay over ▶
+    x = Math.max(r.left + 24, Math.min(r.right - 24, x));
+    x = Math.max(half + 8, Math.min(innerWidth - half - 8, x));
+    tip.style.left = x + 'px';
+    tip.style.top = r.top + 'px';
+    tip.style.setProperty('--tip-arrow-x', '0px');
+    playTipFrame = requestAnimationFrame(followButton);
+  }
+  // a short beat first, so the player takes in the finished world before the hint appears
+  cancelAnimationFrame(playTipFrame);
+  clearTimeout(playTipTimer);
+  playTipTimer = setTimeout(() => { playTipFrame = requestAnimationFrame(followButton); }, 200);
+}
+
+// Tapping a world object uses the same unlock rules as the Build button.
 let tap0 = null;
 $('c').addEventListener('pointerdown', e => {
   hidePinchHint();
@@ -519,12 +634,13 @@ $('c').addEventListener('pointerup', e => {
   if (!t0 || t0.id !== e.pointerId || inLevel || $('home').classList.contains('hidden')) return;
   if (Math.hypot(e.clientX - t0.x, e.clientY - t0.y) > 8 || performance.now() - t0.t > 500) return;
   const id = engine.worldSpotAt(e.clientX, e.clientY);
-  if (!id || !chapterOpen(selCh)) return;
-  diveInto(id);
+  if (id) diveInto(id);
 });
 
 // Build pressed in a world: swoop into the object's spot, then open its assembly
 function diveInto(id, { rebuild = false } = {}) {
+  hidePlayTip();
+  if (chapterOf(id) !== selCh || !chapterOpen(selCh) || (!built(id) && id !== nextInChapter(selCh))) return;
   if (starting || inLevel || $('worldActions').inert || (arriving && !document.body.classList.contains('landingReady')) || !$('settings').classList.contains('hidden')) return;
   hidePinchHint();
   audio.init();
@@ -566,6 +682,7 @@ function diveInto(id, { rebuild = false } = {}) {
 
 let afterBuild = false;   // show the specific next object when resuming a world
 function showHome({ arrive = null, chapter = null, entering = false } = {}) {
+  hidePlayTip();
   rebuildingWorld = false;
   completionLevel = null;
   stopConfetti($('particles'));
@@ -651,13 +768,13 @@ function startLevel(i, { rebuild = false } = {}) {
   $('tray').classList.remove('hidden', 'out');
   showStep(0);
   layout();
-  // The first builds teach dragging with the existing animated hand.
+  // Teach dragging on the first build.
   hand(false);
   if (guidedObjects.has(lv.id) && !replaying) {
     const slots = engine.slots;
     setTimeout(() => {
       if (inLevel && engine.slots === slots && placedCount === 0 && !dragCard) hand(true);
-    }, 850);
+    }, 650);
   }
   if (continuing) audio.enterBuild();
   if (!document.body.classList.contains('booting')) poki.start();
@@ -696,6 +813,8 @@ function press(e, id, card) {
   audio.init();
   prepareCompletionSfx(levels[cur].id);
   press0 = { id, card, x: e.clientX, y: e.clientY, pointerId: e.pointerId, touch: e.pointerType !== 'mouse' };
+  lastAct = performance.now();
+  if (swiping) hand(false);
   if (e.pointerType === 'mouse') e.preventDefault();
 }
 function startDrag(e) {
@@ -740,13 +859,20 @@ engine.cb.onMiss = (id, hidden) => {
   audio.miss(); buzz(6);
   if (guidedObjects.has(levels[cur].id)) {
     if (!replaying && placedCount === 0) hand(true);
-  } else if (hidden) swipeHand(2);
+  }
+};
+engine.cb.onSnap = (index, last) => {
+  audio.snap?.(index);
+  buzz(14);
+  if (!last) return;
+  engine.celebrateObject();
+  audio.win(completionSfxReady(levels[cur].id));
 };
 engine.cb.onPlace = (id, placed, total) => {
   placedCount = placed;
-  audio.place(placed - 1); buzz(14);
   const card = document.querySelector(`.card[data-id="${id}"]`);
   if (card) { card.classList.add('gone'); setTimeout(() => { card.remove(); trayScroll(); }, 260); }
+  if (swiping) hand(false);
   $('dots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k < placed));
   updatePlaced(placed, total);
   if (!replaying && placed === total) {
@@ -771,10 +897,11 @@ engine.cb.onStepDone = next => {
 engine.cb.onLevelDone = () => finish();
 engine.cb.onTouch = () => {
   lastAct = performance.now();
+  if (swiping) hand(false);
   // touching the room on the home screen: they've found it, no more home hints
   if (!inLevel && !$('home').classList.contains('hidden')) { homeHand(false); if (!save.homeHint) { save.homeHint = true; persist(); } }
 };
-engine.cb.onTurn = () => { if (swiping) hand(false); };
+engine.cb.onTurn = () => { lastAct = performance.now(); if (swiping) hand(false); };
 
 let preparedLevel;
 let prepareIdle;
@@ -823,15 +950,23 @@ function finish() {
   $('completionActions').classList.toggle('hidden', returnAfterReplay);
   document.body.classList.add('zoomOff');
   hand(false);
-  const sound = completionSfxReady(lv.id);
-  if (!sound) audio.win();
   buzz([20, 50, 30]);
   engine.celebrate(true);
   const slots = engine.slots;
   const showingObject = () => !inLevel && $('home').classList.contains('hidden') && engine.slots === slots;
   const duration = progression.functionByObject[lv.id] ?? progression.functionDuration;
   const complete = returnAfterReplay ? () => { if (showingObject()) toWorld(lv); } : undefined;
-  if (!startAlive(engine, lv, { sound, duration, complete }) && complete) scheduleFlow(complete, duration * 1000);
+  // the camera glides to the object's completion view (alongside the finishing sparkle), then it performs
+  let waiting = 2;
+  const perform = () => {
+    if (--waiting) return;
+    if (!showingObject()) return;
+    const sound = completionSfxReady(lv.id);
+    if (!startAlive(engine, lv, { sound, duration, complete }) && complete) scheduleFlow(complete, duration * 1000);
+  };
+  // once the camera is at its completion angle, the rays fade in behind the object until this screen ends
+  engine.completionView(() => { if (showingObject()) rays.show(showingObject); perform(); });
+  engine.afterObjectCelebration(perform);
   $('tray').classList.add('out');
   $('title').classList.add('gone');
   celebrate($('particles'));
@@ -951,6 +1086,7 @@ function worldComplete(c) {
     if (!reduced.matches && c + 1 < chapters.length && chapterOpen(c + 1)) {
       play.classList.add('celebratingWorld');
     }
+    showNextTip(c);
     // As soon as the confetti ends, restore the standard icon before advancing.
     celebrate($('particles'), { world: true }).then(() => {
       if (engine.world !== world) return;
@@ -987,9 +1123,26 @@ function enterNextWorld(chapter) {
   }, progression.nextWorldReveal * 1000);
 };
 
+// ---------- swipe-to-turn help ----------
+// One gentle pass of the swipe hand, on any object, only when a part in the tray has no spot in view from
+// here and the player has paused for 5 s; at most once every 15 s. Never while dragging, during a camera
+// assist or other camera move, at the finish, or between screens; any interaction dismisses it.
+let lastRotateHint = -Infinity;
+setInterval(() => {
+  if (!inLevel || dragCard || press0 || handOn || reduced.matches || document.hidden) return;
+  const lv = levels[cur];
+  if (!lv || lv.fixedView || $('hud').classList.contains('hidden') || $('tray').classList.contains('out')) return;
+  const now = performance.now();
+  if (now - lastAct < 5000 || now - lastRotateHint < 15000) return;
+  if (!engine.cameraCalm() || !engine.spotHidden()) return;
+  lastRotateHint = now;
+  swipeHand(1);
+}, 400);
+
 // ---------- gentle help: after a long pause, turn toward an open spot and nudge a matching part ----------
 setInterval(() => {
   if (!inLevel || dragCard || performance.now() - lastAct < 16000) return;
+  if (swiping) hand(false);
   lastAct = performance.now();
   const id = engine.hint();
   const card = id != null && document.querySelector(`.card[data-id="${id}"]`);
@@ -1026,6 +1179,7 @@ async function hand(on) {
       { transform: at(spot.x, spot.y), opacity: 0 },
     ], { duration: 2200, easing: 'cubic-bezier(.45,0,.3,1)' });
     try { await anim.finished; } catch (e) { return; }
+    el.classList.add('hidden');   // out of sight between rounds (with no animation it would sit in the corner)
     await new Promise(r => setTimeout(r, 500));
   }
   el.classList.add('hidden');
@@ -1066,6 +1220,7 @@ function schedulePinchHint() {
 
 let homeRun = 0, homeVisits = 0;
 function homeHand(on) {
+  if (on && (inLevel || starting || $('home').classList.contains('hidden'))) return;
   const el = $('hand'), ring = $('tapRing');
   homeRun++;
   if (!on) { el.getAnimations().forEach(a => a.cancel()); ring.getAnimations().forEach(a => a.cancel()); el.classList.add('hidden'); return; }
@@ -1136,6 +1291,7 @@ async function swipeHand(rounds = 3) {
       { transform: at(cx, 1), opacity: 0 },
     ], { duration: 2400, easing: 'ease-in-out' });
     try { await anim.finished; } catch (e) { return; }
+    if (run === handRun) el.classList.add('hidden');   // out of sight between rounds
     await new Promise(r => setTimeout(r, 500));
   }
   if (run === handRun) { el.classList.add('hidden'); handOn = swiping = false; }
@@ -1268,7 +1424,7 @@ poki.onAd = on => { if (on) stopCompletionSfx(); audio.setAd(on); $('adblock').c
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (document.body.classList.contains('booting') || !$('settings').classList.contains('hidden')) return;
-  if (e.key === ' ' && e.target.closest?.('#completionActions button')) return;
+  if (e.key === ' ' && e.target.closest?.('button, summary')) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
   // home: ← → change world, Enter / Space start building (or Next World on the World Complete card), + − zoom
   if ($('home').classList.contains('hidden') || $('home').classList.contains('diving') || (document.body.classList.contains('autoProgress') && (!document.body.classList.contains('landingReady') || $('worldActions').inert)) || e.repeat && (e.key === 'Enter' || e.key === ' ')) return;

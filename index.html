@@ -37,6 +37,16 @@ html:lang(ko) { --font: "Jua UI", system-ui; }
 body { font-family: var(--font); font-synthesis-weight: none; color: var(--ink); background: transparent; }
 #bg { position: fixed; inset: 0; background: linear-gradient(180deg, var(--bg1), var(--bg2)); transition: background .6s; }
 #bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(55% 42% at 50% 48%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 72%); }
+/* celebration rays behind a finished object; src/rays.js centres and sizes them on it each frame */
+#rays { position: fixed; left: 0; top: 0; width: 1000px; height: 1000px; pointer-events: none; opacity: 0; transition: opacity .3s ease-out; will-change: transform, opacity; }
+#rays.on { opacity: 1; transition: opacity 1.4s ease-out; }
+#rays::before { content: ""; position: absolute; inset: 0; border-radius: 50%; animation: raysTurn 150s linear infinite;
+  /* 16 soft-edged rays, white and pale gold in turn; the mask hollows the middle (no hotspot) and feathers the ends */
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, .3) 6deg, rgba(255, 255, 255, 0) 12.5deg, rgba(255, 233, 160, 0) 22.5deg, rgba(255, 233, 160, .28) 28.5deg, rgba(255, 233, 160, 0) 35deg, rgba(255, 255, 255, 0) 45deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 20%, #000 46%, rgba(0, 0, 0, .55) 72%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 20%, #000 46%, rgba(0, 0, 0, .55) 72%, transparent 100%); }
+@keyframes raysTurn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { #rays::before { animation: none; } }
 #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #c:active { cursor: grabbing; }
 body.booting #home, body.booting #c, body.booting #hud { visibility: hidden; }
@@ -100,20 +110,20 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 400px) { .card { width: 74px; height: 74px; border-radius: 21px; } #tray { gap: 8px; padding: 10px; border-radius: 28px; } }
 
 :root { --tutorial-hand-size: 52px; }
-#hand { position: fixed; left: 0; top: 0; width: var(--tutorial-hand-size); height: var(--tutorial-hand-size); margin: -6px 0 0 -18px; pointer-events: none; z-index: 25; filter: drop-shadow(0 6px 10px rgba(31, 45, 90, .35)); }
+#hand { position: fixed; left: 0; top: 0; width: var(--tutorial-hand-size); height: var(--tutorial-hand-size); margin: -6px 0 0 -18px; opacity: 0; pointer-events: none; z-index: 25; filter: drop-shadow(0 6px 10px rgba(31, 45, 90, .35)); }
 #hand .carry { position: absolute; left: -6px; top: -48px; width: 64px; height: 64px; object-fit: contain; opacity: 0; filter: drop-shadow(0 8px 10px rgba(31, 45, 90, .3)); }
 #hand svg { position: relative; width: 100%; height: 100%; fill: #fff; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
 @keyframes bob { 50% { transform: translate(-50%, -5px); } }
 #tapRing { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 3px solid #fff; pointer-events: none; z-index: 24; opacity: 0; }
 #pinchHint { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; width: 154px; height: 58px; z-index: 6; pointer-events: none; animation: pinchHintIn 3.2s both; }
-#pinchHint svg { position: absolute; top: 7px; left: calc(50% - var(--tutorial-hand-size) / 2); width: var(--tutorial-hand-size); height: var(--tutorial-hand-size); fill: #fff; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 3px 5px #20346e66); animation: pinchFingers 3.2s ease-in-out both; }
+#pinchHint svg { position: absolute; top: 7px; left: calc(50% - var(--tutorial-hand-size) / 2); width: var(--tutorial-hand-size); height: var(--tutorial-hand-size); fill: #fff; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; animation: pinchFingers 3.2s ease-in-out both; }
 #pinchHint svg:first-child { --pinch-side: -1; --hand-flip: -1; }
 #pinchHint svg:last-child { --pinch-side: 1; --hand-flip: 1; }
-#pinchHint::before, #pinchHint::after { position: absolute; inset: 0; display: grid; place-items: center; color: #20346e; font: 700 26px "Fredoka", sans-serif; text-shadow: 0 0 5px #fff, 0 0 3px #fff; }
-#pinchHint::before { content: "+"; animation: pinchZoomIn 3.2s both; }
-#pinchHint::after { content: "−"; animation: pinchZoomOut 3.2s both; }
-@keyframes pinchZoomIn { 0%, 10%, 55%, 100% { opacity: 0; } 18%, 48% { opacity: 1; } }
-@keyframes pinchZoomOut { 0%, 55%, 96%, 100% { opacity: 0; } 62%, 86% { opacity: 1; } }
+#pinchHint::before { content: ""; position: absolute; top: 17px; left: 50%; translate: -50% 0; border-top: 3px dotted rgb(255 255 255 / 60%); animation: pinchDottedLine 3.2s ease-in-out both; }
+@keyframes pinchDottedLine {
+  0%, 12%, 90%, 100% { width: 32px; }
+  42%, 58% { width: 100px; }
+}
 @keyframes pinchFingers {
   0%, 12%, 90%, 100% { transform: translateX(calc(24px * var(--pinch-side))) scaleX(var(--hand-flip)); }
   42%, 58% { transform: translateX(calc(58px * var(--pinch-side))) scaleX(var(--hand-flip)); }
@@ -349,10 +359,10 @@ body.worldDone #chap, body.worldDone #play { visibility: hidden; pointer-events:
 #title #dots i.on { background: linear-gradient(180deg, var(--y1), var(--y2)); box-shadow: 0 1px 3px -1px rgba(200, 130, 0, .6); }
 @media (orientation: landscape) and (max-height: 500px) { #title { gap: 5px; }  }
 
-#replayTip { position: fixed; z-index: 8; pointer-events: none; width: max-content; max-width: calc(100vw - 16px); translate: -50% calc(-100% - 12px); }
+#replayTip, #playTip { position: fixed; z-index: 8; pointer-events: none; width: max-content; max-width: calc(100vw - 16px); translate: -50% calc(-100% - 12px); }
 #replayTip.below { translate: -50% 12px; }
-#replayTipText { display: block; position: relative; padding: 8px 14px; border-radius: 20px; background: #292b31; color: #fff; font-size: clamp(14px, 3.8vw, 17px); font-weight: 700; line-height: 1.2; text-align: center; animation: replayFloat 1.8s ease-in-out infinite; }
-#replayTipText::after { content: ""; position: absolute; left: calc(50% + var(--tip-arrow-x, 0px)); bottom: -6px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; background: inherit; }
+#replayTipText, #playTipText { display: block; position: relative; padding: 8px 14px; border-radius: 20px; background: #292b31; color: #fff; font-size: clamp(14px, 3.8vw, 17px); font-weight: 700; line-height: 1.2; text-align: center; animation: replayFloat 1.8s ease-in-out infinite; }
+#replayTipText::after, #playTipText::after { content: ""; position: absolute; left: calc(50% + var(--tip-arrow-x, 0px)); bottom: -6px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; background: inherit; }
 #replayTip.below #replayTipText::after { top: -6px; bottom: auto; }
 @keyframes replayFloat { 50% { transform: translateY(-4px); } }
 /* Preserve the world framing while its controls are hidden for automatic progression. */
@@ -393,7 +403,7 @@ html:lang(vi) :is(#languageOptions button:lang(vi), #languageCurrent:lang(vi)),
 html:lang(ja) :is(#languageOptions button:lang(ja), #languageCurrent:lang(ja)),
 html:lang(ko) :is(#languageOptions button:lang(ko), #languageCurrent:lang(ko)) { font-family: var(--font); }
 
-html:lang(th, vi, ja, ko) :is(#chapName, #lname, #playT, #bNext span, #resume, #wTitle, #wName, #replayTipText) { line-height: 1.3; }
+html:lang(th, vi, ja, ko) :is(#chapName, #lname, #playT, #bNext span, #resume, #wTitle, #wName, #replayTipText, #playTipText) { line-height: 1.3; }
 html:lang(th, vi, ja, ko) :is(#wProg, #chapProg) { max-width: 100%; text-align: center; white-space: normal; overflow-wrap: anywhere; }
 html:lang(th, vi, ja, ko) #wProg { max-width: calc(100vw - 32px); }
 html:lang(th, vi, ja, ko) #wName { overflow-wrap: anywhere; }
@@ -524,7 +534,7 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
 .peek:not([src]), .peek[src=""] { visibility: hidden; }
 @media (min-aspect-ratio: 5/4) { .peek { display: block; pointer-events: auto; cursor: pointer; } }
 @media (hover: hover) and (pointer: fine) { .peek:hover { opacity: .9; } }
-body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
+body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; pointer-events: none; }
 
 /* world arrows: white circles with navy chevrons */
 #chapNav .arrow { width: clamp(48px, 13vw, 60px); height: clamp(48px, 13vw, 60px); border-radius: 50%; background: #fff; border: none; box-shadow: 0 8px 16px -8px rgba(31, 45, 90, .55), inset 0 -3px 0 rgba(31, 45, 90, .08); }
@@ -537,12 +547,14 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 #chapName { font-size: clamp(32px, 9vw, 44px); font-weight: 800; color: #14275f; text-align: center; letter-spacing: .005em; text-shadow: 0 2px 0 rgba(255, 255, 255, .55), 0 0 18px rgba(255, 255, 255, .45); }
 
 /* progress bar with the tick at its end */
-#chapProg { position: relative; display: grid; place-items: center; width: min(300px, 72vw); height: clamp(32px, 4.6vh, 40px); padding: 0; margin: 0; border: 3px solid #fff; border-radius: 999px; background: rgba(31, 45, 90, .24); box-shadow: 0 6px 12px -6px rgba(31, 45, 90, .45), inset 0 2px 4px rgba(31, 45, 90, .2); color: #fff; font-size: clamp(17px, 4.8vw, 22px); font-weight: 800; line-height: 1; }
+#chapProg { position: relative; display: grid; place-items: center; width: min(300px, 72vw); height: clamp(32px, 4.6vh, 40px); padding: 0; margin: 0; border: 3px solid #fff; border-radius: 999px; background: rgba(31, 45, 90, .34); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 6px 12px -6px rgba(31, 45, 90, .45), inset 0 2px 4px rgba(31, 45, 90, .2); color: #fff; font-size: clamp(17px, 4.8vw, 22px); font-weight: 800; line-height: 1; }
 #chapTrack { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
 #chapFill { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--fill, 0%); border-radius: inherit; background: linear-gradient(180deg, #5ae35f 0%, #22bf2a 55%, #14a01d 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); transition: width .5s cubic-bezier(.3, 1.2, .5, 1); }
 #chapProgT { position: relative; z-index: 1; text-shadow: 0 1px 2px rgba(10, 60, 20, .45); font-variant-numeric: tabular-nums; }
-#chapProg .chk { position: absolute; z-index: 2; inset-inline-end: -10px; top: 50%; translate: 0 -50%; width: 1.95em; height: 1.95em; margin: 0; border: 3px solid #fff; box-shadow: 0 4px 8px -3px rgba(10, 60, 20, .5); }
-#chapProg .chk svg { stroke-width: 3.8; }
+/* finished world: a plain white tick inside the bar, just before the count */
+#chapProg { grid-auto-flow: column; justify-content: center; column-gap: .3em; }
+#chapProg .chk { position: relative; z-index: 1; order: -1; width: 1.1em; height: 1.1em; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#chapProg .chk svg { width: 100%; height: 100%; stroke-width: 4.4; filter: drop-shadow(0 1px 1.5px rgba(10, 60, 20, .45)); }
 #chap.locked #chapName { color: var(--soft); }
 
 /* main button: play icon before the label */
@@ -594,6 +606,9 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 #play.replay .playRetry { display: block; }
 #play.replay .playArrow, #play .playNext, #play.celebratingWorld .playArrow { display: none; }
 #play.celebratingWorld .playNext { display: block; margin-inline: 0; }
+/* a finished world, with another still in progress: ▶▶ (on to that world) instead of ▶ */
+#play.resume .playArrow:not(.playNext) { display: none; }
+#play.resume .playNext { display: block; margin-inline: 0; }
 #play.locked { width: clamp(120px, 30vw, 160px); background: linear-gradient(180deg, #eef1f8, #d9dfec); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .7), inset 0 -7px 0 rgba(31, 45, 90, .16), 0 10px 16px -8px rgba(31, 45, 90, .4); }
 #play.locked .playLock .worldLockIcon { width: 30px; height: 30px; color: var(--soft); margin-top: -4px; }
 #play.locked .playRetry { display: none; }
@@ -627,8 +642,8 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 #zoom .sq:hover { background: #eef3fb; }
 .ghostBtn { border: none; border-radius: 999px; background: var(--btnW); box-shadow: var(--btnWEdge); }
 /* the settings Done: a ✓ capsule */
-#setDone.iconCta { width: min(200px, 100%); height: 58px; margin-top: 4px; }
-.iconCta .ctaTick { width: 34%; height: 50%; margin-top: -4px; fill: none; stroke: #3a1d08; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+#setDone.iconCta { flex: none; width: min(200px, 100%); min-width: 0; height: 58px; padding: 0; margin-top: 4px; }
+.iconCta .ctaTick { width: 26px; height: 26px; margin-top: -4px; fill: none; stroke: #3a1d08; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* home: the button row is exactly as wide as the progress bar; ↻ (blue) shares that width with ▶ */
 #home { --barW: min(300px, 72vw); }
@@ -682,6 +697,7 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
   #chapNav .arrow { box-shadow: inset 0 2px 0 #fff, inset 0 -5px 0 #d6dfee, 0 6px 14px rgba(20,39,95,.45), 0 2px 4px rgba(20,39,95,.3); }
 }
 #replayTip:not(.hidden) { animation: tipIn .28s ease-out; }
+#playTip:not(.hidden) { animation: tipIn .5s ease-out; }
 @keyframes tipIn { from { opacity: 0; } }
 
 /* ---------- in-game, in the Home look ---------- */
@@ -724,13 +740,15 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
   </symbol>
 </svg>
 <div id="loading">
-  <img id="loadingLogo" src="assets/title.png" alt="Build It Up!" width="1396" height="772" fetchpriority="high">
+  <img id="loadingLogo" src="assets/title.webp?v=nov29-title7" alt="Build It Up!" width="1200" height="664" fetchpriority="high">
   <div id="loadingTrack" role="progressbar" aria-label="Loading" aria-valuenow="0"><i></i></div>
   <button id="loadingRetry" class="cta hidden" type="button"></button>
 </div>
 <div id="bg"></div>
+<div id="rays" aria-hidden="true"></div>
 <canvas id="c" data-i18n-aria="rotate" aria-label="3D object — swipe to turn"></canvas>
 <div id="replayTip" class="hidden" role="status"><span id="replayTipText" data-i18n-text="replayTip">Tap to build again!</span></div>
+<div id="playTip" class="hidden" role="status"><span id="playTipText" data-i18n-text="nextWorld">Next World</span></div>
 
 <div id="home">
   <button class="sq" id="hSet" data-i18n-aria="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -808,7 +826,7 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
     <div id="setToggles">
       <button class="tog" id="sMusic" role="switch" aria-checked="true" data-i18n-aria="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></button>
       <button class="tog" id="sSfx" role="switch" aria-checked="true" data-i18n-aria="sound" aria-label="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg></button>
-      <button class="tog" id="sHap" role="switch" aria-checked="true" data-i18n-aria="vibration" aria-label="Vibration"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M3.5 9v6M20.5 9v6"/></svg></button>
+      <button class="tog hidden" id="sHap" role="switch" aria-checked="true" data-i18n-aria="vibration" aria-label="Vibration"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M3.5 9v6M20.5 9v6"/></svg></button>
     </div>
     <details id="languagePicker">
       <summary class="langBtn" id="languageSummary">
@@ -828,6 +846,6 @@ body.worldDone .peek, #home.diving .peek { opacity: 0; pointer-events: none; }
 <div id="tapRing" aria-hidden="true"></div>
 <div id="adblock" class="hidden"></div>
 
-<script type="module" src="src/main.js?v=second-home-pinch"></script>
+<script type="module" src="src/main.js?v=resume-next"></script>
 </body>
 </html>

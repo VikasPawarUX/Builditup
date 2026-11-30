@@ -3,7 +3,7 @@
 // assembly part is a single mesh sharing one material. Parts also collect clean outline edges
 // (from un-rounded proxies) for their wireframe placeholder.
 import * as THREE from '../lib/three.min.js';
-import { popColor } from './style.js';
+import { popColor } from './style.js?v=release-check';
 export { THREE };
 
 const WHITE = new THREE.Color(0xffffff);

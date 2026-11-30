@@ -7,7 +7,8 @@ import * as THREE from '../lib/three.min.js';
 
 const DEFAULT_POP = 1.5;
 
-const q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
+// the Poki build ignores URL flags, like main.js does
+const q = new URLSearchParams(typeof location !== 'undefined' && !document.documentElement.hasAttribute('data-poki-build') ? location.search : '');
 export const POP = q.has('pop') ? Math.max(0, Math.min(2, +q.get('pop') || 0)) : DEFAULT_POP;
 
 const hsl = { h: 0, s: 0, l: 0 };

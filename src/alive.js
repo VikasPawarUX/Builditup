@@ -1,15 +1,21 @@
-import { expansionAnimations } from './alive-expansion.js?v=popcorn';
+import { expansionAnimations } from './alive-expansion.js?v=resume-next';
 // Post-assembly animations: once the last part clicks in, each object shows what it does —
 // the lamp switches on, the toaster pops, the fan spins, vehicles drive. One small function per
 // object (keyed by level id) gets a toolkit `A` and returns `t => { ... }`, called every frame with the
 // seconds since completion. Positions are in the object's own modelling coordinates (as in levels*.js).
-import { THREE, softDot } from './kit.js';
-import { completionSfxTrack, lampSwitchTimes } from './completion-sfx.js?v=popcorn';
+import { THREE, Plan, softDot } from './kit.js?v=release-check';
+import { completionSfxTrack, lampSwitchTimes } from './completion-sfx.js?v=resume-next';
 
 const PI = Math.PI, TAU = PI * 2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
 const clamp01 = x => max(0, min(1, x));
+// glows and light beams are drawn after the empty silhouettes and skip their pixels (see ghostMaterial),
+// so a neighbour's light never tints an unbuilt object
+function overSilhouettes(o) {
+  o.renderOrder = 3;
+  Object.assign(o.material, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.KeepStencilOp });
+}
 const smooth = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const ease = (a, b, t) => smooth((t - a) / (b - a));          // 0 → 1 between times a and b
 
@@ -94,6 +100,7 @@ export function createAlive({ obj, slots, root, size, mat }, def) {
     glow(pos, color, s = 0.8) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, depthWrite: false, blending: THREE.NormalBlending }));
       sp.position.set(...pos); sp.scale.setScalar(s); sp.material.opacity = 0;
+      overSilhouettes(sp);
       obj.add(sp);
       return { sprite: sp, set(v, k = 1) { sp.material.opacity = clamp01(v); sp.scale.setScalar(s * k); }, color(c) { sp.material.color.set(c); } };
     },
@@ -129,6 +136,13 @@ export function createAlive({ obj, slots, root, size, mat }, def) {
     },
     // fires once every `every` seconds (returns true on those frames)
     every(every, offset = 0) { let n = -1; return t => { const k = Math.floor((t - offset) / every); if (t >= offset && k > n) { n = k; return true; } return false; }; },
+    // a solid mesh in the object's own material, for pieces that only exist while animating
+    mesh(geometry) {
+      const m = new THREE.Mesh(geometry, mat);
+      m.castShadow = m.receiveShadow = true;
+      obj.add(m);
+      return m;
+    },
     size,
   };
 
@@ -149,10 +163,35 @@ export function createAlive({ obj, slots, root, size, mat }, def) {
     }
   }
 
+  // Keep each axle a single draggable piece. Display separate tyres only while animating.
+  const solidAxles = def.buildAnimatedAxles ? A.parts('Wheels') : [];
+  const animatedAxles = [];
+  if (solidAxles.length) {
+    const plan = new Plan(def.tint);
+    def.buildAnimatedAxles(plan);
+    for (const { geo, name } of plan.steps.flat()) {
+      geo.computeBoundingBox();
+      const center = geo.boundingBox.getCenter(V());
+      geo.translate(-center.x, -center.y, -center.z);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(center);
+      mesh.castShadow = mesh.receiveShadow = true;
+      obj.add(mesh);
+      animatedAxles.push({ name, mesh });
+    }
+    slots = [...slots, ...animatedAxles];
+    for (const mesh of solidAxles) mesh.visible = false;
+  }
+
   const existingChildren = new Set(obj.children);
   const update = setup(A);
   const addedChildren = obj.children.filter(child => !existingChildren.has(child));
   const dispose = () => {
+    for (const { mesh } of animatedAxles) {
+      obj.remove(mesh);
+      mesh.geometry.dispose();
+    }
+    for (const mesh of solidAxles) mesh.visible = true;
     for (const particle of layer.children) particle.material.dispose();
     for (const child of addedChildren) {
       if (child.material && child.material !== mat) child.material.dispose();
@@ -207,6 +246,7 @@ const ANIM = {
     const pool = A.glow([-1.55, 1.75, 0], 0xfff1b8, 2.1);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.6, 32, 1, true).translate(0, -0.8, 0),
       new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    overSilhouettes(cone);
     cone.position.set(-0.62, 2.82, 0);
     cone.quaternion.setFromUnitVectors(V(0, -1, 0), V(-sin(0.72), -cos(0.72), 0));
     A.whole.add(cone);
@@ -278,12 +318,24 @@ const ANIM = {
       flash.set(c > 1.0 ? max(0, 1 - (c - 1.0) * 3) : 0, 1 + (c > 1 ? (c - 1) : 0));
     };
   },
-  skateboard: A => {
-    const ws = A.parts('Wheel');
+  mountainboard: A => {
+    const tyres = A.parts('Wheel');
+    let lastDust = -1;
     return t => {
-      const d = 0.8 * sin(t * 1.2), c = t % 3, h = c > 2.2 ? sin((c - 2.2) / 0.8 * PI) : 0;   // roll, then an ollie
-      A.pose(A.whole, { pivot: [0, 0.3, 0], axis: [0, 0, 1], angle: 0.35 * h * cos((c - 2.2) / 0.8 * PI), offset: [d, 0.6 * h, 0] });
-      for (const w of ws) A.spin(w, [0, 0, 1], -d / 0.24);
+      const cycle = Math.floor(t / 3.6);
+      const phase = t - cycle * 3.6;
+      const flight = clamp01((phase - .58) / 1.32);
+      const height = 1.08 * sin(PI * flight) ** 1.35;
+      const spin = TAU * smooth(flight);
+      const travel = .37 * sin(PI * flight) ** 2;
+      A.pose(A.whole, { axis: [0, 1, 0], angle: spin, offset: [travel, height, 0] });
+      for (const tyre of tyres) A.spin(tyre, [0, 0, 1], -2 * TAU * smooth(flight));
+      if (phase >= 1.9 && lastDust !== cycle) {
+        lastDust = cycle;
+        for (const side of [-1, 1]) {
+          A.emit('puff', [1.12 * side, .12, .65], { color: 0xd4bc9d, size: .13, life: .47, v: [.48 * side, .38, .42] });
+        }
+      }
     };
   },
   guitar: A => {

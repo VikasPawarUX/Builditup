@@ -62,8 +62,8 @@ logo and parts tray retain their original orientation. The interface uses Fredok
 
 ## Title and icon
 
-The loading screen uses `assets/title.png`. The home-screen title and shine mask use the compressed
-`assets/title.webp`. The app icons in `assets/icons/` are made from `assets/GameIcon.jpg`.
+The loading screen, home-screen title and shine mask all use the compressed `assets/title.webp`
+(made from the source artwork `assets/title.png`, which is not shipped). The app icons in `assets/icons/` are made from `assets/GameIcon.jpg`.
 The game renders assembly tray thumbnails directly from the models.
 
 ## Adding an object

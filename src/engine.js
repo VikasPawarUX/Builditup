@@ -2,9 +2,9 @@
 // One level = one object: a pre-built core plus missing parts, each with a glassy wireframe
 // placeholder. Parts are dragged from the tray, snap when dropped close to a matching placeholder,
 // and glide back to the tray otherwise.
-import { THREE, Plan, G, softDot } from './kit.js';
-import { light } from './style.js';
-import { progression } from './progression.js';
+import { THREE, Plan, G, softDot } from './kit.js?v=release-check';
+import { light } from './style.js?v=release-check';
+import { progression } from './progression.js?v=resume-next';
 
 const V = () => new THREE.Vector3();
 const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -30,7 +30,26 @@ function ghostMaterial(color, base, rim) {
       void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(uColor, uBase + uRim * f * f); }`,
     transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,
+    // silhouettes mark their pixels so glows from finished objects (a lamp's light) never tint them
+    stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
   });
+}
+
+// The same diagonal sweep shades the level celebration and object discovery.
+function addSurfaceSweep(material, sweep) {
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uCompletionSweep = { value: sweep };
+    shader.vertexShader = 'varying float vCompletionSweep;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+      vec4 sweepPosition = modelMatrix * vec4(transformed, 1.0);
+      vCompletionSweep = sweepPosition.x + 0.35 * sweepPosition.y;
+      #include <project_vertex>
+    `);
+    shader.fragmentShader = 'uniform vec3 uCompletionSweep;\nvarying float vCompletionSweep;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float band = 1.0 - smoothstep(0.0, uCompletionSweep.y, abs(vCompletionSweep - uCompletionSweep.x));
+      outgoingLight = mix(outgoingLight, vec3(1.0, 0.93, 0.72), band * uCompletionSweep.z);
+      #include <opaque_fragment>
+    `);
+  };
 }
 
 // soft round contact shadow texture
@@ -51,7 +70,7 @@ export class Engine {
   constructor(canvas) {
     this.canvas = canvas;
     const mobile = matchMedia('(pointer: coarse)').matches;
-    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true, powerPreference: 'high-performance' });
     this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = THREE.PCFShadowMap;
@@ -69,6 +88,8 @@ export class Engine {
 
     // matte, toy-like plastic with a faint sheen
     this.mat = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 26, specular: 0x1a1a1a });
+    const sweep = this.completionSweep = new THREE.Vector3(0, 1, 0);
+    addSurfaceSweep(this.mat, sweep);
     this.ghostDim = ghostMaterial(0xffffff, 0.16, 0.5);
     this.ghostHot = ghostMaterial(0xffffff, 0.3, 0.6);
     this.ghostReady = ghostMaterial(0x2fd47a, 0.66, 0.34);
@@ -128,6 +149,7 @@ export class Engine {
     this.tweens = []; this.sparks = [];
     this.drag = null;
     this.dragYaw = 0; this.dragPitch = 0; this.dragZoom = 1;
+    this.dragPan = V();
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this.spin = 0; this.spinTo = 0; this.time = 0; this.assist = true;
     this.pointers = new Map(); this.pinch = 0;
@@ -160,6 +182,8 @@ export class Engine {
   }
 
   clear() {
+    this._cancelPlacementAssist();
+    this._setWorldShine(null);
     for (const spot of this.world?.spots ?? []) spot.live?.dispose();
     this.disposeAliveMaterials?.();
     this.disposeAliveMaterials = null;
@@ -170,10 +194,15 @@ export class Engine {
     }
     for (const g of geometries) if (!this.keep.has(g)) g.dispose();
     for (const s of this.sparks) { this.scene.remove(s.m); s.m.material.dispose(); }
+    for (const { ring, flash } of this.snapRipples ?? []) ring.visible = flash.visible = false;
+    this.objectCelebration = this.onObjectCelebrated = null;
+    if (this.completionSweep) this.completionSweep.z = 0;
+    if (this.completionSparkles) this.completionSparkles.visible = false;
     if (this.drag) { this.scene.remove(this.drag.mesh); this.drag = null; }
     for (const r of this.returning || []) this.scene.remove(r);
     this.returning = [];
     this.dragYaw = 0; this.dragPitch = 0; this.dragZoom = 1;
+    (this.dragPan ??= V()).set(0, 0, 0);
     this.slots = []; this.solids = []; this.steps = []; this.sparks = []; this.tweens = []; this.stepIdx = -1;
     this.spin = 0; this.spinTo = 0; this.hintSlot = null;
     this.alive = null;   // post-assembly animation (see alive.js)
@@ -226,7 +255,14 @@ export class Engine {
         mesh.position.copy(c);
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.visible = show;
-        const ghost = new THREE.Mesh(p.geo, this.ghostDim);
+        const drawGuide = !show && def.guideParts?.[p.name];
+        let guide = p.geo;
+        if (drawGuide) {
+          const shapes = new G();
+          drawGuide(shapes, c);
+          guide = shapes.done().translate(-c.x, -c.y, -c.z);
+        }
+        const ghost = new THREE.Mesh(guide, this.ghostDim);
         ghost.position.copy(c);
         ghost.visible = false;
         ghost.renderOrder = 2;
@@ -286,6 +322,7 @@ export class Engine {
     this.target.copy(this.center);
     this.radius = sph.radius * 0.86 + (show ? podH * 0.6 : 0);
     this.margin = show ? 1.0 : (def.playMargin ?? 1.14);
+    this.placementViewByPart = def.placementViewByPart;
     this.dragCloseUp = def.dragCloseUp !== false;
     this.dragViewByPart = def.dragViewByPart;
     this.snapFit = true;
@@ -294,6 +331,10 @@ export class Engine {
     this.zoom = 1;
     this.pol = def.pol ?? 1.12;
     const az = def.az ?? 0.6;
+    this.viewAz = az;   // the object's authored front view: where it opens
+    // where the finished object performs: its front view by default, or its own `completeView: { az, pol, zoom }`
+    const cv = def.completeView ?? {};
+    this.completeView = { az: cv.az ?? az, pol: clamp(cv.pol ?? 1.12, POL_MIN, POL_MAX), zoom: cv.zoom ?? 1 };
     this.fixedView = !show && !!def.fixedView;
     this.az = this.fixedView ? az : az - 0.9;
     if (this.fixedView) {
@@ -305,6 +346,8 @@ export class Engine {
     this.root.scale.setScalar(0.001);
     this.tween(0.6, t => this.root.scale.setScalar(Math.max(0.001, easeBack(t))));
     this.mode = show ? 'show' : 'play';
+    this.placementAssistAfter = this.time + 1.1;
+    this.assistDir = 0;   // which way the last assist turned (so it keeps going round, not back and forth)
     if (show) { this.spin = this.spinTo = 0.32; }
     else this.setStep(0);
     this.resize();
@@ -377,56 +420,146 @@ export class Engine {
     // the whole empty outline stays visible; only the tray changes from batch to batch
     for (const s of this.slots) s.ghost.visible = !s.filled;
     this._ghostMats();
-    // a new batch whose spots are round the back: swing the camera so they face the player
-    if (i > 0 && !this.fixedView) {
-      const slots = this.slots;
-      const kinds = new Set(this.steps[i].map(id => this.slots[id].kind));
-      setTimeout(() => { if (this.slots === slots && this.stepIdx === i && !this.drag) this._reveal(this.slots.filter(s => !s.filled && kinds.has(s.kind))); }, 450);
+    if (i > 0) this._queuePlacementAssist();
+  }
+
+  _cancelPlacementAssist() {
+    clearTimeout(this.placementAssistTimer);
+    this.placementAssistPending = false;
+    const index = this.tweens?.indexOf(this.placementAssistTween) ?? -1;
+    if (index >= 0) this.tweens.splice(index, 1);
+    this.placementAssistTween = null;
+  }
+
+  _yieldPlacementAssist() {
+    this._cancelPlacementAssist();
+    this.placementAssistAfter = Math.max(this.placementAssistAfter || 0, this.time + .65);
+  }
+
+  _queuePlacementAssist(kind) {
+    this._cancelPlacementAssist();
+    if (this.fixedView || this.reducedMotion.matches || this.mode !== 'play') return;
+    const delay = Math.max(240, (this.placementAssistAfter - this.time) * 1000);
+    this.placementAssistPending = true;
+    this.placementAssistTimer = setTimeout(() => { this.placementAssistPending = false; this._assistPlacement(kind); }, delay);
+  }
+
+  _assistPlacement(kind) {
+    if (this.mode !== 'play' || this.drag || this.pointers.size || this.fixedView || this.reducedMotion.matches) return;
+    const kinds = new Set(this.slots.filter(s => s.step === this.stepIdx && !s.used).map(s => s.kind));
+    // a part whose hold-to-turn view says `replacesAssist` reveals its spot when picked up instead
+    const open = this.slots.filter(s => !s.filled && kinds.has(s.kind) && (kind === undefined || s.kind === kind) && !this.dragViewByPart?.[s.name]?.replacesAssist);
+    if (!open.length) return;
+    const az = this.az, pol = this.pol;
+    const view = this._placementAssistView(open, az, pol);
+    if (!view) return;
+    this.vaz = this.vpol = 0;
+    if (Math.abs(view.yaw) > .05) this.assistDir = Math.sign(view.yaw);
+    // a gentle, steady swing: longer turns take a little longer, never a snap
+    this.placementAssistTween = this.tween(clamp(.5 + Math.abs(view.yaw) * .26, .55, 1.25), t => {
+      const k = easeInOut(t);
+      this.az = az + view.yaw * k;
+      this.pol = pol + view.pitch * k;
+    }, () => { this.placementAssistTween = null; });
+  }
+
+  // How much of an open spot the player can really see from `camPos`, 0..1: the share of sight lines
+  // (to its centre and edges, and to points on its surface) that reach it unblocked. `_occluded`, which
+  // decides whether a drop snaps, is satisfied by one clear line, e.g. a peek through the gap under a
+  // truck; the camera assist wants a proper view. `need` stops early once that share is reached.
+  _slotView(slot, camPos, need = 1) {
+    const c = slot.mesh.getWorldPosition(V());
+    const fwd = c.clone().sub(camPos).normalize();
+    const right = V().crossVectors(fwd, V().set(0, 1, 0)).normalize();
+    const up = V().crossVectors(right, fwd);
+    const sr = slot.r * this.root.scale.x, k = sr * 0.45;
+    const targetMesh = slot.ghost.geometry === slot.mesh.geometry ? slot.ghost : slot.mesh;
+    slot.mesh.updateWorldMatrix(true, false);
+    const lines = [c, c.clone().addScaledVector(right, k), c.clone().addScaledVector(right, -k), c.clone().addScaledVector(up, k), c.clone().addScaledVector(up, -k)]
+      .map(p => ({ p, own: true }))
+      .concat(slot.samples.map(q => ({ p: q.clone().applyMatrix4(slot.mesh.matrixWorld), own: false })));
+    const total = lines.length, goal = Math.ceil(need * total);
+    let clear = 0;
+    for (let i = 0; i < total; i++) {
+      const { p, own } = lines[i];
+      const dir = p.clone().sub(camPos), len = dir.length();
+      this.ray.set(camPos, dir.normalize());
+      let far = len - sr * 0.04;
+      if (own) {
+        this.ray.far = Infinity;
+        const hit = this.ray.intersectObject(targetMesh, false)[0];
+        far = (hit ? hit.distance : len - sr * 0.7) - sr * 0.02;
+      }
+      this.ray.far = Math.max(far, 0.01);
+      if (this.ray.intersectObjects(this.solids, false).length === 0) clear++;
+      if (need < 1 && (clear >= goal || clear + (total - i - 1) < goal)) return clear / total;   // decided early
     }
+    return clear / total;
+  }
+
+  // The turn that brings the open spots into view, or null when one is already in plain sight.
+  // Prefers, in order: a turn round the object (not a tilt), the shortest such turn, the same
+  // direction as the last assist, and a view that shows several open spots at once (so a whole
+  // side can be finished without turning again). The spot should face the player, not sit edge-on.
+  _placementAssistView(slots, az, pol) {
+    const CLEAR = .35;
+    const seen = (a, p, full = false) => {
+      const camera = this._camAt(a, p);
+      let n = 0, sum = 0;
+      for (const slot of slots) {
+        const v = this._slotView(slot, camera, full ? 1 : CLEAR);
+        if (v >= CLEAR) { n++; sum += v; }
+      }
+      return { n, mean: n ? sum / n : 0 };
+    };
+    if (seen(az, pol).n) return null;
+    // A broad surface like the TV back has its own deliberate view (e.g. turning right round to the
+    // back). When every open spot shares one, that view wins over the general search.
+    const preferred = this.placementViewByPart?.[slots[0]?.name];
+    if (preferred && slots.every(s => this.placementViewByPart[s.name] === preferred) && seen(preferred.yaw, preferred.pitch).n) {
+      const turn = preferred.yaw - az;
+      return { yaw: Math.atan2(Math.sin(turn), Math.cos(turn)), pitch: preferred.pitch - pol };
+    }
+    const candidates = [];
+    for (let i = -12; i <= 12; i++) {
+      const yaw = i * .25;
+      for (const delta of [0, -.2, .2]) {
+        const pitch = clamp(pol + delta, POL_MIN, Math.min(POL_MAX, 1.3)) - pol;
+        if (!yaw && !pitch) continue;
+        const back = this.assistDir && yaw && Math.sign(yaw) !== this.assistDir ? .35 : 0;
+        candidates.push({ yaw, pitch, cost: Math.abs(yaw) + 1.8 * Math.abs(pitch) + back });
+      }
+    }
+    candidates.sort((a, b) => a.cost - b.cost);
+    // the first (cheapest) view that works sets the bar; after it only a little further round, at the
+    // same tilt, is tried for a view of more spots (keeps the search quick: it runs right after a snap)
+    let best = null, limit = Infinity;
+    for (const view of candidates) {
+      if (view.cost > limit) break;
+      if (best && view.pitch !== best.pitch) continue;
+      const v = seen(az + view.yaw, pol + view.pitch);
+      if (!v.n) continue;
+      const full = seen(az + view.yaw, pol + view.pitch, true);
+      const score = view.cost - .3 * (full.n - 1) - .4 * full.mean;
+      if (!best) limit = view.cost + .45;
+      if (!best || score < best.score) best = { ...view, score, mean: full.mean, n: full.n };
+    }
+    if (best) {
+      // swing a touch further so the spot faces the player instead of sitting right at the edge
+      if (best.yaw && best.mean < .7) {
+        const more = best.yaw + Math.sign(best.yaw) * .2;
+        const v = seen(az + more, pol + best.pitch, true);
+        if (v.n >= best.n && v.mean > best.mean) best.yaw = more;
+      }
+      return { yaw: best.yaw, pitch: best.pitch };
+    }
+
+    return null;
   }
 
   _camAt(az, pol = this.pol, zoom = this.zoom) {
     const d = this.dist / zoom, sp = Math.sin(pol);
     return V().set(this.target.x + d * sp * Math.sin(az), this.target.y + d * Math.cos(pol), this.target.z + d * sp * Math.cos(az));
-  }
-
-  // Find the nearest tested angle that exposes more matching spots.
-  _revealAngle(slots) {
-    const seen = a => slots.reduce((n, s) => n + (this._occluded(s, this._camAt(a)) ? 0 : 1), 0);
-    let best = this.az, bestN = seen(this.az);
-    if (bestN === slots.length) return best;
-    for (const off of [0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) { const n = seen(this.az + off); if (n > bestN) { bestN = n; best = this.az + off; } }
-    return best;
-  }
-
-  _reveal(slots) {
-    const a0 = this.az, best = this._revealAngle(slots);
-    if (best === a0) return false;
-    this.vaz = this.vpol = 0;
-    this.tween(0.9, t => { this.az = a0 + (best - a0) * easeInOut(t); });
-    return true;
-  }
-
-  // Some targets are tucked above or below a part, so turning sideways alone
-  // won't reveal them. Keep this adjustment separate from the player's orbit.
-  _dragReveal(slots) {
-    const yaw = this._revealAngle(slots) - this.az;
-    const turns = [yaw, 0, .55, -.55, 1.1, -1.1, 1.75, -1.75, Math.PI];
-    let best = null;
-    let distance = Infinity;
-    for (const pitch of [this.pol, .62, .82, 1.05, 1.25, 1.42, 1.62]) {
-      for (const turn of turns) {
-        const delta = pitch - this.pol;
-        const cost = Math.hypot(turn * Math.sin(this.pol), delta);
-        if (cost >= distance) continue;
-        const view = this._camAt(this.az + turn, pitch);
-        if (slots.some(slot => !this._occluded(slot, view))) {
-          best = { yaw: turn, pitch: delta };
-          distance = cost;
-        }
-      }
-    }
-    return best;
   }
 
   thumbFor(id, size = 168) { return this.snapshot([this.slots[id].mesh.geometry], size, { az: 0.55, pol: 1.05 }); }
@@ -554,7 +687,24 @@ export class Engine {
   _objGeo(def) {
     if (this.objGeos.has(def.id)) return this.objGeos.get(def.id);
     const plan = Engine.build(def);
-    const list = [plan.coreG.done(), ...plan.steps.flat().map(p => p.geo)].filter(g => g.attributes.position.count);
+    const core = plan.coreG.done();
+    const parts = plan.steps.flat();
+    const list = [core, ...parts.map(p => p.geo)].filter(g => g.attributes.position.count);
+    let guideGeo;
+    if (def.worldUsesAssemblyGuide) {
+      const guide = new G(plan.tint);
+      guide.parts.push(core.clone());
+      for (const p of parts) {
+        const draw = def.guideParts[p.name];
+        if (draw) {
+          p.geo.computeBoundingBox();
+          draw(guide, p.geo.boundingBox.getCenter(V()));
+        } else {
+          guide.parts.push(p.geo.clone());
+        }
+      }
+      guideGeo = guide.done();
+    }
     let n = 0;
     for (const g of list) n += g.attributes.position.count;
     const merged = new THREE.BufferGeometry();
@@ -569,8 +719,12 @@ export class Engine {
     const b = merged.boundingBox, c = b.getCenter(V());
     merged.translate(-c.x, -b.min.y, -c.z);
     merged.computeBoundingBox(); merged.computeBoundingSphere();
-    const out = { geo: merged, size: merged.boundingBox.getSize(V()) };
+    const out = { geo: merged, guideGeo, size: merged.boundingBox.getSize(V()) };
     this.keep.add(merged);
+    if (guideGeo) {
+      guideGeo.translate(-c.x, -b.min.y, -c.z);
+      this.keep.add(guideGeo);
+    }
     this.objGeos.set(def.id, out);
     return out;
   }
@@ -582,9 +736,10 @@ export class Engine {
       this.keep.delete(geometry);
       geometry.dispose();
     };
-    for (const [id, { geo }] of this.objGeos) {
+    for (const [id, { geo, guideGeo }] of this.objGeos) {
       if (keep.has(id)) continue;
       release(geo);
+      release(guideGeo);
       this.objGeos.delete(id);
     }
     for (const [id, { core, parts }] of this.liveParts ?? []) {
@@ -597,7 +752,7 @@ export class Engine {
 
   // A chapter's diorama with its objects: built ones in full colour, the rest as glassy
   // silhouettes. `next` glows with a bouncing marker; `arrive` drops in from above (just built).
-  loadWorld(ch, { defs, isDone, next = null, arrive = null, quick = false, live = null }) {
+  loadWorld(ch, { defs, isDone, next = null, arrive = null, quick = false, live = null, canShine = null }) {
     this.clear();
     this._releaseDistantWorldModels(ch);
     this.mode = 'world';
@@ -614,10 +769,11 @@ export class Engine {
     envGeo.computeBoundingBox();
     const box = envGeo.boundingBox.clone();
 
-    this.world = { ch, spots: [], marker: null, arrive: null, cinematic: !!arrive, live };
+    this.world = { ch, spots: [], marker: null, arrive: null, cinematic: !!arrive, live, canShine, shineTime: 0,
+      shineOrder: ch.objects.filter(id => isDone(id) || id === arrive) };
     for (const sp of ch.spots) {
       const def = defs(sp.id);
-      const { geo, size } = this._objGeo(def);
+      const { geo, guideGeo, size } = this._objGeo(def);
       const k = Math.min(sp.h / Math.max(size.y, 1e-3), (sp.width ?? Infinity) / Math.max(size.x, size.z, 1e-3));
       const group = new THREE.Group();
       const y = this._worldSpotHeight(ch, sp, defs, id => isDone(id) || id === arrive);
@@ -628,7 +784,7 @@ export class Engine {
       mesh.scale.setScalar(k);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.visible = built;
-      const ghost = new THREE.Mesh(geo, sp.id === next ? this.ghostNext : this.ghostWorld);
+      const ghost = new THREE.Mesh(guideGeo ?? geo, sp.id === next ? this.ghostNext : this.ghostWorld);
       ghost.scale.setScalar(k);
       ghost.renderOrder = 2;
       ghost.visible = !built;
@@ -726,6 +882,57 @@ export class Engine {
     s.group.add(holder);
     s.mesh.visible = false;
     s.live = { holder, inner, t: 0, ...anim };
+  }
+
+  _setWorldShine(spot) {
+    if (this.shiningSpot === spot) return;
+    for (const { mesh, original, shine } of this.shiningMeshes ?? []) {
+      if (mesh.material === shine) mesh.material = original;
+    }
+    this.shiningMeshes = [];
+    this.shiningSpot = spot;
+    if (!spot) return;
+
+    const sweep = this.worldShineSweep ??= new THREE.Vector3(0, 1, 0);
+    if (!this.worldShineMaterial) {
+      this.worldShineMaterial = this.mat.clone();
+      addSurfaceSweep(this.worldShineMaterial, sweep);
+    }
+    const apply = mesh => {
+      if (mesh.material !== this.mat) return;
+      this.shiningMeshes.push({ mesh, original: this.mat, shine: this.worldShineMaterial });
+      mesh.material = this.worldShineMaterial;
+    };
+    if (spot.live) {
+      spot.live.inner.traverse(child => { if (child.isMesh && child.visible) apply(child); });
+    } else if (spot.mesh.visible) {
+      apply(spot.mesh);
+    }
+  }
+
+  _worldShineFrame(dt) {
+    const world = this.world;
+    if (!world?.shineOrder.length || !world.canShine?.() || this.reducedMotion.matches || this.pointers.size || world.entry) {
+      if (this.shiningSpot) this._setWorldShine(null);
+      if (world) world.shineTime = 0;
+      return;
+    }
+    world.shineTime += dt;
+    const elapsed = world.shineTime - 1.25;
+    const duration = .58, interval = duration + .48;
+    const age = elapsed % interval;
+    if (elapsed < 0 || age >= duration) {
+      if (this.shiningSpot) this._setWorldShine(null);
+      return;
+    }
+    const index = Math.floor(elapsed / interval) % world.shineOrder.length;
+    const spot = world.spots.find(candidate => candidate.id === world.shineOrder[index]);
+    this._setWorldShine(spot);
+    const t = age / duration;
+    const position = spot.group.getWorldPosition(this.worldShinePosition ??= V());
+    const range = spot.foot * .74 + spot.h * .22;
+    this.worldShineSweep.set(position.x + .35 * (position.y + spot.h * .5) + (2 * t - 1) * range,
+      Math.max(.08, range * .48), .21 * Math.sin(Math.PI * t));
   }
 
   // A floor ring and a floating pointer point to the next object to build.
@@ -977,8 +1184,8 @@ export class Engine {
   }
 
   _placeCam() {
-    this.cam.position.copy(this._camAt(this.az + this.dragYaw, this.pol + this.dragPitch, this.zoom * this.dragZoom));
-    this.cam.lookAt(this.target);
+    this.cam.position.copy(this._camAt(this.az + this.dragYaw, this.pol + this.dragPitch, this.zoom * this.dragZoom)).add(this.dragPan);
+    this.cam.lookAt(this.target.x + this.dragPan.x, this.target.y + this.dragPan.y, this.target.z + this.dragPan.z);
     this.cam.updateMatrixWorld();
   }
 
@@ -987,7 +1194,8 @@ export class Engine {
     const cv = this.canvas;
     cv.addEventListener('pointerdown', e => {
       if (this.drag || this.locked || this.fixedView) return;
-      cv.setPointerCapture(e.pointerId);
+      this._yieldPlacementAssist();
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}   // a browser may refuse; the touch still counts
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.vaz = this.vpol = 0;
       this.spinHold = 2.5;
@@ -1010,10 +1218,17 @@ export class Engine {
         this.pinch = d;
       }
     });
-    const up = e => { this.pointers.delete(e.pointerId); this.pinch = 0; };
+    const up = e => {
+      if (this.pointers.delete(e.pointerId)) this._yieldPlacementAssist();
+      this.pinch = 0;
+    };
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', up);
-    cv.addEventListener('wheel', e => { e.preventDefault(); if (!this.fixedView) this.zoom = clamp(this.zoom * Math.exp(-e.deltaY * 0.001), 0.85, 1.7); }, { passive: false });
+    cv.addEventListener('wheel', e => {
+      e.preventDefault();
+      this._yieldPlacementAssist();
+      if (!this.fixedView) this.zoom = clamp(this.zoom * Math.exp(-e.deltaY * 0.001), 0.85, 1.7);
+    }, { passive: false });
   }
   _pinchDist() { const [a, b] = [...this.pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
 
@@ -1021,6 +1236,7 @@ export class Engine {
   tween(dur, update, done) { const tween = { t: 0, dur, update, done }; this.tweens.push(tween); return tween; }
   // +/- buttons: a quick eased step, within the same limits as pinch / wheel
   zoomBy(f) {
+    this._yieldPlacementAssist();
     const prev = this.tweens.indexOf(this._zt);
     if (prev >= 0) this.tweens.splice(prev, 1);
     const z0 = this.zoom, z1 = clamp((prev >= 0 ? this._zt.goal : z0) * f, 0.85, 1.7);
@@ -1046,12 +1262,13 @@ export class Engine {
     // a spot counts as reachable if, along any of these sight lines, nothing built sits in front of the
     // spot's own near surface (not its centre: parts like a windshield or a band around a body have their
     // centre inside another part but are still plainly visible and reachable)
+    const targetMesh = slot.ghost.geometry === slot.mesh.geometry ? slot.ghost : slot.mesh;
     for (const p of pts) {
       const dir = p.clone().sub(camPos);
       const len = dir.length();
       this.ray.set(camPos, dir.normalize());
       this.ray.far = Infinity;
-      const own = this.ray.intersectObject(slot.ghost, false)[0];
+      const own = this.ray.intersectObject(targetMesh, false)[0];
       this.ray.far = Math.max((own ? own.distance : len - sr * 0.7) - sr * 0.02, 0.01);
       if (this.ray.intersectObjects(this.solids, false).length === 0) return false;
     }
@@ -1089,6 +1306,7 @@ export class Engine {
     if (this.drag) return false;
     const src = this.slots[id];
     if (!src || src.used) return false;
+    this._cancelPlacementAssist();
     for (const p of this.pointers.keys()) this.pointers.delete(p);
     this.vaz = this.vpol = 0;
     const mesh = new THREE.Mesh(src.mesh.geometry, this.mat);
@@ -1098,23 +1316,22 @@ export class Engine {
     this.moveDrag(x, y);
     if (this.fixedView) return true;
     const open = this.slots.filter(s => !s.filled && s.kind === src.kind);
-    const revealView = this.dragViewByPart?.[src.name];
+    const view = this.dragViewByPart?.[src.name];
+    const revealView = typeof view === 'function' ? view(open, src) : view;
     if (revealView && open.length && !this.reducedMotion.matches) {
       const turn = (revealView.yaw ?? this.az) - this.az;
       this.drag.focus = {
         yaw: Math.atan2(Math.sin(turn), Math.cos(turn)),
         pitch: (revealView.pitch ?? this.pol) - this.pol,
+        pan: revealView.pan ? open[0].mesh.getWorldPosition(V()).sub(this.target).multiplyScalar(revealView.pan) : null,
+        zoom: Math.max(1, Math.min(revealView.zoom ?? 1, 1.7 / this.zoom)),
       };
       return true;
     }
-    const visible = open.find(slot => !this._occluded(slot));
-    if (!visible && open.length) {
-      if (!this.reducedMotion.matches) this.drag.focus = this._dragReveal(open);
-      else this._reveal(open);
-      return true;
-    }
     // Very small pieces benefit from a modest close-up. Keep the player's orbit and zoom separate.
-    if (this.dragCloseUp && !this.reducedMotion.matches && src.r < this.radius * 0.17 && open.length) {
+    // (A spot that is hidden from here is left to the placement assist, which turns the camera itself.)
+    const visible = open.find(slot => !this._occluded(slot));
+    if (this.dragCloseUp && !this.reducedMotion.matches && src.r < this.radius * 0.17 && visible) {
       const zoom = Math.max(1, Math.min(1.12, 1.7 / this.zoom));
       let yaw = 0;
       const offset = visible.mesh.getWorldPosition(V()).sub(this.target);
@@ -1129,10 +1346,11 @@ export class Engine {
   }
 
   _dragPlane() {
-    const toCam = this.cam.position.clone().sub(this.target).normalize();
-    const D = this.cam.position.distanceTo(this.target);
+    const aim = this.target.clone().add(this.dragPan);
+    const toCam = this.cam.position.clone().sub(aim).normalize();
+    const D = this.cam.position.distanceTo(aim);
     const near = Math.min(this.radius * 1.1, D * 0.45);
-    return { toCam, D, near, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(toCam, this.target.clone().addScaledVector(toCam, near)) };
+    return { toCam, D, near, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(toCam, aim.addScaledVector(toCam, near)) };
   }
 
   _onPlane(px, py, plane) {
@@ -1217,6 +1435,8 @@ export class Engine {
       this.cb.onReturned && this.cb.onReturned(d.id);
     });
     const hidden = !!d.best && d.bestDist < this.snapR && this._occluded(d.best);
+    // dropped over a hidden spot: show that part's spots; any other miss: help only if no spot is in view
+    this._queuePlacementAssist(hidden ? d.kind : undefined);
     this.cb.onMiss && this.cb.onMiss(d.id, hidden);
     return false;
   }
@@ -1234,13 +1454,20 @@ export class Engine {
       m.position.copy(from); m.scale.setScalar(s0);
       this.tween(0.18, t => { const e = easeOut(t); m.position.lerpVectors(from, to, e); m.scale.setScalar(s0 + (1 - s0) * e); }, () => {
         m.position.copy(to);
-        this._burst(m.getWorldPosition(V()), slot.r * this.root.scale.x);
-        // a soft squash-and-settle as it clicks in
-        this.tween(0.34, t => {
-          const k = Math.sin(t * Math.PI) * (1 - t);
-          m.scale.set(1 + 0.1 * k, 1 - 0.12 * k, 1 + 0.1 * k);
-        }, () => { m.scale.setScalar(1); });
+        m.scale.setScalar(1);
         this.solids.push(m);
+        if (this.stepIdx === si && !this.steps[si].every(i => this.slots[i].used) && !this.drag && !this.pointers.size) {
+          this._queuePlacementAssist();
+        }
+        this.cb.onSnap?.(placed - 1, placed === this.slots.length);
+        if (!this.reducedMotion?.matches) {
+          this._burst(m.getWorldPosition(V()), slot.r * this.root.scale.x);
+          this.tween(.34, t => {
+            const k = Math.sin(t * Math.PI) * (1 - t);
+            m.scale.set(1 + .1 * k, 1 - .12 * k, 1 + .1 * k);
+          }, () => m.scale.setScalar(1));
+          this._snapRipple(slot);
+        }
       });
     }
     const placed = this.slots.filter(s => s.filled).length;
@@ -1255,6 +1482,61 @@ export class Engine {
         else this.cb.onStepDone?.(si + 1);
       }, this.fixedView && !last ? 280 : 480);
     }
+  }
+
+  _snapRipple(slot) {
+    const ripples = this.snapRipples ??= [];
+    let effect = ripples.find(({ ring }) => !ring.visible);
+    if (!effect) {
+      this.snapRippleGeo ??= new THREE.RingGeometry(.935, 1, 48);
+      this.snapFlashTex ??= softDot([255, 250, 228], d => (1 - d) ** 2.5, 32);
+      const ring = new THREE.Mesh(this.snapRippleGeo, new THREE.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, depthWrite: false, depthTest: false,
+      }));
+      const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.snapFlashTex, transparent: true, depthWrite: false, depthTest: false,
+      }));
+      ring.renderOrder = 6;
+      flash.renderOrder = 7;
+      this.scene.add(ring, flash);
+      effect = { ring, flash };
+      ripples.push(effect);
+    }
+    const { ring, flash } = effect;
+    const mesh = slot.mesh;
+    mesh.getWorldPosition(ring.position);
+    const radius = clamp(slot.r * this.root.scale.x * .78, this.radius * .09, this.radius * .27);
+    flash.position.copy(ring.position);
+    // Approximate the join using the held piece's existing surface samples and
+    // nearby built geometry. Prefer the camera-facing sample when several touch.
+    const point = V();
+    const bounds = new THREE.Box3();
+    let best = Infinity;
+    for (const solid of this.solids) {
+      if (solid === mesh) continue;
+      bounds.setFromObject(solid);
+      if (bounds.distanceToPoint(ring.position) > slot.r * this.root.scale.x + radius) continue;
+      for (const sample of slot.samples ?? []) {
+        point.copy(sample).applyMatrix4(mesh.matrixWorld);
+        const score = bounds.distanceToPoint(point) + .04 * point.distanceTo(this.cam.position);
+        if (score >= best) continue;
+        best = score;
+        flash.position.copy(point);
+      }
+    }
+    ring.visible = flash.visible = true;
+    flash.scale.setScalar(radius * .85);
+    const update = t => {
+      ring.quaternion.copy(this.cam.quaternion);
+      const spread = Math.sin(Math.PI * t * .5);
+      ring.scale.setScalar(radius * (.7 + 1.1 * spread));
+      ring.material.opacity = .72 * (.5 + .5 * Math.cos(Math.PI * t));
+      const flashAge = Math.min(1, t * 5); // 80 ms within the 400 ms ripple
+      flash.material.opacity = .77 * (1 - flashAge ** 2);
+      flash.visible = flashAge < 1;
+    };
+    update(0);
+    this.tween(.4, update, () => { ring.visible = flash.visible = false; });
   }
 
   // place a specific tray part automatically (testing)
@@ -1283,29 +1565,35 @@ export class Engine {
   }
 
   // turn the object so an open spot is in view and make it glow; returns a tray part id that fits it
+  // The camera is calm: no drag, touch, assist turn or other camera move, and no assist about to run.
+  cameraCalm() {
+    if (this.mode !== 'play' || this.fixedView || this.drag || this.pointers.size) return false;
+    return !this.placementAssistPending && !this.placementAssistTween && !this.tweens.length && Math.abs(this.vaz) + Math.abs(this.vpol) < 1e-3;
+  }
+
+  // A part in the tray has nowhere to go from this view: every open spot for it is hidden behind the
+  // object or out of view. (A wheel whose twin on the near side is still free does not count.)
+  spotHidden() {
+    const kinds = new Set(this.slots.filter(s => !s.used && s.step === this.stepIdx).map(s => s.kind));
+    const cam = this.cam.position;
+    const seen = s => {
+      const p = this._screen(s.mesh.getWorldPosition(V()));
+      return p.x > 0 && p.x < this.w && p.y > 0 && p.y < this.h && !this._occluded(s) && this._slotView(s, cam, .35) >= .35;
+    };
+    for (const kind of kinds) {
+      const open = this.slots.filter(s => !s.filled && s.kind === kind);
+      if (open.length && !open.some(seen)) return true;
+    }
+    return false;
+  }
+
   hint(preferId) {
+    this._yieldPlacementAssist();
     let slot = null;
     const kinds = new Set(this.slots.filter(s => !s.used && s.step === this.stepIdx).map(s => s.kind));
     if (preferId != null) { const k = this.slots[preferId].kind; slot = this.slots.find(s => !s.filled && s.kind === k); }
     slot = slot || this.slots.find(s => !s.filled && kinds.has(s.kind));
     if (!slot) return null;
-    if (!this.fixedView) {
-      const c = slot.mesh.getWorldPosition(V());
-      const want = Math.atan2(c.x - this.target.x, c.z - this.target.z);
-      const d = this.dist / this.zoom, pol = clamp(this.pol, 0.95, 1.2);
-      let bestAz = this.az;
-      const base = Math.hypot(c.x - this.target.x, c.z - this.target.z) > this.radius * 0.15 ? want : this.az;
-      for (const off of [0.35, -0.35, 0.8, -0.8, 0, 1.3, -1.3, 2, -2, Math.PI]) {
-        const a = base + off;
-        const cp = V().set(this.target.x + d * Math.sin(pol) * Math.sin(a), this.target.y + d * Math.cos(pol), this.target.z + d * Math.sin(pol) * Math.cos(a));
-        if (!this._occluded(slot, cp)) { bestAz = a; break; }
-      }
-      const a0 = this.az, p0 = this.pol;
-      let da = (bestAz - a0) % (Math.PI * 2);
-      if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
-      this.vaz = this.vpol = 0;
-      this.tween(0.8, t => { const e = easeInOut(t); this.az = a0 + da * e; this.pol = p0 + (pol - p0) * e; });
-    }
     this.hintSlot = slot;
     this.hintUntil = this.time + 2.2;
     if (!this.drag) this._ghostMats();
@@ -1325,12 +1613,86 @@ export class Engine {
     }
   }
 
-  // finished: a gentle bounce, then a slow showcase turn
+  celebrateObject() {
+    if (this.reducedMotion.matches) return;
+    if (!this.completionSparkles) {
+      this.completionSparkles = new THREE.Group();
+      const material = new THREE.MeshBasicMaterial({ color: 0xffefb0, transparent: true, depthWrite: false });
+      for (let i = 0; i < 5; i++) this.completionSparkles.add(new THREE.Mesh(this.sparkGeo, material));
+      this.scene.add(this.completionSparkles);
+    }
+    const sparkles = this.completionSparkles;
+    const spread = Math.max(this.size.x, this.size.z, .6);
+    const sweep = this.completionSweep;
+    const sweepRange = Math.hypot(this.size.x, this.size.z) * .65 + this.size.y * .22;
+    sparkles.visible = true;
+    const update = t => {
+      const swell = Math.sin(Math.PI * easeOut(t)) ** 2;
+      this.root.scale.setScalar(1 + .05 * swell);
+      sweep.set(.35 * this.center.y + (2 * t - 1) * sweepRange, Math.max(.28, sweepRange * .48), .27 * Math.sin(Math.PI * t));
+      sparkles.children[0].material.opacity = .68 * Math.sin(Math.PI * t);
+      sparkles.children.forEach((spark, i) => {
+        const angle = this.az + i * 2.4;
+        const radius = spread * (.46 + .13 * t);
+        spark.position.set(Math.sin(angle) * radius, this.center.y + (i - 2) * this.size.y * .19 + spread * .13 * t, Math.cos(angle) * radius);
+        spark.scale.setScalar(Math.max(.45, Math.min(1.3, spread * .22)) * (1 - .35 * t));
+        spark.rotation.z = i + t;
+      });
+    };
+    update(0);
+    this.objectCelebration = this.tween(.55, update, () => {
+      this.root.scale.setScalar(1);
+      sweep.z = 0;
+      sparkles.visible = false;
+      this.objectCelebration = null;
+      const next = this.onObjectCelebrated;
+      this.onObjectCelebrated = null;
+      if (next) queueMicrotask(next);
+    });
+  }
+
+  // Once the last piece is in, glide to the object's completion view (short, eased, all axes together) so
+  // its animation is seen whole and from the front, whatever angle the build ended at. No move when the
+  // camera is already there; a touch from the player ends the glide at once. `next` runs when it is in place.
+  completionView(next) {
+    const v = this.completeView;
+    if (!v || this.mode !== 'play') return next();
+    this._cancelPlacementAssist();
+    this.vaz = this.vpol = 0;
+    const turn = this.fixedView ? 0 : Math.atan2(Math.sin(v.az - this.az), Math.cos(v.az - this.az));
+    const tilt = v.pol - this.pol, push = v.zoom - this.zoom;
+    if (Math.abs(turn) < .06 && Math.abs(tilt) < .03 && Math.abs(push) < .03) return next();
+    const az0 = this.az, pol0 = this.pol, zoom0 = this.zoom;
+    const set = e => { this.az = az0 + turn * e; this.pol = pol0 + tilt * e; this.zoom = zoom0 + push * e; };
+    if (this.reducedMotion.matches) { set(1); return next(); }
+    const dur = clamp(.3 + Math.abs(turn) * .07 + Math.abs(tilt) * .3 + Math.abs(push) * .2, .3, .5);
+    this.spinHold = Math.max(this.spinHold || 0, dur);   // the slow showcase spin waits for the glide
+    const glide = this.tween(dur, t => {
+      if (this.pointers.size) { glide.t = 1; return; }   // the player took over
+      set(easeInOut(t));
+    }, next);
+  }
+
+  afterObjectCelebration(next) {
+    if (this.objectCelebration) this.onObjectCelebrated = next;
+    else next();
+  }
+
+  // the finished object's world-space bounds (only what is shown), for effects framed on it
+  objectBounds(out = new THREE.Box3()) {
+    out.makeEmpty();
+    const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    for (const m of this.solids) if (shown(m)) out.expandByObject(m);
+    return out;
+  }
+
+  // where a world point lands on screen, in CSS pixels
+  screenPoint(world, out) { return this._screen(world, out); }
+
+  // finished: slow showcase turn
   celebrate(calm) {
     this.spinTo = calm ? 0.28 : 0.55;   // turn slower while the object shows off its own animation
-    const p0 = this.pol, z0 = this.zoom;
-    this.tween(1.2, t => { const e = easeInOut(t); this.pol = p0 + (1.12 - p0) * e; this.zoom = z0 + (1 - z0) * e; });
-    this.tween(0.55, t => this.root.scale.setScalar(1 + 0.06 * Math.sin(t * Math.PI)));
+    // the camera itself moves in completionView()
   }
 
   // ---------- frame ----------
@@ -1380,6 +1742,8 @@ export class Engine {
     this.dragYaw += Math.abs(yawDelta) < 0.001 ? yawDelta : yawDelta * easeFocus;
     this.dragPitch += Math.abs(pitchDelta) < 0.001 ? pitchDelta : pitchDelta * easeFocus;
     this.dragZoom += Math.abs(zoomDelta) < 0.001 ? zoomDelta : zoomDelta * easeFocus;
+    if (focus?.pan) this.dragPan.lerp(focus.pan, easeFocus);
+    else this.dragPan.multiplyScalar(1 - easeFocus);
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 5);
     this.ghostHot.uniforms.uBase.value = 0.26 + 0.1 * pulse;
     this.ghostMatch.uniforms.uBase.value = 0.28 + 0.1 * pulse;
@@ -1416,6 +1780,7 @@ export class Engine {
       d.tilt *= Math.pow(0.02, dt);
       d.mesh.quaternion.setFromAxisAngle(this.cam.getWorldDirection(V()), d.tilt);
     }
+    if (this.world) this._worldShineFrame(dt);
     this.r.render(this.scene, this.cam);
   }
 }

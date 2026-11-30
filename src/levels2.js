@@ -23,6 +23,13 @@ const mug = {
 // ---------- 5. Alarm Clock ----------
 const clock = {
   id: 'clock', name: 'Alarm Clock', bg: ['#fff4c9', '#ffd47f'], tint: 0xc28a3a, az: 0.4, pol: 1.15,
+  dragViewByPart: {
+    Foot(open, held) {
+      // The feet are interchangeable, so the remaining socket takes priority.
+      const target = open.includes(held) ? held : open[0];
+      return target ? { yaw: Math.sign(target.mesh.position.x) * 1.15, pitch: 1.42 } : null;
+    },
+  },
   build(P) {
     const RED = 0xff5a5f, GOLD = 0xffcf45;
     P.part(g => {
@@ -202,26 +209,75 @@ const camera = {
   },
 };
 
-// ---------- 12. Skateboard ----------
-const skate = {
-  id: 'skateboard', name: 'Skateboard', bg: ['#ece4ff', '#bba8f4'], tint: 0x7a64c4, az: 0.6, pol: 1.0,
-  playMargin: 1.24, dragCloseUp: false,
-  build(P) {
-    const PINK = 0xff6b9a, GRIP = 0x3a3f5c, W = 0xffe066;
+// ---------- 12. Mountainboard ----------
+function buildMountainboardAxles(P, separateTyres = false) {
+  for (const [x, colour] of [[1.12, 0xff9e42], [-1.12, 0x528dff]]) {
+    const drawTyre = (g, z) => {
+      g.wheel(.36, .29, x, .36, z, 0x262d40, colour, { ry: PI / 2, capCol: SILVER });
+      for (let i = 0; i < 8; i++) {
+        const angle = i * PI / 4;
+        g.rbox(.115, .065, .235, x + Math.sin(angle) * .343, .36 + Math.cos(angle) * .343 - .032, z, 0x394359, { rz: -angle, r: .022 });
+      }
+    };
     P.part(g => {
-      g.rbox(2.8, 0.14, 1.0, 0, 0.62, 0, PINK, { r: 0.06 });
-      for (const s of [-1, 1]) g.rcyl(0.5, 0.14, s * 1.4, 0.62, 0, PINK, { b: 0.06 });
+      g.rbox(.39, .25, .5, x, .61, 0, SILVER, { r: .08 });
+      g.beam([x,.36,-.73],[x,.36,.73],.085,SILVER);
+      g.rbox(.27, .31, .32, x, .32, 0, SILVER, { r: .065 });
+      if (!separateTyres) for (const z of [-.73, .73]) drawTyre(g, z);
+    }, { name: 'Wheels', tol: 1.16 });
+    if (separateTyres) {
+      for (const z of [-.73, .73]) P.part(g => drawTyre(g, z), { name: 'Wheel' });
+    }
+  }
+}
+
+const mountainboard = {
+  id: 'mountainboard', name: 'Mountainboard', bg: ['#eaf7ff', '#99c5ed'],
+  az: 0.6, pol: 0.96, playMargin: 1.24, dragCloseUp: false,
+  dragViewByPart: {
+    Wheels: { pitch: 1.36, pan: .18 },
+    Strap: { pitch: .73, pan: .16 },
+  },
+  worldUsesAssemblyGuide: true,
+  guideParts: {
+    Deck(g) { g.rbox(3.1, .18, 1.03, 0, .85, 0, CREAM, { r: .16 }); },
+    'Grip tape'(g) { g.rbox(2.79, .06, .9, 0, 1.027, 0, CREAM, { r: .026 }); },
+    Wheels(g, center) {
+      const x = center.x;
+      g.rbox(.25, .34, .29, x, .52, 0, CREAM, { r: .06 });
+      g.rcyl(.083, 1.18, x, .36, -.59, CREAM, { rx: PI / 2, seg: 12 });
+      for (const z of [-.73, .73]) {
+        g.rcyl(.36, .285, x, .36, z - .1425, CREAM, { rx: PI / 2, seg: 20, b: .06 });
+      }
+    },
+    Strap(g, center) {
+      const x = center.x;
+      g.tube([[x,1.11,-.35],[x,1.39,-.24],[x,1.46,0],[x,1.39,.24],[x,1.11,.35]], .092, CREAM, { seg: 12, radial: 8 });
+    },
+  },
+  buildAnimatedAxles: P => buildMountainboardAxles(P, true),
+  build(P) {
+    const teal = 0x16c7ba, orange = 0xff9e42, blue = 0x528dff, tyre = 0x262d40;
+    P.part(g => {
+      g.rbox(3.1, .18, 1.03, 0, .85, 0, teal, { r: .16 });
+      g.rbox(2.5, .07, 1.055, 0, .89, 0, 0x16a49d, { r: .028 });
     }, { name: 'Deck' });
     P.part(g => {
-      g.rbox(2.6, 0.04, 0.9, 0, 0.75, 0, GRIP, { r: 0.02 });
-      for (const s of [-1, 1]) g.cyl(0.45, 0.45, 0.04, s * 1.3, 0.75, 0, GRIP);
+      g.rbox(2.79, .06, .9, 0, 1.024, 0, tyre, { r: .026 });
+      g.rbox(1.94, .028, .115, 0, 1.079, 0, orange, { r: .012 });
+      for (const x of [-1.17, 1.17]) {
+        g.rbox(.16, .025, .67, x, 1.076, 0, teal, { r: .01 });
+      }
     }, { name: 'Grip tape' });
-    for (const x of [-1.1, 1.1]) P.part('truck', g => {
-      g.rbox(0.5, 0.1, 0.42, x, 0.52, 0, SILVER, { r: 0.04 });
-      g.rbox(0.24, 0.18, 0.3, x, 0.36, 0, SILVER, { r: 0.06 });
-      g.rbox(0.2, 0.14, 1.0, x, 0.24, 0, SILVER, { r: 0.06 });
-    }, { name: 'Truck' });
-    for (const x of [-1.1, 1.1]) for (const z of [-0.6, 0.6]) P.part('wheel', g => g.wheel(0.24, 0.2, x, 0.24, z, W, CREAM, { ry: PI / 2 }), { name: 'Wheel', tol: 1.2 });
+    P.step();
+    buildMountainboardAxles(P);
+    P.step();
+    for (const [x, colour] of [[.59, orange], [-.59, blue]]) {
+      P.part(g => {
+        for (const z of [-.35, .35]) g.rbox(.25, .085, .17, x, 1.077, z, tyre, { r: .04 });
+        g.tube([[x,1.135,-.35],[x,1.38,-.25],[x,1.46,0],[x,1.38,.25],[x,1.135,.35]], .091, colour, { seg: 12, radial: 8 });
+      }, { name: 'Strap', tol: 1.2 });
+    }
   },
 };
 
@@ -284,26 +340,31 @@ const radio = {
 // ---------- 16. Television ----------
 const tv = {
   id: 'tv', name: 'Television', bg: ['#d9ebff', '#a5c9f5'], tint: 0x5a7cb8, az: 0.55, pol: 1.12,
+  // holding the back cover turns the TV round to its spot; once it is in, the view eases back
+  dragViewByPart: { 'Back cover': { yaw: PI - .34, pitch: 1.19, pan: .16, replacesAssist: true } },
   build(P) {
-    const WOOD = 0xffa94a, SCREEN = 0x3e5277, KNOB = CREAM;
+    const WOOD = 0xffa94a, SCREEN = 0x3e5277;
     P.part(g => {
       g.rbox(2.9, 2.2, 1.7, 0, 0.9, -0.1, WOOD, { r: 0.32 });
       g.rbox(0.62, 1.7, 0.06, 1.0, 1.15, 0.75, 0xf08f2c, { r: 0.12 });
     }, { name: 'Cabinet' });
+    // back first, front face last: the TV finishes facing the player, ready to switch on
+    P.part(g => g.rbox(1.9, 1.5, 0.7, 0, 1.25, -1.32, 0xf0952f, { r: 0.24 }), { name: 'Back cover' });
+    P.part(g => {
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.beam([sx * 1.05, 0.92, -0.1 + sz * 0.55], [sx * 1.3, 0.04, -0.1 + sz * 0.75], 0.14, DARK);
+    }, { name: 'Legs' });
+    P.part(g => {
+      g.dome(0.28, 0, 3.1, -0.1, DARK);
+      for (const s of [-1, 1]) { g.beam([s * 0.08, 3.25, -0.1], [s * 0.95, 4.35, -0.25], 0.06, SILVER); g.sph(0.09, s * 0.95, 4.35, -0.25, SILVER); }
+    }, { name: 'Antenna', tol: 1.2 });
     P.part(g => {
       g.rbox(1.86, 1.56, 0.1, -0.3, 1.22, 0.78, CREAM, { r: 0.28 });
       g.rbox(1.64, 1.34, 0.08, -0.3, 1.33, 0.84, SCREEN, { r: 0.26 });
       g.rbox(0.42, 0.14, 0.03, -0.74, 2.3, 0.89, 0x8fa6d6, { r: 0.06, rz: 0.4 });
     }, { name: 'Screen' });
-    P.part(g => {
-      g.dome(0.28, 0, 3.1, -0.1, DARK);
-      for (const s of [-1, 1]) { g.beam([s * 0.08, 3.25, -0.1], [s * 0.95, 4.35, -0.25], 0.06, SILVER); g.sph(0.09, s * 0.95, 4.35, -0.25, SILVER); }
-    }, { name: 'Antenna', tol: 1.2 });
-    for (const y of [1.85, 1.3]) P.part('knob', g => g.rcyl(0.17, 0.14, 1.0, y, 0.78, KNOB, { rx: PI / 2, b: 0.05 }), { name: 'Knob', tol: 1.35 });
-    P.part(g => {
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.beam([sx * 1.05, 0.92, -0.1 + sz * 0.55], [sx * 1.3, 0.04, -0.1 + sz * 0.75], 0.14, DARK);
-    }, { name: 'Legs' });
-    P.part(g => g.rbox(1.9, 1.5, 0.7, 0, 1.25, -1.32, 0xf0952f, { r: 0.24 }), { name: 'Back cover' });
+    for (const [y, colour] of [[1.85, 0xf34b52], [1.3, 0x36cb67]]) {
+      P.part(g => g.rcyl(0.17, 0.14, 1.0, y, 0.78, colour, { rx: PI / 2, b: 0.05 }), { name: 'Knob', tol: 1.35 });
+    }
   },
 };
 
@@ -373,6 +434,7 @@ const scooter = {
 // ---------- 19. Bicycle ----------
 const bike = {
   id: 'bicycle', name: 'Bicycle', bg: ['#e0f8ea', '#a4e5c0'], tint: 0x4f9e74, az: 0.95, pol: 1.15,
+  dragViewByPart: { 'Kickstand': { yaw: 0.53, pitch: 1.42 } },
   build(P) {
     const Y = 0xffc52e, TAN = 0xd59a5a, BROWN = 0x8a5a3c;
     const R = [-1.55, 0.8, 0], F = [1.55, 0.8, 0], B = [-0.05, 0.85, 0], S = [-0.5, 2.0, 0], H = [0.95, 2.05, 0], Hb = [1.08, 1.6, 0];
@@ -622,4 +684,4 @@ const camper = {
   },
 };
 
-export const objects2 = [mug, clock, can, pot, toaster, fan, phones, camera, skate, guitar, radio, tv, cart, scooter, bike, phone, robot, racer, heli, truck, camper];
+export const objects2 = [mug, clock, can, pot, toaster, fan, phones, camera, mountainboard, guitar, radio, tv, cart, scooter, bike, phone, robot, racer, heli, truck, camper];

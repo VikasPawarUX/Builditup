@@ -445,6 +445,7 @@ const arcade = {
 // ---------- 47. Motorcycle ----------
 const motorbike = {
   id: 'motorcycle', name: 'Motorcycle', bg: ['#ffeedd', '#ffc093'], tint: 0xc0805a, az: 0.9, pol: 1.15,
+  dragViewByPart: { 'Rear fender': { yaw: 0.15, pitch: 0.68 } },
   build(P) {
     const R = 0xff3b5c;
     const RW = [-1.3, 0.72, 0], FW = [1.35, 0.72, 0];

@@ -1,10 +1,27 @@
-import { audio } from './audio.js?v=next-click';
+import { audio } from './audio.js?v=object-celebration';
 
 export const lampSwitchTimes = [0.25, 0.85, 1.4];
+
+// The Drum Kit's solo: [seconds, drum, stick (L = player's left, R = right; none for the pedal kick)].
+// The drum stick animation follows this list and drums.mp3 was rendered from it (tools/drum-sfx.py),
+// so every hit you see lands on a hit you hear.
+export const drumSolo = [
+  [.30, 'snare', 'L'], [.40, 'snare', 'R'], [.50, 'snare', 'L'],
+  [.62, 'tomA', 'L'], [.74, 'tomB', 'R'], [.86, 'floor', 'R'], [.86, 'kick'],
+  [1.00, 'snare', 'L'], [1.12, 'kick'], [1.24, 'tomA', 'L'], [1.32, 'tomB', 'R'],
+  [1.40, 'tomA', 'L'], [1.48, 'floor', 'R'], [1.56, 'snare', 'L'], [1.64, 'floor', 'R'],
+  [1.80, 'crash', 'L'], [1.80, 'ride', 'R'], [1.80, 'kick'],
+];
+// The 3D Printer: the head lowers, prints `layers` layers one after another, then the duck is done.
+// printer.mp3 follows the same beats (tools/drum-sfx.py).
+export const printTiming = { start: .4, layers: 12, layer: .2333, done: 3.2 };
 
 // Cues use seconds from the start of the matching animation in alive.js.
 // Entries are [time, clip, gain, playback rate?, repeat interval or "loop"?].
 const cuesByObject = {
+  extinguisher: [[.48, 'air', .13]],
+  rccar: [[.29, 'motor', .095, 1.22], [1.14, 'motor', .075, 1.08]],
+  musicbox: [[.52, 'musicbox', .18]],
   toolbox: [[0.18, 'latch', 0.15]],
   kettle: [[0, 'pour', 0.11]],
   blender: [[0, 'motor', 0.12]],
@@ -16,6 +33,8 @@ const cuesByObject = {
   projector: [[0, 'click', 0.12]],
   retrocomputer: [[0.16, 'chime', 0.13]],
   speaker: [[0, 'tune', 0.12]],
+  drumkit: [[0, 'drums', 0.24]],
+  printer3d: [[0, 'printer', 0.18]],
 
   lamp: lampSwitchTimes.map((time, i) => [time, 'click', i === 1 ? 0.17 : 0.23, i === 1 ? 0.88 : 1]),
   clock: [[0, 'bell', 0.20]],
@@ -53,7 +72,7 @@ const cuesByObject = {
   birdhouse: [[0.40, 'chirp', 0.15]],
   robot: [[0.20, 'servo', 0.16]],
   rover: [[0, 'servo', 0.13, 0.87]],
-  skateboard: [[2.20, 'landing', 0.17]],
+  mountainboard: [[1.90, 'landing', 0.14]],
   popcornmachine: [[.22, 'pop', .16, 1.12], [.56, 'pop', .12, 1.27], [.90, 'pop', .10, .96]],
 };
 

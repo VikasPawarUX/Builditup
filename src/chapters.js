@@ -72,7 +72,7 @@ const table = (g, x, z, r, h, top, leg, y = 0) => { g.rcyl(r, 0.12, x, y + h - 0
 
 export const chapters = [
   {
-    id: 'home', emoji: '🏠', objects: ['chair', 'table', 'lamp', 'clock', 'bookshelf', 'vacuum', 'sofa', 'fishtank', 'tvstand', 'tv'], bg: ['#cfe6ff', '#8cc2f7'], az: 0.72, pol: 1.02,
+    id: 'home', emoji: '🏠', objects: ['chair', 'musicbox', 'lamp', 'clock', 'bookshelf', 'vacuum', 'sofa', 'fishtank', 'tvstand', 'tv'], bg: ['#cfe6ff', '#8cc2f7'], az: 0.72, pol: 1.02,
     env(g) {
       base(g, 0xf8cf98, 0xe39a5c, { stripe: { cols: [0xf8cf98, 0xf1c084], n: 1.6, axis: 'x' } });
       walls(g, 0xfff1e0, 0xffe4cf);
@@ -81,10 +81,15 @@ export const chapters = [
       shelfLeft(g, 0.6, 2.3, 1.35, false);   // wall perch for the clock
       rug(g, 0.18, 0.65, 2.05, 0x8cc2ff, 0xdcecff);
       plant(g, -3.18, -3.22, .83);
+      // Permanent study table, shared by the lamp and music box.
+      g.rbox(1.65, .12, 1.06, -1.7, .88, -2.3, 0x52cdae, { r: .055 });
+      for (const x of [-2.35, -1.05]) for (const z of [-2.68, -1.92]) {
+        g.rcyl(.064, .9, x, 0, z, 0xffbd60, { top: .086, b: .025 });
+      }
     },
     spots: [
-      { id: 'table', x: -1.7, z: -2.3, h: 1.0 },
-      { id: 'lamp', x: -1.7, y: 1.0, z: -2.3, ry: .9, h: 1.02, support: 'table' },
+      { id: 'musicbox', x: -2.26, z: -2.16, y: 1.0, ry: .14, h: .43, width: .43 },
+      { id: 'lamp', x: -1.48, y: 1.0, z: -2.38, ry: .9, h: 1.02 },
       { id: 'chair', x: -2.37, z: -.84, ry: .13, h: 1.44 },
       { id: 'clock', x: -3.35, y: 2.3, z: .6, ry: PI / 2, h: .69 },
       { id: 'bookshelf', x: .17, z: -3.12, ry: .04, h: 1.91 },
@@ -96,7 +101,7 @@ export const chapters = [
     ],
   },
   {
-    id: 'garage', emoji: '🛹', objects: ['toolbox', 'skateboard', 'helmet', 'scooter', 'airpump', 'bicycle', 'toolcabinet', 'motorcycle', 'gokart', 'racer'], bg: ['#e4ecf7', '#a9bcd9'], az: 0.72, pol: 1.0,
+    id: 'garage', emoji: '🛹', objects: ['toolbox', 'mountainboard', 'rccar', 'scooter', 'extinguisher', 'bicycle', 'toolcabinet', 'motorcycle', 'gokart', 'racer'], bg: ['#e4ecf7', '#a9bcd9'], az: 0.72, pol: 1.0,
     env(g) {
       base(g, 0xc4ccd8, 0x8d97ad);
       walls(g, 0x8fb3e8, 0xa6c4ee, { trim: 0x5f7399 });
@@ -110,43 +115,71 @@ export const chapters = [
     spots: [
       { id: 'gokart', x: 0.91, z: 3.14, y: 0, ry: 0.7, h: 0.55, width: 1.18 },
       { id: 'toolcabinet', x: -2.96, z: -2.8, y: 0, ry: 0, h: 1.13, width: 1.15 },
-      { id: 'airpump', x: -3, z: -0.55, y: 0, ry: 0, h: 1.02, width: 0.58 },
-      { id: 'helmet', x: 0.2, z: -2.87, y: 0, ry: 0, h: 0.57, width: 0.75 },
+      { id: 'extinguisher', x: -3, z: -0.55, y: 0, ry: 0, h: 1.02, width: 0.58 },
+      { id: 'rccar', x: -.16, z: -3.18, y: 0, ry: .12, h: .56, width: 1.12 },
       { id: 'toolbox', x: -3.1, z: 3.05, y: 0, ry: 0, h: 0.54, width: 1.02 },
       { id: 'racer', x: 0.8, z: -1.6, ry: 0.15, h: 0.85 },
       { id: 'motorcycle', x: -2.0, z: -1.8, ry: 0.25, h: 1.35 },
       { id: 'bicycle', x: 1.9, z: 1.6, ry: 0.2, h: 1.45 },
       { id: 'scooter', x: -2.3, z: 1.1, ry: 0.3, h: 1.35 },
-      { id: 'skateboard', x: -0.7, z: 2.6, ry: 0.3, h: 0.36 },
+      { id: 'mountainboard', x: -0.7, z: 2.6, ry: 0.3, h: 0.56, width: 1.72 },
     ],
   },
   {
-    id: 'studio', emoji: '🎨', objects: ['easel', 'palette', 'headphones', 'camera', 'speaker', 'guitar', 'keyboard', 'typewriter', 'sewing', 'projector'], bg: ['#ebe2ff', '#bba8f4'], az: 0.72, pol: 1.02,
+    id: 'studio', emoji: '🎨', objects: ['headphones', 'printer3d', 'camera', 'guitar', 'typewriter', 'drumkit', 'speaker', 'sewing', 'keyboard', 'projector'], bg: ['#ebe2ff', '#bba8f4'], az: 0.72, pol: 1.02,
     env(g) {
       base(g, 0xe8b98a, 0xb98055, { stripe: { cols: [0xe8b98a, 0xdcaa7a], n: 1.6, axis: 'z' } });
       walls(g, 0xf1e8ff, 0xe4d6ff);
-      // long desk along the back wall
-      g.rbox(5.4, 0.14, 1.3, 0.1, 1.15, -H + 0.85, 0xffd23f, { r: 0.05 });
-      for (const x of [-2.4, 2.6]) g.rbox(0.14, 1.15, 1.1, x, 0, -H + 0.85, 0xe8a83a, { r: 0.04 });
-      frameBack(g, -1.6, 2.4, { art: 0xffe0ef, hill: 0xa46bff });
-      frameBack(g, 1.4, 2.6, { art: 0xdff6ff, hill: 0xff9a3c, frame: 0x7fb6ff });
-      // easel and a stool
-      g.rcyl(0.42, 0.12, -1.0, 0.75, 1.7, 0xff6fa8, { b: 0.04 }); g.rcyl(0.08, 0.75, -1.0, 0, 1.7, DARK);
-      rug(g, 0.8, 1.0, 1.6, 0xffb3d6, 0xffe2ef);
-      g.rcyl(0.55, 0.42, 0.9, 0, 1.2, 0xa46bff, { top: 0.5, b: 0.18 });   // pouf
-      plant(g, 3.3, 1.0, 0.85, 0xffd2b0);
+      // A studio in zones, with clear floor round every piece:
+      //   back wall   a writing / sewing desk, pictures above it
+      //   back corner the projector on a cube, looking out across the room
+      //   left wall   the printing table, then the keyboard
+      //   centre      the drum kit on its own round stage, the amp and guitar beside it
+      //   front left  a cosy rug and pouf for listening; the stool with the camera behind it
+      // The front-right corner stays open (the world's name sits over it), and phones crop the room's
+      // left and right corners, so the drum kit stands near the middle where every screen shows it.
+      // the desk: a chunky top on a drawer pedestal (left) and two legs (right)
+      const deskX = -0.5, deskZ = -H + 0.82, deskTop = 1.0;
+      g.rbox(2.9, 0.14, 1.05, deskX, deskTop - 0.14, deskZ, 0xffcf86, { r: 0.06 });
+      g.rbox(0.82, deskTop - 0.14, 0.95, deskX - 1.0, 0, deskZ, 0xffb86b, { r: 0.06 });
+      for (let i = 0; i < 3; i++) {
+        const y = 0.1 + i * 0.25;
+        g.rbox(0.66, 0.2, 0.06, deskX - 1.0, y, deskZ + 0.47, [0xffe2ef, 0xdff6ff, 0xfff3c4][i], { r: 0.04 });
+        g.sph(0.045, deskX - 1.0, y + 0.1, deskZ + 0.52, 0xa46bff);
+      }
+      for (const dz of [-0.38, 0.38]) g.rcyl(0.07, deskTop - 0.14, deskX + 1.3, 0, deskZ + dz, 0xe8a83a, { b: 0.02 });
+      frameBack(g, deskX - 0.75, 2.35, { art: 0xffe0ef, hill: 0xa46bff });
+      frameBack(g, deskX + 0.65, 2.55, { art: 0xdff6ff, hill: 0xff9a3c, frame: 0x7fb6ff });
+      // the printing table: a shelf of filament spools under the top, against the left wall
+      const ptX = -H + 0.72, ptZ = -1.6, ptTop = 0.82;
+      g.rbox(1.08, 0.1, 1.08, ptX, ptTop - 0.1, ptZ, 0x7fd0c8, { r: 0.05 });
+      g.rbox(0.94, 0.07, 0.94, ptX, 0.28, ptZ, 0x7fd0c8, { r: 0.03 });
+      for (const dx of [-0.44, 0.44]) for (const dz of [-0.44, 0.44]) g.rcyl(0.055, ptTop - 0.1, ptX + dx, 0, ptZ + dz, 0x4fa9a1, { b: 0.015 });
+      [[0xff6fa8, -0.22], [0x3d9bff, 0.2]].forEach(([c, dz]) => {
+        g.rcyl(0.17, 0.2, ptX, 0.35, ptZ + dz, c, { rz: PI / 2, b: 0.03 });
+      });
+      // the projector's cube stand in the back corner
+      g.rbox(0.95, 0.62, 0.95, -H + 0.68, 0, -H + 0.68, 0xa46bff, { r: 0.1 });
+      // the drum stage
+      rug(g, 1.35, 0.75, 1.5, 0x8f7bea, 0xb9acff);
+      // the listening corner
+      rug(g, -1.45, 1.8, 1.15, 0xffb3d6, 0xffe2ef);
+      g.rcyl(0.5, 0.4, -1.45, 0, 1.8, 0xffd23f, { top: 0.46, b: 0.16 });   // pouf
+      g.rcyl(0.36, 0.1, -1.9, 0.72, -0.35, 0xff6fa8, { b: 0.04 }); g.rcyl(0.07, 0.72, -1.9, 0, -0.35, DARK);   // stool
+      plant(g, 3.35, -3.3, 0.8, 0xffd2b0);
     },
+    // Spot heights follow each object's real size: the drum kit is the biggest thing in the room.
     spots: [
-      { id: 'projector', x: 2.74, z: -3.02, y: 1.29, ry: 0.04, h: 0.82, width: 0.97 },
-      { id: 'keyboard', x: 1.99, z: 0.45, y: 0, ry: -0.16, h: 0.74, width: 1.53 },
-      { id: 'speaker', x: 0.17, z: 2.83, y: 0, ry: 0, h: 1.18, width: 0.78 },
-      { id: 'palette', x: -2.47, z: -3.03, y: 1.29, ry: 0, h: 0.31, width: 0.82 },
-      { id: 'easel', x: -2.93, z: 1.55, y: 0, ry: 0.35, h: 1.8, width: 1.07 },
-      { id: 'typewriter', x: -0.9, y: 1.29, z: -3.05, ry: 0.15, h: 0.8 },
-      { id: 'sewing', x: 1.3, y: 1.29, z: -3.05, ry: -0.2, h: 1.0 },
-      { id: 'camera', x: -1.0, y: 0.87, z: 1.7, ry: 0.7, h: 0.66 },
-      { id: 'headphones', x: 0.9, y: 0.42, z: 1.2, ry: 0.5, h: 0.72 },
-      { id: 'guitar', x: 2.7, z: -0.9, ry: 0.35, h: 2.1 },
+      { id: 'projector', x: -H + 0.68, z: -H + 0.68, y: 0.62, ry: 0.78, h: 0.78, width: 0.95 },
+      { id: 'keyboard', x: -3.2, z: 0.45, y: 0, ry: PI / 2, h: 0.85, width: 1.85 },
+      { id: 'speaker', x: 2.95, z: -0.45, y: 0, ry: -0.55, h: 1.15, width: 0.75 },
+      { id: 'printer3d', x: -H + 0.72, z: -1.6, y: 0.82, ry: 0.95, h: 0.95, width: 0.95 },
+      { id: 'drumkit', x: 1.35, z: 0.75, y: 0.06, ry: 0.45, h: 1.9, width: 2.8 },
+      { id: 'typewriter', x: -1.1, y: 1.0, z: -3.22, ry: 0.12, h: 0.72 },
+      { id: 'sewing', x: 0.45, y: 1.0, z: -3.22, ry: -0.15, h: 0.85 },
+      { id: 'camera', x: -1.9, y: 0.82, z: -0.35, ry: 0.7, h: 0.58 },
+      { id: 'headphones', x: -1.45, y: 0.4, z: 1.8, ry: 0.5, h: 0.66 },
+      { id: 'guitar', x: 2.3, z: -1.85, ry: -0.5, h: 2.05 },
     ],
   },
   {

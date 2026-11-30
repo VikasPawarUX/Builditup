@@ -62,8 +62,21 @@ export const audio = {
   pick() { this.note(660, null, 0.09, 0.15); },
   miss() { this.note(196, null, 0.1, 0.25, 'triangle'); },
   place(i) { const s = SCALES[0]; const f = s[i % s.length] * (1 + Math.floor(i / s.length) % 2); this.note(f, null, 0.24, 0.7, 'triangle'); },
+  snap(i) {
+    if (!this.ctx || !this.sfxOn || this.paused || this.ad) return;
+    const scale = SCALES[0];
+    const pitch = scale[i % scale.length] * (0.98 + Math.random() * 0.04);
+    const t = this.ctx.currentTime;
+    this.note(pitch, t, .16, .16, 'triangle');
+    this.note(pitch * 2.6, t, .055, .036);
+  },
   step() { if (!this.ctx) return; const t = this.ctx.currentTime; [523.25, 659.25, 783.99].forEach((f, i) => this.note(f, t + i * 0.09, 0.16, 0.6)); },
-  win() { if (!this.ctx) return; const t = this.ctx.currentTime; [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.note(f, t + i * 0.12, 0.2, 1.4, 'triangle')); },
+  win(short = false) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const notes = short ? [523.25, 659.25, 783.99] : [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, i) => this.note(f, t + i * (short ? .075 : .12), short ? .12 : .2, short ? .22 : 1.4, 'triangle'));
+  },
   tap() { this.note(880, null, 0.06, 0.1); },
   nextClick() {
     if (!this.sfxOn || this.paused || this.ad) return;

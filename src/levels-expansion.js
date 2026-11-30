@@ -21,20 +21,48 @@ const cyl = (name, color, r, h, x = 0, y = 0, z = 0, options = {}) =>
   [name, g => g.rcyl(r, h, x, y, z, color, options)];
 const legs = (x, z, height) => [-x, x].flatMap(lx => [-z, z].map(lz =>
   ['Leg', g => g.rcyl(.14, height, lx, 0, lz, wood, { top: .19, b: .06 }), 'leg']));
-const table = model('table', 'Table', [...legs(1.42, .82, 1.92),
-  ['Tabletop', g => {
-    g.rbox(3.6, .26, 2.3, 0, 1.92, 0, green, { r: .12 });
-    for (const z of [-.82,.82]) g.rbox(2.6,.3,.12,0,1.62,z,0x3bb48c,{r:.05});
-    for (const x of [-1.42,1.42]) g.rbox(.12,.3,1.36,x,1.62,0,0x3bb48c,{r:.05});
-  }]], ['#ffe6d3','#ffb895']);
-const chair = model('chair', 'Chair', [
+const musicBox = {
+  ...model('musicbox', 'Music Box', [
+    ['Base', g => {
+      g.rbox(1.72, .6, 1.25, 0, 0, 0, 0xd49355, { r: .16, stripe: { cols: [0xd49355, 0xda9d61], n: 3, axis: 'y' } });
+      g.rcyl(.18, .07, 0, .59, .25, 0xbf7944, { b: .024 });
+      for (const x of [-.62, .44]) g.rcyl(.055, .18, x, .615, -.61, gold, { rz: -PI / 2, b: .016 });
+    }],
+    ['Lid', g => {
+      // The lid sits partly open during assembly so the star and its guide are accessible.
+      const tilt = .95, hingeY = .615, hingeZ = -.61;
+      g.rbox(1.72, .16, 1.2, 0, hingeY + .6 * Math.sin(tilt), hingeZ + .6 * Math.cos(tilt),
+        0x42b9b7, { rx: -tilt, r: .066 });
+    }],
+    null,
+    ['Star', g => {
+      const points = Array.from({ length: 10 }, (_, i) => {
+        const angle = PI / 2 + i * PI / 5;
+        const radius = i % 2 ? .13 : .29;
+        return [radius * Math.cos(angle), radius * Math.sin(angle)];
+      });
+      g.rcyl(.085, .15, 0, .657, .25, gold, { b: .025 });
+      g.prism(points, .124, 0, 1.015, .25, gold, { bevel: .026 });
+    }],
+    ['Winding key', g => {
+      g.beam([.43,.31,.615],[.43,.31,.79],.044,gold);
+      g.rbox(.29,.105,.075,.43,.259,.79,gold,{r:.037});
+    }],
+  ], ['#eee9ff', '#b0a6e8']),
+  dragViewByPart: { Star: { yaw: .18, pitch: .72, pan: .35, zoom: 1.08 } },
+};
+const chair = { ...model('chair', 'Chair', [
   ...[-.8,.8].flatMap(x => [-.74,.74].map(z => box('Leg',0xffb12e,.3,1.62,.3,x,0,z,.08))),
   box('Seat',0xff7a3d,2.05,.34,1.95,0,1.6,0,.14),
   ['Backrest',g => {
     for (const x of [-.8,.8]) g.rbox(.28,1.72,.28,x,1.92,-.74,0xffb12e,{r:.08});
     for (const x of [-.38,0,.38]) g.rbox(.2,1.42,.14,x,1.92,-.74,0xffc23f,{r:.06});
     g.rbox(2.12,.5,.32,0,3.3,-.74,0xffc23f,{r:.15});
-  }]], ['#cfe6ff','#8cc2f7']);
+  }]], ['#cfe6ff','#8cc2f7']),
+  dragViewByPart: {
+    Leg: open => open.some(slot => slot.mesh.position.z < 0) ? { yaw: .8, pitch: .74 } : null,
+  },
+};
 const bookshelf = model('bookshelf','Bookshelf',[
   box('Base',wood,2.35,.24,.92), box('Side',wood,.2,2.85,.9,-1.04,.22),box('Side',wood,.2,2.85,.9,1.04,.22),
   box('Back panel',cream,2.09,2.61,.13,0,.24,-.37), null,
@@ -92,47 +120,201 @@ const garage = [
     }],
     null,
     box('Lid',red,2.5,.22,1.31,0,.76),handle(1,.98,0),box('Latch',gold,.33,.28,.1,0,.66,.68),
-  ]), dragViewByPart: { Screwdriver: { pitch: .73 }, Wrench: { pitch: .73 } } },
-  { ...model('helmet','Helmet',[
-    ['Shell', g => g.dome(1, 0, .65, 0, red, {
-      s: [.91, .77, 1.22], stripe: { cols: [red, gold, red], n: 1, axis: 'x' },
-    })],
-    ring('Rim', ink, 1, .085, 0, .63, 0, { ...flat, s: [.87, 1.16, 1] }),
-    ['Vents', g => {
-      for (const x of [-.56, -.29, .29, .56]) {
-        const length = Math.abs(x) < .4 ? .89 : .64;
-        const points = [-1, -.66, -.33, 0, .33, .66, 1].map(u => {
-          const z = u * length;
-          const y = .63 + .77 * Math.sqrt(1 - (x / .91) ** 2 - (z / 1.22) ** 2);
-          return [x, y, z];
-        });
-        g.tube(points, .064, ink, { seg: 18, radial: 8 });
+  ]),
+    worldUsesAssemblyGuide: true,
+    dragViewByPart: { Screwdriver: { pitch: .73 }, Wrench: { pitch: .73 } },
+    guideParts: {
+      Body(g) { g.rbox(2.45, .75, 1.28, 0, 0, 0, cream, { r: .12 }); },
+    },
+  },
+  { ...model('rccar', 'Remote Control Car', [
+    box('Chassis', ink, 1.55, .30, 2.52, 0, .31, 0, .15),
+    ...[[.78,.36],[-.77,.43]].map(([z, radius]) => ['Wheels', g => {
+      g.beam([-1.01,radius,z],[1.01,radius,z],.064,metal);
+      for (const x of [-1.01,1.01]) {
+        g.wheel(radius,.34,x,radius,z,0x252b3a,gold);
+        for (let tread = 0; tread < 10; tread++) {
+          const angle = tread * PI / 5;
+          const rim = radius - .012;
+          g.box(.29,.065,.118,x,radius + Math.cos(angle)*rim,z + Math.sin(angle)*rim,ink,{rx:angle});
+        }
       }
+    }]),
+    ['Body', g => {
+      g.rbox(1.57,.42,2.27,0,.58,0,0x287be8,{r:.19});
+      g.rbox(1.03,.31,.91,0,.88,-.21,blue,{r:.13});
+      g.rbox(.78,.19,.10,0,.97,.21,ink,{r:.047,rx:-.26});
+      g.rbox(.31,.074,.67,0,.975,.65,red,{r:.035});
+      g.rbox(1.29,.17,.13,0,.62,1.18,red,{r:.061});
+      for (const x of [-.43,.43]) g.sph(.117,x,.72,1.27,cream,{s:[1,.78,.42]});
     }],
-    ['Strap', g => {
-      for (const side of [-1, 1]) {
-        g.tube([[side * .73,.64,-.56],[side * .68,.37,-.17],[side * .56,.24,.16],[side * .77,.64,.43]], .05, ink);
-      }
-      g.tube([[-.56,.24,.16],[-.29,.08,.2],[.29,.08,.2],[.56,.24,.16]], .055, ink);
-      g.rbox(.24, .14, .19, .13, .02, .2, gold, { r: .045 });
+    null,
+    ['Spoiler', g => {
+      for (const x of [-.46,.46]) g.beam([x,.84,-.89],[x,1.24,-1.07],.066,ink);
+      g.rbox(1.79,.14,.49,0,1.2,-1.1,red,{r:.055});
+      for (const x of [-.87,.87]) g.rbox(.105,.28,.46,x,1.16,-1.1,gold,{r:.035});
     }],
-  ]), dragViewByPart: { Strap: { pitch: 1.6 } } },
-  model('airpump','Air Pump',[box('Base',ink,1.5,.19,.68),cyl('Cylinder',blue,.23,1.54,0,.16),cyl('Piston',metal,.079,.68,0,1.69),beam('Handle',ink,[-.53,2.36,0],[.53,2.36,0],.13),['Hose',g=>g.tube([[.18,.26,0],[.82,.27,0],[.88,1.1,0],[.54,1.35,0]],.075,ink)]]),
+    ['Remote', g => {
+      g.rbox(.47,.19,.65,1.56,.015,.5,ink,{r:.082});
+      g.beam([1.62,.17,.27],[1.65,.46,.21],.025,metal);
+      g.sph(.046,1.65,.47,.21,blue);
+    }],
+    ['Buttons', g => {
+      g.rcyl(.092,.07,1.44,.197,.45,red,{b:.026});
+      g.rcyl(.077,.065,1.67,.197,.51,gold,{b:.023});
+    }],
+  ], ['#dff4ff', '#9cbbea']),
+    dragViewByPart: { Buttons: { yaw: .42, pitch: .72, pan: .65, zoom: 1.12 } },
+    guideParts: {
+      Wheels(g, center) {
+        const radius = center.z > 0 ? .36 : .43;
+        for (const x of [-1.01,1.01]) {
+          g.rcyl(radius, .34, x - .17, radius, center.z, cream, { rz: -PI / 2, seg: 16, b: .045 });
+        }
+      },
+      Body(g) { g.rbox(1.57, .58, 2.44, 0, .61, .08, cream, { r: .19 }); },
+    },
+  },
+  model('extinguisher', 'Fire Extinguisher', [
+    ['Body', g => {
+      const black = 0x252b38;
+      g.rcyl(.58, 2.05, 0, 0, 0, 0xec353f, { top: .48, b: .19, seg: 24 });
+      g.rcyl(.18, .22, 0, 1.99, 0, black, { b: .048 });
+      g.beam([-.12,2.19,0],[-.54,2.07,0],.052,black);
+      g.rbox(.37,.47,.085,0,.84,.534,cream,{r:.032});
+      g.rbox(.21,.035,.018,0,1.15,.579,red,{r:.007});
+      g.rbox(.15,.03,.02,0,1.06,.582,red,{r:.007});
+    }],
+    ['Hose', g => {
+      g.tube([[.14,2.08,0],[.63,2,.03],[.82,1.67,.13],[.82,1.13,.3],[.83,1.09,.51]],.079,0x252b38,{seg:24,radial:8});
+      g.beam([.83,1.09,.45],[.83,1.09,.68],.098,0x252b38,{caps:false});
+    }],
+    ['Pressure gauge', g => {
+      g.rcyl(.155,.13,.17,2.12,.31,ink,{rx:PI/2,b:.032});
+      g.rcyl(.12,.04,.17,2.12,.431,cream,{rx:PI/2,b:.012});
+      g.beam([.17,2.106,.474],[.238,2.166,.474],.014,green,{caps:false});
+      g.beam([.11,2.09,.09],[.17,2.12,.33],.051,ink,{caps:false});
+    }],
+    null,
+    beam('Handle',0x252b38,[-.12,2.2,0],[-.57,2.24,0],.075),
+    ['Safety pin', g => {
+      g.beam([-.19,2.12,.042],[-.19,2.12,.34],.032,gold);
+      g.ring(.109,.026,-.19,2.23,.34,gold);
+    }],
+  ], ['#e9f5ff', '#abd0f1']),
   model('toolcabinet','Tool Cabinet',[box('Body',blue,2.25,1.83,.98,0,.2),wheels(.83,.34,.16),box('Top',ink,2.33,.17,1.04,0,2.02),null,...[[.39,gold],[.89,green],[1.39,red]].map(([y,color])=>pair('Drawer',box('Drawer',color,1.94,.44,.12,0,y,.51),box('Handle',metal,.65,.09,.11,0,y+.21,.61,.04)))]),
   model('gokart','Go-Kart',[box('Chassis',red,1.63,.23,2.62,0,.33),pair('Wheels', wheels(.95, 1.01, .35, 'x'),
     ...[-1.01, 1.01].map(z => beam('Axle', metal, [-.95,.35,z], [.95,.35,z], .065))),box('Seat',ink,.72,.27,.69,0,.54,-.23),box('Backrest',ink,.72,.74,.22,0,.5,-.57),null,beam('Steering column',metal,[0,.51,.64],[0,1.11,.31]),ring('Steering wheel',ink,.35,.08,0,1.16,.28,{rx:.62}),box('Bumper',gold,1.8,.21,.19,0,.38,1.29)]),
 ];
+// ---------- Drum Kit ----------
+// The drummer's stool is behind the kit (−z); the bass drum faces the front (+z).
+// Drum positions and the sticks' resting place are shared with the drum solo in alive-expansion.js.
+export const DRUM = {
+  snare: [.98, -.42], floor: [-1.02, -.36], toms: [[.37, .15], [-.37, .15]],
+  crash: [1.58, 1.95, -.14], ride: [-1.26, 1.76, .24],
+  // the sticks rest side by side across the snare
+  sticks: [[[.64, 1.09, -.56], [1.36, 1.09, -.4]], [[.62, 1.12, -.38], [1.34, 1.12, -.22]]],
+};
+const drumHead = (g, r, x, y, z, shell) => {
+  g.rcyl(r, .03, x, y, z, cream, { b: .012 });
+  g.ring(r + .01, .035, x, y + .02, z, shell === gold ? ink : gold, flat);
+};
+// one chunky pole on a round foot: reads cleanly at room size, unlike a spindly tripod
+export const drumStand = (g, x, z, top) => {
+  g.rcyl(.25, .07, x, 0, z, metal, { b: .03 });
+  g.rcyl(.065, top, x, 0, z, metal, { b: .02 });
+};
+const cymbal = (g, [x, y, z]) => {
+  drumStand(g, x, z, y);
+  g.rcyl(.48, .06, x, y, z, gold, { top: .13, b: .02, rx: -.16 });
+  g.sph(.1, x, y + .07, z - .01, gold, { s: [1, .7, 1] });
+};
+const drumKit = { ...model('drumkit', 'Drum Kit', [
+  ['Bass drum', g => {
+    g.rcyl(.62, .7, 0, .62, -.2, blue, { rx: PI / 2, b: .07 });
+    g.rcyl(.56, .05, 0, .62, .48, cream, { rx: PI / 2, b: .015 });
+    g.rcyl(.22, .03, 0, .62, .52, red, { rx: PI / 2, b: .01 });
+    for (const z of [-.2, .5]) g.ring(.62, .055, 0, .62, z, gold);
+  }],
+  ['Stool', g => {
+    g.rcyl(.32, .07, 0, 0, -1.08, ink, { b: .03 });
+    g.beam([0, .05, -1.08], [0, .66, -1.08], .1, metal);
+    g.rcyl(.4, .18, 0, .62, -1.08, red, { b: .07 });
+  }],
+  null,
+  ['Toms', g => {
+    g.rbox(.5, .14, .2, 0, 1.2, .15, metal, { r: .05 });   // one mount holds both toms
+    DRUM.toms.forEach(([x, z], i) => {
+      g.rcyl(.28, .3, x, 1.3, z, i ? green : pink, { b: .05 });
+      drumHead(g, .26, x, 1.6, z, pink);
+    });
+  }],
+  ['Snare drum', g => {
+    const [x, z] = DRUM.snare;
+    drumStand(g, x, z, .8);
+    g.rcyl(.31, .22, x, .79, z, red, { b: .05, stripe: { cols: [red, 0xff8a7a], n: 6 } });
+    drumHead(g, .29, x, 1.01, z, red);
+  }],
+  ['Floor tom', g => {
+    const [x, z] = DRUM.floor;
+    for (const a of [.6, 2.7, 4.8]) g.rcyl(.07, .3, x + .26 * Math.cos(a), 0, z + .26 * Math.sin(a), metal, { b: .03 });
+    g.rcyl(.37, .52, x, .3, z, violet, { b: .06 });
+    drumHead(g, .35, x, .82, z, violet);
+  }],
+  null,
+  ['Cymbals', g => { cymbal(g, DRUM.crash); cymbal(g, DRUM.ride); }],
+  ['Drumsticks', g => {
+    for (const [a, b] of DRUM.sticks) {
+      g.beam(a, b, .09, wood);
+      g.sph(.065, ...b, cream);
+    }
+  }],
+], ['#ffe9f4', '#f2a9cf']), az: .5, pol: 1.02,
+  // the solo reads best from the front, a little above the drum heads
+  completeView: { az: .2, pol: .9 } };
+
+// ---------- 3D Printer ----------
+// An open frame: the print head rides up and down on its crossbar, the bed slides beneath it.
+export const PRINTER = { bed: [0, .72, .1], nozzle: 1.34 };   // bed = top of the print surface
+const printer3d = { ...model('printer3d', '3D Printer', [
+  ['Base', g => {
+    g.rbox(2.2, .4, 1.7, 0, 0, 0, violet, { r: .14 });
+    g.rbox(.5, .24, .5, 0, .38, .1, ink, { r: .06 });
+  }],
+  ['Frame', g => {
+    for (const x of [-1, 1]) g.rbox(.2, 1.92, .2, x, .38, -.58, gold, { r: .07 });
+    g.rbox(2.2, .2, .24, 0, 2.28, -.58, gold, { r: .08 });
+  }],
+  null,
+  ['Print bed', g => {
+    g.rbox(1.42, .1, 1.18, 0, .6, .1, green, { r: .04 });
+    g.rbox(1.26, .03, 1.02, 0, .69, .1, cream, { r: .012 });
+  }],
+  ['Print head', g => {
+    g.rbox(2.04, .14, .17, 0, 1.76, -.58, metal, { r: .06 });
+    g.rbox(.26, .14, .66, 0, 1.76, -.24, metal, { r: .05 });
+    g.rbox(.46, .44, .44, 0, 1.5, .1, red, { r: .1 });
+    g.rcyl(.15, .04, 0, 1.72, .33, cream, { rx: PI / 2, b: .015 });
+    g.cyl(.11, .035, .16, 0, PRINTER.nozzle, .1, gold);
+  }],
+  null,
+  ['Filament spool', g => {
+    g.beam([1.08, 1.98, -.58], [1.6, 1.98, -.58], .09, metal);
+    for (const x of [1.18, 1.5]) g.rcyl(.46, .05, x, 1.98, -.58, ink, { rz: -PI / 2, b: .015 });
+    g.rcyl(.38, .27, 1.21, 1.98, -.58, 0xffd23a, { rz: -PI / 2, b: .04, stripe: { cols: [0xffd23a, 0xffc21f], n: 4 } });
+  }],
+  ['Screen', g => {
+    g.rbox(.74, .3, .1, .55, .05, .85, ink, { r: .05 });
+    g.rbox(.5, .18, .04, .48, .11, .92, 0x8affad, { r: .02 });
+    g.rcyl(.07, .06, .84, .2, .9, gold, { rx: PI / 2, b: .02 });
+  }],
+], ['#e3f6ff', '#9fd4f2']), az: .62, pol: 1.04,
+  // look in between the frame's pillars at the bed, where the duck is printed
+  completeView: { az: .28, pol: 1.06 } };
+
 const studio = [
-  model('easel','Artist’s Easel',[
-    beam('Leg',wood,[-.68,0,.21],[-.42,2.52,0],.1),beam('Leg',wood,[.68,0,.21],[.42,2.52,0],.1),beam('Leg',wood,[0,0,-.68],[0,2.3,0],.1),
-    box('Shelf',wood,1.56,.15,.32,0,.85,.16),box('Canvas',cream,1.36,1.25,.15,0,1.02,.16),
-    ['Picture',g=>{g.prism([[-.52,0],[-.08,.7],[.51,0]],.025,0,1.17,.25,green);g.sph(.14,.29,1.92,.256,gold,{s:[1,1,.22]});}],
-  ]),
-  model('palette','Paint Palette',[
-    ['Palette',g=>g.rcyl(1.05,.17,0,0,0,wood,{s:[1.25,1,.79]})],
-    ...[-2.5,-1.2,.1,1.4,2.6].map((a,i)=>sphere('Paint',[red,gold,green,blue,violet][i],.25,Math.cos(a)*.78,.22,Math.sin(a)*.52,[1,.35,1])),
-    beam('Brush',ink,[-.74,.22,.25],[.67,.26,-.26],.064),
-  ]),
+  drumKit,
+  printer3d,
   model('speaker','Speaker',[
     box('Cabinet', violet, 1.55, 2.3, .95, 0, .1, 0, .19),
     box('Front panel', ink, 1.32, 2.05, .14, 0, .23, .46, .14),
@@ -261,4 +443,4 @@ const sky = [
     }]]),
   model('satellite','Satellite',[box('Body',metal,1.03,.89,.87,0,.34),cyl('Dish',cream,.55,.17,0,1.22,0,{top:.44}),beam('Antenna',metal,[0,1.27,0],[0,1.77,0],.059),null,...[-1,1].map(x=>['Solar panel',g=>{g.rbox(1.1,.13,.85,x*1.08,.69,0,blue,{r:.06,stripe:{cols:[blue,0x4163ad],n:4,axis:'x'}});g.beam([x*.43,.74,0],[x*1.05,.74,0],.067,metal);}]),pair('Stand',beam('Leg',metal,[-.36,0,0],[0,.38,0]),beam('Leg',metal,[.36,0,0],[0,.38,0]))]),
 ];
-export const expansionObjects = [table, chair, bookshelf, sofa, tvStand, ...garage, ...studio, ...retro, ...kitchen, ...garden, ...town, ...park, ...seaside, ...sky];
+export const expansionObjects = [musicBox, chair, bookshelf, sofa, tvStand, ...garage, ...studio, ...retro, ...kitchen, ...garden, ...town, ...park, ...seaside, ...sky];
