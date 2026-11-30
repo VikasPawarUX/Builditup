@@ -1,16 +1,16 @@
 // Game flow and UI: home screen, level HUD, parts tray, completion, settings, saving, Poki events.
-import { Engine } from './engine.js?v=resume-next';
+import { Engine } from './engine.js?v=garden5';
 import { popCss } from './style.js?v=release-check';
-import { levels } from './levels.js?v=resume-next';
+import { levels } from './levels.js?v=garden5';
 import { audio } from './audio.js?v=object-celebration';
-import { completionSfxReady, prepareCompletionSfx, stopCompletionSfx } from './completion-sfx.js?v=resume-next';
+import { completionSfxReady, prepareCompletionSfx, stopCompletionSfx } from './completion-sfx.js?v=garden5';
 import { poki } from './poki.js';
 import { celebrate, stopConfetti } from './confetti.js';
-import { startAlive, createAlive, hasAlive } from './alive.js?v=resume-next';
-import { chapters, chapterOf } from './chapters.js?v=resume-next';
-import { detectLanguage, languages, loadLanguage, localize } from './i18n.js?v=resume-next';
-import { progression } from './progression.js?v=resume-next';
-import { celebrationRays } from './rays.js?v=resume-next';
+import { startAlive, createAlive, hasAlive } from './alive.js?v=garden5';
+import { chapters, chapterOf } from './chapters.js?v=garden5';
+import { detectLanguage, languages, loadLanguage, localize } from './i18n.js?v=garden5';
+import { progression } from './progression.js?v=garden5';
+import { celebrationRays } from './rays.js?v=garden5';
 
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(document.documentElement.hasAttribute('data-poki-build') ? '' : location.search);
@@ -40,6 +40,12 @@ if (save.done.teapot && !save.done.fridge) {
 if (save.done.microphone && !save.done.speaker) {
   save.done.speaker = true;
   persist();
+}
+// The Retro Stool and Kitchen Table became room furniture; their slots went to the Handheld and Waffle Maker.
+// In Little Garden the Watering Can, Flower Pot and Garden Bench made way for the Sprinkler, Butterfly House
+// and Greenhouse: a finished old object counts for the new one in its place.
+for (const [was, now] of [['retrostool', 'handheld'], ['kitchentable', 'waffle'], ['can', 'sprinkler'], ['pot', 'butterflyhouse'], ['gardenbench', 'greenhouse']]) {
+  if (save.done[was] && !save.done[now]) { save.done[now] = true; persist(); }
 }
 if (save.done.lavalamp && !save.done.retrocomputer) {
   save.done.retrocomputer = true;
@@ -274,6 +280,19 @@ function showWorld(c, { arrive = null, quick = false, entering = false } = {}) {
   followArrows();
 }
 
+// Segmented progress: one rounded segment per object in the world, the first `filled` green. Segment
+// `fresh` was just filled and plays its fill-and-bounce; `reset` clears any earlier one's animation.
+let segShown = null;
+function paintSegments(track, total, filled, fresh = -1, reset = true) {
+  while (track.children.length < total) track.appendChild(document.createElement('i'));
+  while (track.children.length > total) track.lastChild.remove();
+  [...track.children].forEach((seg, i) => {
+    seg.classList.toggle('on', i < filled);
+    if (i === fresh) { seg.classList.remove('fill'); void seg.offsetWidth; seg.classList.add('fill'); }
+    else if (reset || i >= filled) seg.classList.remove('fill');
+  });
+}
+
 function updateWorldUi() {
   const c = selCh, ch = chapters[c], open = chapterOpen(c), name = locale.chapterName(ch.id);
   updateProgress();
@@ -286,7 +305,10 @@ function updateWorldUi() {
   const count = chapterCount(c) - landing, total = ch.objects.length;
   $('chapProgT').textContent = `${locale.number(count)}/${locale.number(total)}`;
   $('chapProg').setAttribute('aria-label', t('chapterProgress', { n: count, total }));
-  $('chapProg').style.setProperty('--fill', (count / total * 100) + '%');
+  // a segment that has just been filled (the object landing back in its world) fills in with a bounce
+  const fresh = segShown?.c === c && count === segShown.count + 1 ? count - 1 : -1;
+  paintSegments($('chapTrack'), total, count, fresh, segShown?.c !== c);
+  segShown = { c, count };
   $('wProgT').textContent = t('worldsDone', { n: chapters.filter((_, k) => chapterDone(k)).length, total: chapters.length });
   $('chap').classList.toggle('complete', count === total);
   $('chap').setAttribute('aria-label', open ? name : t('worldLocked', { name }));
@@ -560,11 +582,9 @@ function showReplayTip() {
   replayTipTimer = setTimeout(hideReplayTip, 5000);
 }
 
-// A small tip above ▶. "Next World" once one of the first worlds is finished, to show the game goes on
-// (only the first two worlds: players know the way by then; never after the last one). "Continue" the
-// first time the player looks back at a finished world, where ▶ takes them back to the world in progress.
-// It stays until ▶ is pressed, the world changes or the player leaves Home (goChapter/diveInto/showHome).
-const NEXT_TIP_WORLDS = 2;
+// A small "Continue" tip above ▶ the first time the player looks back at a finished world, where ▶ takes
+// them back to the world in progress. It stays until ▶ is pressed, the world changes or the player leaves
+// Home (goChapter/diveInto/showHome).
 let playTipFrame = 0, playTipTimer = 0;
 
 function hidePlayTip() {
@@ -572,11 +592,6 @@ function hidePlayTip() {
   cancelAnimationFrame(playTipFrame);
   playTipFrame = 0;
   $('playTip').classList.add('hidden');
-}
-
-function showNextTip(c) {
-  if (c >= NEXT_TIP_WORLDS || c + 1 >= chapters.length || !chapterOpen(c + 1)) return;
-  showPlayTip('nextWorld', c);
 }
 
 // once only: returns whether it showed
@@ -1086,7 +1101,6 @@ function worldComplete(c) {
     if (!reduced.matches && c + 1 < chapters.length && chapterOpen(c + 1)) {
       play.classList.add('celebratingWorld');
     }
-    showNextTip(c);
     // As soon as the confetti ends, restore the standard icon before advancing.
     celebrate($('particles'), { world: true }).then(() => {
       if (engine.world !== world) return;
@@ -1320,9 +1334,10 @@ function updateCompletion() {
   const count = $('dCount');
   count.setAttribute('role', 'img');
   count.setAttribute('aria-label', t('objectComplete', { n, total }));
-  count.innerHTML = `<span class="dTrack" aria-hidden="true"><i></i></span><span class="dT" aria-hidden="true">${n}/${total}</span>`;
-  count.style.setProperty('--from', ((replaying && !rebuildingWorld ? n : n - 1) / total * 100) + '%');
-  count.style.setProperty('--to', (n / total * 100) + '%');
+  count.innerHTML = `<span class="dTrack segs" aria-hidden="true"></span><span class="dT" aria-hidden="true">${locale.number(n)}/${locale.number(total)}</span>`;
+  // the object just built fills its segment as the card appears (a replay of a built one doesn't)
+  count.style.setProperty('--seg-delay', '.45s');
+  paintSegments(count.firstChild, total, n, replaying && !rebuildingWorld ? -1 : n - 1);
   $('dName').textContent = locale.objectName(lv);
 }
 

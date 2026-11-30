@@ -1,7 +1,7 @@
 // Completion poses for the additional objects, using the existing animation rig and effects.
 import { THREE, G } from './kit.js?v=release-check';
-import { DRUM, PRINTER, drumStand } from './levels-expansion.js?v=resume-next';
-import { drumSolo, printTiming } from './completion-sfx.js?v=resume-next';
+import { DRUM, PRINTER, drumStand, HANDHELD, WAFFLE, KETTLE, SPRINKLER, BUTTERFLY, GREENHOUSE } from './levels-expansion.js?v=garden5';
+import { drumSolo, printTiming, handheldTiming, waffleTiming, kettleTiming, sprinklerTiming, butterflyTiming, greenhouseTiming } from './completion-sfx.js?v=garden5';
 
 const { sin, PI } = Math;
 const pulse = (t, period = 3) => Math.sin(Math.PI * Math.min(1, (t % period) * 1.1)) ** 2;
@@ -202,7 +202,288 @@ function duckPrintAnimation(A) {
   };
 }
 
+// ---------- Retro Handheld: it boots up and plays a tiny pixel game ----------
+// The screen is a 80×64 canvas in four greens, redrawn as the game runs. A round little hero runs along,
+// hops two blocks, snatches a coin in mid-air, then celebrates. Follows `handheldTiming`.
+const PIX = ['#0f380f', '#306230', '#8bac0f', '#c4dc6a'];
+const HERO = ['..####..', '.#3333#.', '#3#33#3#', '#333333#', '#3#33#3#', '#33##33#', '.#3333#.', '..#..#..'];
+const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+const STAR = ['...#...', '..###..', '#######', '.#####.', '.##.##.', '#.....#'];
+function handheldGame(A) {
+  const { boot, jumps, coin, win, period } = handheldTiming;
+  const W = 80, H = 64, GROUND = 52, HX = 16, SPEED = 34, START = 1.0, JUMP = .44;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const x = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const screen = A.panel(HANDHELD.screen, HANDHELD.w, HANDHELD.h, 0xffffff);
+  screen.material.map = tex;
+  const dispose = screen.material.dispose.bind(screen.material);
+  screen.material.dispose = () => { tex.dispose(); dispose(); };
+  const led = A.glow([-.6, 2.15, .33], 0xff5a5a, .26);
+  const pad = A.part('D-pad'), buttons = A.part('Buttons');
+  const sprite = (rows, px, py, ink = 0) => rows.forEach((row, j) => [...row].forEach((ch, i) => {
+    if (ch === '.') return;
+    x.fillStyle = PIX[ch === '#' ? ink : +ch]; x.fillRect(Math.round(px) + i, Math.round(py) + j, 1, 1);
+  }));
+  // where things stand in the level: each reaches the hero halfway through its jump
+  const atHero = time => HX + (time - START) * SPEED;
+  const blocks = [jumps[0], jumps[2]].map(j => atHero(j + JUMP / 2));
+  const coinX = atHero(coin);
+  let drawn = -1;
+  const draw = c => {
+    x.fillStyle = PIX[3]; x.fillRect(0, 0, W, H);
+    if (c < boot) { x.fillStyle = PIX[c < boot - .12 ? 2 : 3]; x.fillRect(0, 0, W, H); return; }
+    if (c < START) {                                       // boot: a heart drops in over a dotted line
+      const k = ease01((c - boot) / .35);
+      sprite(HEART, 37, -6 + 30 * k, 1);
+      for (let i = 0; i < 9; i++) if ((i + Math.floor(c * 12)) % 3) { x.fillStyle = PIX[1]; x.fillRect(22 + i * 4, 36, 2, 1); }
+      return;
+    }
+    const scroll = (Math.min(c, win) - START) * SPEED;
+    // hills and clouds drift slower than the ground
+    x.fillStyle = PIX[2];
+    for (let i = -1; i < 4; i++) { const hx = i * 34 - (scroll * .35) % 34; x.fillRect(hx, 44, 18, 8); x.fillRect(hx + 4, 40, 10, 4); }
+    for (let i = -1; i < 3; i++) { const cx = i * 44 + 10 - (scroll * .15) % 44; x.fillRect(cx, 10, 12, 3); x.fillRect(cx + 3, 8, 6, 2); }
+    x.fillStyle = PIX[1]; x.fillRect(0, GROUND, W, 2);
+    x.fillStyle = PIX[2]; x.fillRect(0, GROUND + 2, W, H - GROUND - 2);
+    x.fillStyle = PIX[1];
+    for (let i = -1; i < 12; i++) x.fillRect(i * 8 - scroll % 8, GROUND + 5, 4, 1);
+    for (const b of blocks) {
+      const bx = b - scroll - 3;
+      x.fillStyle = PIX[0]; x.fillRect(bx, GROUND - 7, 7, 7);
+      x.fillStyle = PIX[1]; x.fillRect(bx + 1, GROUND - 6, 5, 5);
+    }
+    if (c < coin) {
+      const cx = coinX - scroll, spin = Math.abs(Math.sin(c * 9));
+      x.fillStyle = PIX[0]; x.fillRect(cx - 1 - 2 * spin, 31, 2 + 4 * spin, 6);
+    } else if (c < coin + .35) {                         // sparkle where the coin was
+      const r = 3 + (c - coin) * 20;
+      x.fillStyle = PIX[1];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) x.fillRect(HX + dx * r, 30 + dy * r, 2, 2);
+    }
+    // the coin counter
+    x.fillStyle = PIX[c >= coin ? 0 : 2]; x.fillRect(72, 3, 4, 5);
+    // the hero: runs, jumps, then hops for joy
+    let hy = 0;
+    for (const j of jumps) if (c >= j && c < j + JUMP) hy = -17 * Math.sin(PI * (c - j) / JUMP);
+    if (c >= win) hy = -6 * Math.abs(Math.sin((c - win) * 7));
+    const bob = c < win && !hy && Math.floor(c * 10) % 2 ? 1 : 0;
+    sprite(HERO, HX - 4, GROUND - 8 + hy - bob);
+    if (c >= win) {
+      const show = Math.floor((c - win) * 6) % 2 === 0;
+      if (show) sprite(STAR, HX - 3, GROUND - 22 + hy);
+      sprite(HEART, 50, 20 - 2 * Math.abs(Math.sin((c - win) * 5)), 0);
+    }
+  };
+  return t => {
+    const c = t % period;
+    screen.material.opacity = c < boot - .25 ? 0 : Math.min(1, (c - boot + .25) * 6);
+    led.set(c > .15 ? .8 : 0);
+    const frame = Math.floor(c * 30);
+    if (frame !== drawn) { drawn = frame; draw(c); tex.needsUpdate = true; }
+    const pressed = jumps.some(j => c >= j - .04 && c < j + .14);
+    A.pose(buttons, { offset: [0, 0, pressed ? -.05 : 0] });
+    A.pose(pad, { pivot: [-.43, .78, .27], axis: [0, 1, 0], angle: c > START && c < win ? -.16 : 0 });
+    const hop = c >= win ? Math.abs(Math.sin((c - win) * 7)) * ease01((period - .3 - c) / .3) : 0;
+    A.pose(A.whole, { offset: [0, .09 * hop, 0] });
+  };
+}
+
+// ---------- Waffle Maker: shut, cook, ding, and open on a golden waffle ----------
+function waffleAnimation(A) {
+  const { close, ding, open, period } = waffleTiming;
+  const [, hy, hz] = WAFFLE.hinge;
+  const lid = A.parts('Lid', 'Handle');
+  const light = A.glow([-.66, .24, 1.08], 0xff6a4a, .5);
+  const waffle = A.mesh(shape('waffle', g => {
+    g.rcyl(.74, .1, 0, 0, 0, 0xf4b443, { b: .035 });
+    for (const x of [-.42, -.14, .14, .42]) for (const z of [-.42, -.14, .14, .42]) {
+      if (Math.hypot(x, z) < .62) g.rbox(.18, .03, .18, x, .085, z, 0xd98a2b, { r: .02 });
+    }
+    g.rbox(.22, .1, .22, .06, .1, .02, 0xfff2a8, { r: .04, ry: .5 });   // a pat of butter
+  }));
+  waffle.position.set(0, WAFFLE.plate, .02);
+  const steam = A.every(.22);
+  let prev = 0;
+  return t => {
+    const c = t % period;
+    const shut = ease01((c - close[0]) / (close[1] - close[0])) * (1 - ease01((c - open[0]) / (open[1] - open[0])));
+    const cooking = c > close[1] && c < open[0];
+    const jiggle = cooking ? .012 * Math.sin(c * 31) * Math.min(1, (c - close[1]) * 3) : 0;
+    A.poseAll(lid, { pivot: [0, hy, hz], axis: [1, 0, 0], angle: WAFFLE.open * shut + jiggle });
+    const thud = since(c, close[1], 12);
+    A.pose(A.whole, { offset: [0, -.03 * thud, 0] });
+    // red while it cooks, green once it's done
+    const done = c >= ding && c < period - .5;
+    light.color(done ? 0x5fe08a : 0xff6a4a);
+    light.set(cooking || done ? .85 : 0, done ? 1 + .25 * since(c, ding, 5) : 1);
+    if (steam(t) && c > close[1] && c < open[1] + .2) {
+      const side = Math.sin(t * 13);
+      A.emit('puff', [side * .7, .62, .1 + .6 * Math.cos(t * 7)], { size: .075, life: .75, v: [side * .12, .6, .05] });
+    }
+    // the waffle is in there from the moment the lid shuts; it pops away just before the next go
+    waffle.visible = c > close[1] && c < period - .4;
+    const gone = ease01((c - (period - .6)) / .2);
+    waffle.scale.setScalar(1 - .9 * gone + .001);
+    if (prev < open[1] && c >= open[1]) A.emit('heart', [0, 1.1, .3], { size: .14, life: .9 });
+    if (prev < period - .45 && c >= period - .45) A.emit('puff', [0, .8, .1], { size: .18, life: .45 });
+    prev = c;
+  };
+}
+
+// ---------- Electric Kettle: click on, boil, click off ----------
+function kettleAnimation(A) {
+  const { on, off, period } = kettleTiming;
+  const sw = A.part('Power switch'), lid = A.part('Lid'), body = A.parts('Body', 'Lid', 'Handle', 'Power switch');
+  const light = A.glow([KETTLE.light[0], KETTLE.light[1], KETTLE.light[2] + .04], 0x5fd0ff, .8);
+  const steam = A.every(.11), bubble = A.every(.23, .1);
+  let prev = 0;
+  return t => {
+    const c = t % period;
+    const running = c >= on && c < off;
+    const heat = running ? ease01((c - on) / (off - on - .3)) : 0;
+    const down = ease01((c - on + .1) / .1) * (1 - ease01((c - off) / .12));
+    A.pose(sw, { offset: [0, -.07 * down, 0] });
+    light.set(running ? .9 : .9 * since(c, off, 7), 1 + .2 * since(c, on, 6));
+    // it rumbles as it heats, and the lid rattles at the boil
+    const shake = .008 * heat * heat * Math.sin(c * 57);
+    A.poseAll(body.filter(m => m !== lid && m !== sw), { offset: [shake, 0, 0] });
+    const rattle = heat > .75 ? .035 * Math.abs(Math.sin(c * 26)) : 0;
+    A.pose(lid, { offset: [shake, rattle, 0] });
+    if (steam(t) && heat > .3 && Math.random() < heat) {
+      A.emit('puff', KETTLE.spout, { size: .08 + .08 * heat, life: .7, v: [.3, .7, (Math.random() - .5) * .2] });
+    }
+    if (bubble(t) && heat > .8) A.emit('puff', [(Math.random() - .5) * .5, 1.86, (Math.random() - .5) * .5], { size: .07, life: .55 });
+    if (prev < off && c >= off) A.emit('heart', [0, 2.3, .2], { size: .13, life: .9 });
+    prev = c;
+  };
+}
+
+// ---------- Garden Sprinkler: spin up, spray in a circle, a rainbow in the mist ----------
+function sprinklerAnimation(A) {
+  const { start, spray, stop, period } = sprinklerTiming;
+  const head = A.parts('Hub', 'Arms');
+  // a soft see-through rainbow standing behind the sprinkler, only there while it sprays
+  const rainbow = new THREE.Mesh(shape('rainbow', g => {
+    [0xff6b6b, 0xffa94d, 0xffe066, 0x69db7c, 0x4dabf7, 0xb197fc].forEach((col, i) => g.torus(1.95 - i * .1, .055, 0, 0, 0, col, { g: 0 }));
+  }), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false }));
+  rainbow.position.set(0, .15, -1.05);
+  A.whole.add(rainbow);
+  const drip = A.every(.06);
+  let angle = 0, last = 0;
+  // the nozzle tips and the way each one points, before the head turns
+  const tips = SPRINKLER.arms.map(a => {
+    const c = Math.cos(a), s = Math.sin(a), r = SPRINKLER.reach;
+    return { p: [c * r - s * .22, SPRINKLER.y + .14, s * r + c * .22], out: [c, s], side: [-s, c] };
+  });
+  return t => {
+    const c = t % period, dt = t - last;
+    last = t;
+    const speed = 7 * ease01((c - start) / .45) * (1 - ease01((c - spray[1]) / (stop - spray[1])));
+    if (dt > 0 && dt < .2) angle += speed * dt;
+    A.poseAll(head, { axis: [0, 1, 0], angle });
+    const on = c > spray[0] && c < spray[1];
+    rainbow.material.opacity = .32 * ease01((c - spray[0] - .5) / .6) * (1 - ease01((c - spray[1] + .2) / .5));
+    if (on && drip(t)) {
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const turn = ([x, z]) => [x * ca + z * sa, -x * sa + z * ca];
+      for (const tip of tips) {
+        const [px, pz] = turn([tip.p[0], tip.p[2]]), [sx, sz] = turn(tip.side), [ox, oz] = turn(tip.out);
+        A.emit('drop', [px, tip.p[1], pz], { size: .07, life: .8, floor: .03, v: [sx * 1.1 + ox * .7, 1.0 + .3 * Math.random(), sz * 1.1 + oz * .7] });
+      }
+    }
+    // a little hop as the water kicks in
+    A.pose(A.whole, { offset: [0, -.025 * since(c, spray[0], 9), 0] });
+  };
+}
+
+// ---------- Butterfly House: three butterflies flutter out, circle the house and go home ----------
+function butterflyAnimation(A) {
+  const { emerge, home, period } = butterflyTiming;
+  const flyers = [[0xff8fc0, 0xffd552], [0xffd552, 0xff9a3c], [0x8fc8ff, 0xa487e3]].map(([outer, inner], i) => {
+    const wing = side => shape('bfWing' + side + i, g => {
+      g.sph(.22, side * .2, 0, .07, outer, { s: [1, .12, .85], g: 0 });
+      g.sph(.14, side * .17, 0, -.17, inner, { s: [1, .12, .9], g: 0 });
+    });
+    const body = new THREE.Group();
+    A.whole.add(body);
+    body.add(A.mesh(shape('bfBody', g => { g.sph(.055, 0, 0, 0, 0x414a68, { s: [1, 1, 3] }); g.sph(.06, 0, .02, .17, 0x414a68); })));
+    const left = A.mesh(wing(-1)), right = A.mesh(wing(1));
+    body.add(left, right);
+    body.visible = false;
+    return { body, left, right, out: emerge[i], back: home[i], lift: .18 * i, phase: i * 2.1 };
+  });
+  const door = V3(...BUTTERFLY.door), centre = V3(...BUTTERFLY.centre);
+  const orbit = (f, u) => {
+    const a = f.phase + 1.7 * u;
+    return V3(centre.x + 1.35 * Math.sin(a), centre.y + .25 + f.lift + .3 * Math.sin(2 * a + f.phase), centre.z + 1.35 * Math.cos(a));
+  };
+  const where = (f, c) => {
+    const u = c - f.out, m = ease01(u / .7) * (1 - ease01((c - f.back) / .7));
+    return door.clone().lerp(orbit(f, u), m);
+  };
+  let prev = 0;
+  return t => {
+    const c = t % period;
+    for (const f of flyers) {
+      const flying = c > f.out && c < f.back + .7;
+      f.body.visible = flying;
+      if (!flying) continue;
+      const p = where(f, c), q = where(f, c + .03);
+      f.body.position.copy(p);
+      f.body.rotation.set(0, Math.atan2(q.x - p.x, q.z - p.z), 0);
+      f.body.scale.setScalar(Math.min(1, (c - f.out) * 5, (f.back + .7 - c) * 5) + .001);
+      const flap = .9 * Math.sin(c * 30 + f.phase);
+      f.right.rotation.z = flap; f.left.rotation.z = -flap;
+      if (prev < f.out && c >= f.out) A.emit('heart', [door.x, door.y + .3, door.z + .2], { size: .1, life: .7, color: 0xff8fc0 });
+    }
+    prev = c;
+  };
+}
+
+// ---------- Miniature Greenhouse: the door swings open, the plants shoot up and the flowers bloom ----------
+function greenhouseAnimation(A) {
+  const { open, grow, bloom, close, period } = greenhouseTiming;
+  const { hinge, bed, plants: xs, bloom: top, z } = GREENHOUSE;
+  const door = A.part('Door'), plants = A.part('Plants');
+  A.part('Flowers').visible = false;   // each flower opens on its own
+  const flowers = xs.map((x, i) => {
+    const m = A.mesh(shape('ghBloom' + i, g => {
+      const col = [0xff6fa8, 0xffd552, 0xa46bff][i];
+      for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; g.sph(.12, Math.cos(a) * .15, Math.sin(a) * .15, 0, col, { s: [1, 1, .55] }); }
+      g.sph(.09, 0, 0, .05, 0xffedca);
+    }));
+    return { m, x };
+  });
+  const base = plants.position.clone();
+  let prev = 0;
+  return t => {
+    const c = t % period;
+    const swing = ease01((c - open[0]) / (open[1] - open[0])) * (1 - ease01((c - close[0]) / (close[1] - close[0])));
+    A.pose(door, { pivot: hinge, axis: [0, 1, 0], angle: -1.2 * swing });
+    // the plants grow from the soil, with a little overshoot, and sink back while the door is shut
+    const g = .3 + .7 * ease01((c - grow[0]) / (grow[1] - grow[0])) + .06 * since(c, grow[1], 4) * Math.sin((c - grow[1]) * 14);
+    const k = c > close[1] ? .3 + (g - .3) * (1 - ease01((c - close[1]) / .4)) : g;
+    plants.position.set(base.x, bed + (base.y - bed) * k, base.z);
+    plants.scale.setScalar(k);
+    flowers.forEach(({ m, x }, i) => {
+      const b = ease01((c - bloom[i]) / .3) * (c > close[1] ? 1 - ease01((c - close[1]) / .3) : 1);
+      m.visible = b > .01;
+      m.position.set(x, bed + (top - bed) * k, z);
+      m.scale.setScalar(b * (1 + .2 * since(c, bloom[i] + .3, 6)) + .001);
+      m.rotation.z = (1 - b) * 1.2;
+      if (prev < bloom[i] + .2 && c >= bloom[i] + .2) A.emit('heart', [x, top + .45, z + .2], { size: .09, life: .7, color: [0xff6fa8, 0xffb020, 0xa46bff][i] });
+    });
+    prev = c;
+  };
+}
+
 export const expansionAnimations = {
+  handheld: handheldGame,
+  waffle: waffleAnimation,
   chair: lift, bookshelf: lift, tvstand: lift,
   musicbox: A => {
     const key = A.part('Winding key');
@@ -299,7 +580,6 @@ export const expansionAnimations = {
     const reels=spin('Reel',[0,0,1],2.3)(A);
     return t => { reels(t); lamp.set(.5+.25*pulse(t)); };
   },
-  retrostool: A => t => A.pose(A.part('Seat'),{axis:[0,1,0],angle:t*.65}),
   retrocomputer: A => {
     // Keep the boot display on the screen face so it stays visible as the model turns.
     const display = A.panel([0,1.04,.249], 1.30, .67, 0x124936);
@@ -318,12 +598,13 @@ export const expansionAnimations = {
   cassette: spin('Dial',[0,0,1]),
   recordplayer: spin('Record',[0,1,0],3),
   pinball: glow([0,1.53,-.73],0xffe66d),
-  kitchentable: lift,
-  kettle: puff([1.16,1.28,.03]),
+  kettle: kettleAnimation,
   blender: spin('Blades',[0,1,0],8),
   mixer: spin('Whisk',[0,1,0],6),
   oven: glow([0,.85,.92],0xff9236),
-  gardenbench: lift,
+  sprinkler: sprinklerAnimation,
+  butterflyhouse: butterflyAnimation,
+  greenhouse: greenhouseAnimation,
   wheelbarrow: hinge('Wheel',[0,.32,.78],[1,0,0],1.4),
   gardenswing: hinge('Seat',[0,2.33,0],[1,0,0],.46),
   lawnmower: A => t => A.pose(A.whole,{offset:[0,.045*pulse(t),.19*sin(t*2.6)]}),

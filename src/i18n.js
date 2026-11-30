@@ -1,29 +1,29 @@
-import en from './locales/en.js?v=resume-next';
+import en from './locales/en.js?v=garden5';
 
 const locales = { en };
 // Keep the language picker available and fetch each dictionary only when needed.
 const availableLanguages = {
-  fr: { name: "Français", load: () => import('./locales/fr.js?v=resume-next') },
-  de: { name: "Deutsch", load: () => import('./locales/de.js?v=resume-next') },
-  es: { name: "Español", load: () => import('./locales/es.js?v=resume-next') },
-  it: { name: "Italiano", load: () => import('./locales/it.js?v=resume-next') },
-  pt: { name: "Português", load: () => import('./locales/pt.js?v=resume-next') },
-  nl: { name: "Nederlands", load: () => import('./locales/nl.js?v=resume-next') },
-  sv: { name: "Svenska", load: () => import('./locales/sv.js?v=resume-next') },
-  id: { name: "Bahasa Indonesia", load: () => import('./locales/id.js?v=resume-next') },
-  ms: { name: "Bahasa Melayu", load: () => import('./locales/ms.js?v=resume-next') },
-  he: { name: "עברית", load: () => import('./locales/he.js?v=resume-next') },
-  tr: { name: "Türkçe", load: () => import('./locales/tr.js?v=resume-next') },
-  da: { name: "Dansk", load: () => import('./locales/da.js?v=resume-next') },
-  nb: { name: "Norsk", load: () => import('./locales/nb.js?v=resume-next') },
-  fi: { name: "Suomi", load: () => import('./locales/fi.js?v=resume-next') },
-  hr: { name: "Hrvatski", load: () => import('./locales/hr.js?v=resume-next') },
-  sl: { name: "Slovenščina", load: () => import('./locales/sl.js?v=resume-next') },
-  ca: { name: "Català", load: () => import('./locales/ca.js?v=resume-next') },
-  th: { name: "ไทย", load: () => import('./locales/th.js?v=resume-next') },
-  vi: { name: "Tiếng Việt", load: () => import('./locales/vi.js?v=resume-next') },
-  ja: { name: "日本語", load: () => import('./locales/ja.js?v=resume-next') },
-  ko: { name: "한국어", load: () => import('./locales/ko.js?v=resume-next') },
+  fr: { name: "Français", load: () => import('./locales/fr.js?v=garden5') },
+  de: { name: "Deutsch", load: () => import('./locales/de.js?v=garden5') },
+  es: { name: "Español", load: () => import('./locales/es.js?v=garden5') },
+  it: { name: "Italiano", load: () => import('./locales/it.js?v=garden5') },
+  pt: { name: "Português", load: () => import('./locales/pt.js?v=garden5') },
+  nl: { name: "Nederlands", load: () => import('./locales/nl.js?v=garden5') },
+  sv: { name: "Svenska", load: () => import('./locales/sv.js?v=garden5') },
+  id: { name: "Bahasa Indonesia", load: () => import('./locales/id.js?v=garden5') },
+  ms: { name: "Bahasa Melayu", load: () => import('./locales/ms.js?v=garden5') },
+  he: { name: "עברית", load: () => import('./locales/he.js?v=garden5') },
+  tr: { name: "Türkçe", load: () => import('./locales/tr.js?v=garden5') },
+  da: { name: "Dansk", load: () => import('./locales/da.js?v=garden5') },
+  nb: { name: "Norsk", load: () => import('./locales/nb.js?v=garden5') },
+  fi: { name: "Suomi", load: () => import('./locales/fi.js?v=garden5') },
+  hr: { name: "Hrvatski", load: () => import('./locales/hr.js?v=garden5') },
+  sl: { name: "Slovenščina", load: () => import('./locales/sl.js?v=garden5') },
+  ca: { name: "Català", load: () => import('./locales/ca.js?v=garden5') },
+  th: { name: "ไทย", load: () => import('./locales/th.js?v=garden5') },
+  vi: { name: "Tiếng Việt", load: () => import('./locales/vi.js?v=garden5') },
+  ja: { name: "日本語", load: () => import('./locales/ja.js?v=garden5') },
+  ko: { name: "한국어", load: () => import('./locales/ko.js?v=garden5') },
 };
 export const languages = Object.entries({ ...locales, ...availableLanguages }).map(([code, { name }]) => ({ code, name }));
 

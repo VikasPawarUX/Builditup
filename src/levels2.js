@@ -53,56 +53,6 @@ const clock = {
   },
 };
 
-// ---------- 6. Watering Can ----------
-const can = {
-  id: 'can', name: 'Watering Can', bg: ['#ffe3ec', '#ffb1c6'], tint: 0xc0607e, az: 0.35, pol: 1.12,
-  build(P) {
-    const GREEN = 0x3ccf8e, DG = 0x2aae74, Y = 0xffd24a;
-    P.part(g => {
-      g.rcyl(0.95, 1.55, 0, 0, 0, GREEN, { top: 0.82, b: 0.22 });
-      g.rcyl(0.6, 0.1, 0, 1.5, 0, DG, { b: 0.04 });
-    }, { name: 'Can' });
-    P.part(g => {
-      g.tube([[0.72, 0.4, 0], [1.3, 0.85, 0], [1.75, 1.45, 0], [1.95, 1.8, 0]], 0.13, GREEN, { caps: false });
-      g.sph(0.13, 0.72, 0.4, 0, GREEN);
-    }, { name: 'Spout' });
-    P.part(g => {
-      g.rcyl(0.17, 0.34, 1.93, 1.76, 0, Y, { top: 0.32, rz: -0.55, b: 0.06 });
-    }, { name: 'Sprinkler', tol: 1.3 });
-    P.part(g => g.torus(0.66, 0.1, -0.05, 1.55, 0, Y, { s: [1, 1.15, 1] }), { name: 'Top handle' });
-    P.part(g => g.torus(0.44, 0.1, -0.92, 0.85, 0, Y, { rz: PI / 2 }), { name: 'Back handle' });
-    P.part(g => {
-      g.rcyl(0.32, 0.14, 0, 1.6, 0, Y, { b: 0.05 });
-      g.sph(0.1, 0, 1.76, 0, Y);
-    }, { name: 'Cap', tol: 1.3 });
-  },
-};
-
-// ---------- 7. Flower Pot ----------
-const pot = {
-  id: 'pot', name: 'Flower Pot', bg: ['#d8efff', '#9ed0f6'], tint: 0x5a86b8, az: 0.5, pol: 1.15,
-  build(P) {
-    const TERRA = 0xff8a5c, SOIL = 0x8a5a3c, STEM = 0x46b864, LEAF = 0x6fd36b, PETAL = 0xff6fa8, MID = 0xffd447;
-    P.part(g => {
-      g.lathe([[0.001, 0], [0.66, 0], [0.72, 0.05], [0.9, 1.15], [1.05, 1.17], [1.08, 1.5], [0.96, 1.53], [0.9, 1.38], [0.001, 1.38]], 0, 0, 0, TERRA, { g: 0.1 });
-    }, { name: 'Pot' });
-    P.part(g => g.lathe([[0.001, 0], [0.95, 0], [1.12, 0.12], [1.08, 0.18], [0.92, 0.1], [0.001, 0.1]], 0, -0.18, 0, 0xf07048, { g: 0.05 }), { name: 'Saucer' });
-    P.part(g => {
-      g.cyl(0.92, 0.92, 0.1, 0, 1.3, 0, SOIL, { seg: 40 });
-      for (const [x, z] of [[0.3, 0.2], [-0.35, 0.3], [0.1, -0.4], [-0.3, -0.2]]) g.sph(0.18, x, 1.4, z, SOIL, { s: [1, 0.4, 1] });
-    }, { name: 'Soil' });
-    P.part(g => g.tube([[0, 1.38, 0], [0.12, 1.9, 0], [0.02, 2.5, 0], [0.08, 3.0, 0]], 0.08, STEM), { name: 'Stem' });
-    P.part(g => {
-      g.sph(0.36, 0.4, 2.05, 0, LEAF, { s: [1.5, 0.28, 0.7], rz: 0.5 });
-      g.sph(0.34, -0.33, 2.4, 0, LEAF, { s: [1.5, 0.28, 0.7], rz: -0.5 });
-    }, { name: 'Leaves' });
-    P.part(g => {
-      for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; g.sph(0.3, 0.08 + Math.cos(a) * 0.36, 3.12 + Math.sin(a) * 0.36, 0, PETAL, { s: [1, 0.62, 0.32], rz: a }); }
-      g.sph(0.22, 0.08, 3.12, 0.06, MID, { s: [1, 1, 0.7] });
-    }, { name: 'Bloom' });
-  },
-};
-
 // ---------- 8. Toaster ----------
 const toaster = {
   id: 'toaster', name: 'Toaster', bg: ['#fff1d6', '#ffcf9e'], tint: 0xbf8a58, az: 0.55, pol: 1.05,
@@ -684,4 +634,4 @@ const camper = {
   },
 };
 
-export const objects2 = [mug, clock, can, pot, toaster, fan, phones, camera, mountainboard, guitar, radio, tv, cart, scooter, bike, phone, robot, racer, heli, truck, camper];
+export const objects2 = [mug, clock, toaster, fan, phones, camera, mountainboard, guitar, radio, tv, cart, scooter, bike, phone, robot, racer, heli, truck, camper];

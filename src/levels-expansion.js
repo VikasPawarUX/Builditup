@@ -8,9 +8,9 @@ function model(id, name, parts, bg = ['#e5eaff', '#b9b6f0']) {
   return { id, name, bg, az: .56, pol: 1.1, build(P) {
     for (const item of parts) {
       if (item === null) { P.step(); continue; }
-      const [label, draw, kind] = item;
-      if (kind) P.part(kind, draw, { name: label });
-      else P.part(draw, { name: label });
+      const [label, draw, kind, options] = item;   // options: extra part settings, e.g. warmHighlight
+      if (kind) P.part(kind, draw, { name: label, ...options });
+      else P.part(draw, { name: label, ...options });
     }
   } };
 }
@@ -333,8 +333,48 @@ const studio = [
     ...[-.58,.58].map((x,i)=>cyl('Reel',i?gold:metal,.52,.19,x,1.68,.08,{rx:PI/2})),cyl('Dial',red,.16,.14,.64,.46,.55,flat),box('Handle',ink,.68,.15,.19,0,1.33,-.28)]),
     dragViewByPart: { Handle: { yaw: 2.65, pitch: .95 } } },
 ];
+// ---------- Retro Handheld ----------
+// A chunky pocket console standing upright, its screen facing the front (+z); the cartridge plugs in at
+// the top. Six pieces, each a different size and shape. The pixel game on its screen is in alive-expansion.js.
+export const HANDHELD = { screen: [0, 1.84, .305], w: .98, h: .78 };   // the glass: centre, width, height
+const handheld = { ...model('handheld', 'Retro Handheld', [
+  ['Body', g => {
+    g.rbox(1.7, 2.6, .5, 0, 0, 0, violet, { r: .24 });
+    for (let i = 0; i < 4; i++) g.rbox(.055, .32, .03, .44 + i * .1, .12, .245, 0x6d56b0, { r: .02, rz: -.5 });   // speaker
+  }],
+  ['Screen', g => {
+    g.rbox(1.42, 1.16, .1, 0, 1.26, .22, ink, { r: .12 });
+    g.rbox(1.06, .86, .04, 0, 1.41, .27, 0x9bbc5a, { r: .03 });
+    g.sph(.045, -.6, 2.15, .275, red);   // power light
+  }, undefined, { warmHighlight: true }],
+  ['Cartridge', g => {
+    g.rbox(1.16, .98, .2, 0, 2.1, -.1, gold, { r: .07 });
+    g.rbox(.84, .32, .03, 0, 2.64, -.005, cream, { r: .02 });
+    g.rbox(.84, .08, .035, 0, 2.86, -.006, red, { r: .02 });
+  }],
+  null,
+  ['D-pad', g => {
+    g.rbox(.48, .16, .12, -.43, .7, .27, ink, { r: .045 });
+    g.rbox(.16, .48, .12, -.43, .54, .27, ink, { r: .045 });
+  }],
+  ['Buttons', g => {
+    g.rcyl(.15, .12, .32, .6, .24, red, { rx: PI / 2, b: .04 });
+    g.rcyl(.15, .12, .66, .84, .24, gold, { rx: PI / 2, b: .04 });
+  }],
+  ['Menu buttons', g => { for (const x of [-.2, .2]) g.rbox(.3, .09, .08, x, .22, .27, ink, { r: .04, rz: .4 }); }, undefined, { warmHighlight: true }],
+], ['#fff0dc', '#ffbe96']), az: .42, pol: 1.08,
+  // the little game plays face on, a touch from above
+  completeView: { az: .16, pol: 1.22 },
+  // small or face-on pieces: swing round to the front and move in close while one is held
+  dragViewByPart: {
+    Screen: { yaw: .12, pitch: 1.2, pan: .45, zoom: 1.3 },
+    'D-pad': { yaw: .12, pitch: 1.22, pan: .6, zoom: 1.5 },
+    Buttons: { yaw: .12, pitch: 1.22, pan: .6, zoom: 1.5 },
+    'Menu buttons': { yaw: .12, pitch: 1.25, pan: .7, zoom: 1.6 },
+  } };
+
 const retro = [
-  model('retrostool','Retro Stool',[cyl('Base',metal,.68,.14),cyl('Stand',metal,.14,1.16,0,.14),ring('Footrest',metal,.47,.07,0,.61,0,flat),cyl('Seat',red,.75,.27,0,1.29,0,{b:.1})]),
+  handheld,
   model('retrocomputer','Retro Computer',[
     box('Base', cream, 2.5, .36, 1.3, 0, 0, -.32, .13),
     ['Monitor', g => {
@@ -356,21 +396,207 @@ const retro = [
   model('recordplayer','Record Player',[box('Base',wood,2.54,.38,1.67),box('Top',cream,2.55,.17,1.66,0,.36),cyl('Record',ink,.66,.075,-.36,.52,0),cyl('Label',red,.24,.04,-.36,.58,0),null,pair('Tonearm',cyl('Stand',metal,.13,.25,.91,.52,-.49),beam('Arm',metal,[.91,.78,-.49],[.21,.66,.1],.058)),knob('Dial',.85,.33,.81)]),
   model('pinball','Pinball Machine',[...legs(.65,.86,.64),box('Cabinet',blue,1.68,.45,2.2,0,.64),null,box('Playfield',glass,1.5,.13,1.87,0,1.08,.06),box('Back panel',pink,1.68,.86,.31,0,1.0,-1.03),box('Screen',ink,1.3,.5,.09,0,1.16,-.83),knob('Button',.56,.82,1.12)]),
 ];
+// ---------- Waffle Maker ----------
+// The lid is hinged at the back (−z) and is built standing open, so the plates stay in view. `lidPart`
+// draws a piece in the lid's closed position (relative to the hinge) and swings it open.
+export const WAFFLE = { hinge: [0, .56, -.92], open: 1.85, plate: .56 };   // plate = top of the bottom plate
+const lidPart = (draw, yc, zc) => {
+  const a = WAFFLE.open, [, hy, hz] = WAFFLE.hinge;
+  draw(hy + yc * Math.cos(a) + zc * Math.sin(a), hz - yc * Math.sin(a) + zc * Math.cos(a), { rx: -a });
+};
+const plateGrey = 0x6b7090, plateDark = 0x575b78;
+const waffleMaker = { ...model('waffle', 'Waffle Maker', [
+  ['Base', g => {
+    g.rbox(2.2, .5, 1.9, 0, 0, 0, red, { r: .2 });
+    g.rbox(.7, .2, .26, 0, .42, -.9, cream, { r: .08 });   // hinge block
+  }],
+  ['Bottom plate', g => {
+    g.rcyl(.84, .08, 0, .48, .02, plateGrey, { b: .025 });
+    for (const x of [-.45, -.15, .15, .45]) for (const z of [-.45, -.15, .15, .45]) {
+      g.rbox(.2, .05, .2, x, WAFFLE.plate - .01, z + .02, plateDark, { r: .02 });
+    }
+  }],
+  ['Dial', g => g.rcyl(.16, .14, .66, .2, .95, gold, flat)],
+  ['Light', g => g.rcyl(.09, .06, -.66, .24, .95, cream, flat)],
+  null,
+  ['Lid', g => {
+    lidPart((y, z, o) => g.rbox(2.2, .42, 1.86, 0, y, z, red, { r: .2, ...o }), 0, .93);
+    lidPart((y, z, o) => g.rcyl(.84, .06, 0, y, z, plateGrey, { b: .02, ...o }), -.06, .95);
+    lidPart((y, z, o) => g.rcyl(.4, .03, 0, y, z, cream, { b: .012, ...o }), .42, .93);   // badge on top
+  }],
+  ['Handle', g => lidPart((y, z, o) => g.rbox(.8, .16, .36, 0, y, z, ink, { r: .07, ...o }), .13, 1.95)],
+], ['#fff3dc', '#ffc6a7']), az: .5, pol: 1.0,
+  completeView: { az: .32, pol: 1.0 } };
+
+// ---------- Electric Kettle ----------
+// Body round the y axis, spout to the right (+x), handle and power switch to the left (−x).
+export const KETTLE = { light: [0, .5, .78], spout: [.88, 1.66, 0], hinge: [-.5, 1.72, 0] };
+const kettleBlue = 0x5aa8f0;
+const kettle = { ...model('kettle', 'Electric Kettle', [
+  ['Base', g => {
+    g.rcyl(.86, .2, 0, 0, 0, ink, { b: .07 });
+    g.rcyl(.64, .04, 0, .19, 0, metal, { b: .015 });
+    g.rbox(.26, .1, .2, 0, .03, -.86, ink, { r: .04 });   // cord
+  }],
+  ['Body', g => {
+    g.lathe([[.001, 0], [.62, 0], [.71, .12], [.73, .42], [.67, 1.22], [.57, 1.46], [.5, 1.5], [.001, 1.5]], 0, .22, 0, kettleBlue);
+    g.rbox(.44, .18, .36, .6, 1.5, 0, kettleBlue, { r: .08, rz: -.32 });   // spout lip
+    g.rbox(.2, .74, .05, -.39, .5, .62, glass, { r: .05, ry: -.56 });       // water window
+    g.rbox(.36, .17, .07, KETTLE.light[0], KETTLE.light[1] - .085, .71, cream, { r: .07 });   // light
+  }],
+  ['Lid', g => {
+    g.rcyl(.55, .1, 0, 1.7, 0, cream, { b: .04 });
+    g.rcyl(.17, .13, 0, 1.78, 0, ink, { b: .05 });
+  }],
+  null,
+  ['Handle', g => g.tube([[-.68, .5, 0], [-1.06, .66, 0], [-1.08, 1.34, 0], [-.62, 1.64, 0]], .12, cream)],
+  ['Power switch', g => g.rbox(.3, .16, .26, -.92, .36, 0, red, { r: .06 })],
+], ['#e6f7ff', '#a9d8f5']), completeView: { az: .3, pol: 1.12 } };
+
 const kitchen = [
-  model('kitchentable','Kitchen Table',[
-    cyl('Base', red, .91, .24, 0, 0, 0, { top: .77, b: .1 }),
-    cyl('Stand', cream, .32, 1.24, 0, .21, 0, { top: .38, b: .08 }),
-    cyl('Rim', cream, 1.26, .18, 0, 1.34, 0, { b: .075 }),
-    cyl('Tabletop', red, 1.36, .22, 0, 1.49, 0, { b: .09 }),
-  ], ['#fff3dc', '#ffc6a7']),
-  model('kettle','Kettle',[cyl('Base',ink,.73,.18),['Body',g=>g.lathe([[.65,0],[.75,.29],[.64,1.23],[.49,1.46]],0,.18,0,red)],cyl('Lid',metal,.49,.14,0,1.59),['Spout',g=>g.tube([[.52,.68,0],[.88,.84,0],[1.19,1.28,0]],.18,metal)],['Handle',g=>g.tube([[-.5,.41,0],[-1.04,.57,0],[-1.01,1.28,0],[-.48,1.45,0]],.13,ink)]]),
+  waffleMaker,
+  kettle,
   { ...model('blender','Blender',[box('Body',blue,1.53,.64,1.16),knob('Dial',0,.28,.58),cyl('Jug',glass,.59,1.3,0,.64,0,{top:.68,seg:12}),pair('Blades',beam('Blade',metal,[-.4,1.72,0],[.4,1.72,0],.07),beam('Blade',metal,[0,1.72,-.37],[0,1.72,.37],.07)),cyl('Lid',ink,.68,.15,0,1.94),['Handle',g=>g.tube([[.52,.88,0],[.96,.94,0],[.95,1.57,0],[.65,1.74,0]],.088,ink)]]),
     dragViewByPart: { Blades: { pitch: .62 } } },
   model('mixer','Stand Mixer',[box('Base',cream,2.06,.25,1.42),box('Stand',red,.5,1.62,1.18,-.71,.23),box('Motor',red,2.04,.49,1.04,0,1.68),cyl('Bowl',metal,.69,.71,.38,.25,0,{top:.79}),beam('Whisk',metal,[.38,1.02,0],[.38,1.68,0],.1),knob('Dial',-.64,1.31,.56)]),
   model('oven','Oven',[box('Body',cream,2.42,2.07,1.5),box('Door',blue,2.01,1.35,.15,0,.18,.75),box('Window',ink,1.65,.75,.08,0,.4,.85),box('Handle',metal,1.35,.12,.16,0,1.32,.87),null,box('Panel',red,2.02,.35,.1,0,1.64,.79),pair('Dials',knob('Dial',-.61,1.8,.81),knob('Dial',.61,1.8,.81)),box('Top',metal,2.46,.14,1.54,0,2.07)]),
 ];
+// ---------- Garden Sprinkler ----------
+// A spike-base sprinkler: the hose plugs in at the side, the stand carries a red hub and three arms that
+// spin round it. SPRINKLER gives the arms' height and the nozzle tips (for the spray in alive-expansion.js).
+export const SPRINKLER = { y: 1.5, reach: 1.02, arms: [PI / 2, PI / 2 + 2 * PI / 3, PI / 2 + 4 * PI / 3] };
+const sprinkler = { ...model('sprinkler', 'Garden Sprinkler', [
+  ['Base', g => {
+    g.rcyl(.86, .26, 0, 0, 0, gold, { top: .72, b: .09 });
+    g.rcyl(.3, .14, 0, .24, 0, 0xf2b43c, { b: .05 });
+  }],
+  ['Hose connector', g => {
+    g.rcyl(.19, .36, -.66, .17, 0, 0xff8a3d, { rz: PI / 2, b: .06 });
+    g.rcyl(.15, .1, -1.02, .17, 0, 0xffb066, { rz: PI / 2, b: .03 });
+  }],
+  ['Hose', g => g.tube([[-1.1, .16, 0], [-1.55, .12, .32], [-1.62, .12, .95], [-1.1, .12, 1.32], [-.3, .12, 1.42], [.4, .12, 1.25]], .11, 0x4fc95a)],
+  null,
+  ['Stand', g => {
+    g.rcyl(.13, 1.1, 0, .36, 0, metal, { b: .04 });
+    g.rcyl(.2, .1, 0, 1.2, 0, metal, { b: .035 });
+  }],
+  ['Hub', g => {
+    g.rcyl(.3, .3, 0, 1.3, 0, red, { top: .26, b: .09 });
+    g.sph(.15, 0, 1.62, 0, red);
+  }],
+  ['Arms', g => {
+    for (const a of SPRINKLER.arms) {
+      const c = Math.cos(a), s = Math.sin(a), y = SPRINKLER.y, r = SPRINKLER.reach;
+      g.beam([c * .2, y, s * .2], [c * r, y, s * r], .13, blue);
+      g.beam([c * r, y, s * r], [c * r - s * .22, y + .14, s * r + c * .22], .13, blue);
+      g.sph(.11, c * r - s * .22, y + .14, s * r + c * .22, gold);
+    }
+  }],
+], ['#e2f6ff', '#9ed8f5']), az: .5, pol: 1.08,
+  // a little from above, so the spinning arms and the spray read against the ground
+  completeView: { az: .45, pol: .98 },
+  dragViewByPart: { Hose: { pitch: .9 }, 'Hose connector': { yaw: -.5, pitch: 1.1 } } };
+
+// ---------- Butterfly House ----------
+// A wooden house on a post with slot doorways, a pastel roof, a flower box and a butterfly sign. Its three
+// butterflies live in alive-expansion.js; BUTTERFLY.door is the middle of the slots they fly out of.
+export const BUTTERFLY = { door: [0, 2.32, .56], centre: [0, 2.25, 0] };
+const butterflyHouse = { ...model('butterflyhouse', 'Butterfly House', [
+  ['Stand', g => {
+    g.rbox(1.25, .16, 1.0, 0, 0, 0, 0x8fd97a, { r: .07 });
+    g.rbox(.26, 1.45, .26, 0, .14, 0, wood, { r: .06 });
+  }],
+  ['House', g => {
+    g.rbox(1.42, 1.5, .98, 0, 1.5, 0, 0xffb3cf, { r: .1 });
+    g.rbox(1.56, .14, 1.1, 0, 1.44, 0, wood, { r: .05 });
+  }],
+  ['Roof', g => {
+    const tri = [[-.98, 0], [.98, 0], [0, .78]];
+    g.prism(tri, 1.28, 0, 2.95, 0, violet, { bevel: .06 });
+    g.rbox(.24, .24, .24, 0, 3.62, 0, gold, { r: .1 });
+  }],
+  null,
+  ['Door', g => {
+    g.rbox(.84, 1.06, .1, 0, 1.78, .48, cream, { r: .08 });
+    for (const x of [-.22, 0, .22]) g.rbox(.1, .6, .06, x, 2.04, .53, ink, { r: .045 });
+  }],
+  ['Flower box', g => {
+    g.rbox(1.2, .26, .34, 0, 1.46, .68, wood, { r: .07 });
+    for (const [x, col] of [[-.38, red], [0, gold], [.38, 0xa46bff]]) {
+      g.sph(.11, x, 1.76, .7, 0x6fd36b, { s: [1.4, .7, 1.1] });
+      for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; g.sph(.085, x + Math.cos(a) * .1, 1.9 + Math.sin(a) * .1, .74, col, { s: [1, 1, .6] }); }
+      g.sph(.06, x, 1.9, .79, cream);
+    }
+  }],
+  ['Butterfly sign', g => {
+    for (const side of [-1, 1]) {
+      g.sph(.26, side * .24, 3.2, .7, 0xff8fc0, { s: [1, 1.1, .3], rz: side * .4 });
+      g.sph(.17, side * .2, 2.92, .7, gold, { s: [1, 1, .3], rz: -side * .5 });
+    }
+    g.rbox(.09, .5, .1, 0, 2.82, .72, ink, { r: .045 });
+  }],
+], ['#ffeaf6', '#f5b2d6']), az: .42, pol: 1.08,
+  completeView: { az: .3, pol: 1.08 },
+  dragViewByPart: { 'Butterfly sign': { yaw: .2, pitch: 1.12, pan: .3 } } };
+
+// ---------- Miniature Greenhouse ----------
+// An open pastel frame and rafter roof (no glass, so the plants stay in view) over a planter bed. The bed
+// and plants go in first, then the flowers, frame and door, and the roof last. GREENHOUSE gives the hinge
+// and the plant positions for the growing, blooming and door animation in alive-expansion.js.
+export const GREENHOUSE = { hinge: [-.42, 0, .78], bed: .62, plants: [-.62, 0, .62], bloom: 1.42, z: -.36 };
+const greenhouse = { ...model('greenhouse', 'Miniature Greenhouse', [
+  ['Base', g => g.rbox(2.6, .2, 1.8, 0, 0, 0, wood, { r: .08 })],
+  ['Planter bed', g => {
+    g.rbox(2.1, .42, .62, 0, .2, GREENHOUSE.z, 0xff8a5c, { r: .08 });
+    g.rbox(1.96, .06, .5, 0, .58, GREENHOUSE.z, 0x8a5a3c, { r: .03 });
+  }],
+  ['Plants', g => {
+    for (const x of GREENHOUSE.plants) {
+      g.tube([[x, GREENHOUSE.bed, GREENHOUSE.z], [x + .04, 1.0, GREENHOUSE.z], [x, GREENHOUSE.bloom - .08, GREENHOUSE.z]], .055, 0x46b864, { caps: false });
+      g.sph(.2, x + .17, .92, GREENHOUSE.z, 0x6fd36b, { s: [1.3, .45, .8], rz: .5 });
+      g.sph(.2, x - .17, 1.12, GREENHOUSE.z, 0x58c95f, { s: [1.3, .45, .8], rz: -.5 });
+    }
+  }],
+  null,
+  ['Flowers', g => {
+    GREENHOUSE.plants.forEach((x, i) => {
+      const col = [0xff6fa8, gold, 0xa46bff][i];
+      for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; g.sph(.12, x + Math.cos(a) * .15, GREENHOUSE.bloom + Math.sin(a) * .15, GREENHOUSE.z, col, { s: [1, 1, .55] }); }
+      g.sph(.09, x, GREENHOUSE.bloom, GREENHOUSE.z + .05, cream);
+    });
+  }],
+  ['Frame', g => {
+    const F = 0x8fe0c6, K = 0xffb8cf;
+    for (const x of [-1.2, 1.2]) for (const z of [-.8, .8]) g.rbox(.14, 1.42, .14, x, .2, z, F, { r: .05 });
+    for (const z of [-.8, .8]) g.rbox(2.54, .14, .14, 0, 1.56, z, F, { r: .05 });
+    for (const x of [-1.2, 1.2]) g.rbox(.14, .14, 1.74, x, 1.56, 0, F, { r: .05 });
+    for (const x of [-.42, .42]) g.rbox(.12, 1.36, .12, x, .2, .8, F, { r: .045 });
+    g.rbox(2.3, .46, .08, 0, .2, -.78, K, { r: .04 });
+    for (const x of [-1.18, 1.18]) g.rbox(.08, .46, 1.5, x, .2, 0, K, { r: .04 });
+    for (const x of [-.81, .81]) g.rbox(.7, .46, .08, x, .2, .78, K, { r: .04 });
+  }],
+  ['Door', g => {
+    g.rbox(.8, 1.3, .08, 0, .22, .8, 0xffd2e2, { r: .05 });
+    g.rbox(.52, .52, .04, 0, .86, .85, 0xe9fbff, { r: .04 });
+    g.sph(.06, .28, .76, .87, gold);
+  }],
+  null,
+  ['Roof', g => {
+    // open rafters (no glass), so the plants can be seen growing from above
+    for (const x of [-1.2, -.6, 0, .6, 1.2]) for (const side of [-1, 1]) g.beam([x, 1.68, side * .86], [x, 2.36, 0], .11, 0xe9fbff);
+    for (const side of [-1, 1]) g.beam([-1.26, 2.02, side * .43], [1.26, 2.02, side * .43], .09, 0x8fe0c6);
+    g.rbox(2.78, .16, .16, 0, 2.3, 0, 0xffb8cf, { r: .06 });
+  }],
+], ['#e8fbe9', '#9fdfb2']), az: .5, pol: 1.05,
+  // from a little higher, looking in through the rafters at the plants
+  completeView: { az: .32, pol: .9 },
+  // the plants and flowers sit low behind the planter's lip: look down on the bed while one is held
+  dragViewByPart: { Plants: { pitch: .85 }, Flowers: { pitch: .9 } } };
+
 const garden = [
-  model('gardenbench','Garden Bench',[...legs(.94,.36,.55),box('Seat',wood,2.62,.17,.98,0,.55),box('Backrest',green,2.62,.53,.19,0,.93,-.44),pair('Frame',beam('Stand',ink,[-.97,.42,-.4],[-.97,1.49,-.48]),beam('Stand',ink,[.97,.42,-.4],[.97,1.49,-.48]))]),
+  sprinkler,
+  butterflyHouse,
+  greenhouse,
   model('wheelbarrow','Wheelbarrow',[box('Tray',green,1.22,.37,1.61,0,.56),['Wheel',g=>g.wheel(.32,.26,0,.32,.78,ink,gold,{})],pair('Frame',beam('Stand',metal,[-.37,0,-.46],[-.38,.59,.58]),beam('Stand',metal,[.37,0,-.46],[.38,.59,.58])),pair('Handles',beam('Handle',wood,[-.42,.53,.63],[-.44,.71,-1.38],.075),beam('Handle',wood,[.42,.53,.63],[.44,.71,-1.38],.075))]),
   model('gardenswing','Garden Swing',[
     ...[-1,1].map(x=>pair('Frame',beam('Stand',wood,[x,0,-.58],[x,2.33,0]),beam('Stand',wood,[x,0,.67],[x,2.33,0]))),

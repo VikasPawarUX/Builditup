@@ -4,7 +4,7 @@
 // and glide back to the tray otherwise.
 import { THREE, Plan, G, softDot } from './kit.js?v=release-check';
 import { light } from './style.js?v=release-check';
-import { progression } from './progression.js?v=resume-next';
+import { progression } from './progression.js?v=garden5';
 
 const V = () => new THREE.Vector3();
 const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -88,6 +88,8 @@ export class Engine {
 
     // matte, toy-like plastic with a faint sheen
     this.mat = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 26, specular: 0x1a1a1a });
+    // built parts in the way of a hidden spot fade to this while a part for that spot is held (see _seeThrough)
+    this.seeThroughMat = Object.assign(this.mat.clone(), { transparent: true, opacity: 0.26, depthWrite: false });
     const sweep = this.completionSweep = new THREE.Vector3(0, 1, 0);
     addSurfaceSweep(this.mat, sweep);
     this.ghostDim = ghostMaterial(0xffffff, 0.16, 0.5);
@@ -196,6 +198,7 @@ export class Engine {
     for (const s of this.sparks) { this.scene.remove(s.m); s.m.material.dispose(); }
     for (const { ring, flash } of this.snapRipples ?? []) ring.visible = flash.visible = false;
     this.objectCelebration = this.onObjectCelebrated = null;
+    this._restoreSeeThrough();
     if (this.completionSweep) this.completionSweep.z = 0;
     if (this.completionSparkles) this.completionSparkles.visible = false;
     if (this.drag) { this.scene.remove(this.drag.mesh); this.drag = null; }
@@ -491,7 +494,7 @@ export class Engine {
         far = (hit ? hit.distance : len - sr * 0.7) - sr * 0.02;
       }
       this.ray.far = Math.max(far, 0.01);
-      if (this.ray.intersectObjects(this.solids, false).length === 0) clear++;
+      if (this.ray.intersectObjects(this._blockers(), false).length === 0) clear++;
       if (need < 1 && (clear >= goal || clear + (total - i - 1) < goal)) return clear / total;   // decided early
     }
     return clear / total;
@@ -1270,7 +1273,7 @@ export class Engine {
       this.ray.far = Infinity;
       const own = this.ray.intersectObject(targetMesh, false)[0];
       this.ray.far = Math.max((own ? own.distance : len - sr * 0.7) - sr * 0.02, 0.01);
-      if (this.ray.intersectObjects(this.solids, false).length === 0) return false;
+      if (this.ray.intersectObjects(this._blockers(), false).length === 0) return false;
     }
     // and a handful of points on the part's own surface (rings, bands and parts tucked under others)
     slot.mesh.updateWorldMatrix(true, false);
@@ -1280,9 +1283,49 @@ export class Engine {
       const len = dir.length();
       this.ray.set(camPos, dir.normalize());
       this.ray.far = Math.max(len - sr * 0.04, 0.01);
-      if (this.ray.intersectObjects(this.solids, false).length === 0) return false;
+      if (this.ray.intersectObjects(this._blockers(), false).length === 0) return false;
     }
     return true;
+  }
+
+  // ---------- see-through: spots enclosed by parts already built ----------
+  // Parts can go on in any order, so a piece may end up inside others: the blender's blade inside its jug.
+  // When a part is picked up and none of its open spots can properly be seen from any angle, the built parts
+  // between the camera and those spots fade to glass (and stop counting as cover) until the part is
+  // placed or let go, so its glowing spot shows exactly where it goes. A spot that is only round the
+  // back is left to the camera assist instead. Works for any object; nothing to set up per object.
+  _blockers() { return this.seeThrough ? this.solids.filter(m => !this.seeThrough.has(m)) : this.solids; }
+
+  _seeThrough(open) {
+    this._restoreSeeThrough();
+    // "seen" as the camera assist judges it: a proper share of clear sight lines, not one peek through a gap
+    const CLEAR = .35, seen = (slot, cam) => this._slotView(slot, cam, CLEAR) >= CLEAR;
+    if (this.mode !== 'play' || !open.length || open.some(s => seen(s, this.cam.position))) return;
+    const views = [];
+    for (let i = 0; i < 8; i++) for (const pol of [this.pol, POL_MIN]) views.push(this._camAt(this.az + i * Math.PI / 4, pol));
+    const enclosed = open.filter(s => !views.some(cam => seen(s, cam)));
+    if (!enclosed.length) return;
+    // whatever lies on the sight lines to those spots, from here and from above
+    const faded = new Map(), cams = [this.cam.position.clone(), this._camAt(this.az, POL_MIN)];
+    for (const slot of enclosed) {
+      slot.mesh.updateWorldMatrix(true, false);
+      const pts = [slot.mesh.getWorldPosition(V()), ...slot.samples.map(q => q.clone().applyMatrix4(slot.mesh.matrixWorld))];
+      for (const cam of cams) for (const p of pts) {
+        const dir = p.clone().sub(cam), len = dir.length();
+        this.ray.set(cam, dir.normalize());
+        this.ray.far = len;
+        for (const hit of this.ray.intersectObjects(this.solids, false)) faded.set(hit.object, hit.object.material);
+      }
+    }
+    if (!faded.size) return;
+    this.seeThrough = faded;
+    for (const m of faded.keys()) { m.material = this.seeThroughMat; m.castShadow = false; }
+  }
+
+  _restoreSeeThrough() {
+    if (!this.seeThrough) return;
+    for (const [m, material] of this.seeThrough) { m.material = material; m.castShadow = true; }
+    this.seeThrough = null;
   }
 
   // placeholder looks: dim, hot (a matching part is near / being hinted) or ready (drop now to snap)
@@ -1313,9 +1356,10 @@ export class Engine {
     mesh.renderOrder = 5;
     this.scene.add(mesh);
     this.drag = { id, kind: src.kind, mesh, lift: touch ? 70 : 0, k: 0.45, want: 1.14, ready: null, px: x, tilt: 0, viewMatrix: new THREE.Matrix4() };
+    const open = this.slots.filter(s => !s.filled && s.kind === src.kind);
+    this._seeThrough(open);
     this.moveDrag(x, y);
     if (this.fixedView) return true;
-    const open = this.slots.filter(s => !s.filled && s.kind === src.kind);
     const view = this.dragViewByPart?.[src.name];
     const revealView = typeof view === 'function' ? view(open, src) : view;
     if (revealView && open.length && !this.reducedMotion.matches) {
@@ -1414,6 +1458,8 @@ export class Engine {
     if (!d) return false;
     this.drag = null;
     const slot = this._dropSlot(d);
+    const hidden = !slot && !!d.best && d.bestDist < this.snapR && this._occluded(d.best);
+    this._restoreSeeThrough();
     this._ghostMats();
     if (slot) { this._place(slot, d); return true; }
     const m = d.mesh, from = m.position.clone(), s0 = m.scale.x, q0 = m.quaternion.clone();
@@ -1434,7 +1480,6 @@ export class Engine {
       this.returning = this.returning.filter(r => r !== m);
       this.cb.onReturned && this.cb.onReturned(d.id);
     });
-    const hidden = !!d.best && d.bestDist < this.snapR && this._occluded(d.best);
     // dropped over a hidden spot: show that part's spots; any other miss: help only if no spot is in view
     this._queuePlacementAssist(hidden ? d.kind : undefined);
     this.cb.onMiss && this.cb.onMiss(d.id, hidden);

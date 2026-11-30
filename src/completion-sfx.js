@@ -15,6 +15,18 @@ export const drumSolo = [
 // The 3D Printer: the head lowers, prints `layers` layers one after another, then the duck is done.
 // printer.mp3 follows the same beats (tools/drum-sfx.py).
 export const printTiming = { start: .4, layers: 12, layer: .2333, done: 3.2 };
+// The Retro Handheld boots, then its little hero jumps two blocks and grabs a coin between them.
+// The Waffle Maker shuts, cooks, dings and opens. The Electric Kettle clicks on, boils and clicks off.
+// handheld.mp3, waffle.mp3 and kettle.mp3 follow these beats (tools/object-sfx.py).
+export const handheldTiming = { boot: .45, jumps: [1.3, 2.1, 2.8], coin: 2.3, win: 3.6, period: 4.8 };
+export const waffleTiming = { close: [.2, .62], ding: 2.45, open: [2.65, 3.2], period: 4.8 };
+export const kettleTiming = { on: .3, off: 3.1, period: 4.2 };
+// Little Garden: the Sprinkler spins up and sprays (a rainbow shows in the mist), the Butterfly House lets
+// out three butterflies that circle it and fly home, and the Greenhouse opens, grows and blooms.
+// sprinkler.mp3, butterflies.mp3 and greenhouse.mp3 follow these beats (tools/object-sfx.py).
+export const sprinklerTiming = { start: .25, spray: [.6, 3.3], stop: 3.7, period: 4.4 };
+export const butterflyTiming = { emerge: [.35, .65, .95], home: [3.2, 3.4, 3.6], period: 4.6 };
+export const greenhouseTiming = { open: [.25, .8], grow: [.75, 1.9], bloom: [1.75, 2.05, 2.35], close: [3.7, 4.2], period: 4.8 };
 
 // Cues use seconds from the start of the matching animation in alive.js.
 // Entries are [time, clip, gain, playback rate?, repeat interval or "loop"?].
@@ -23,7 +35,12 @@ const cuesByObject = {
   rccar: [[.29, 'motor', .095, 1.22], [1.14, 'motor', .075, 1.08]],
   musicbox: [[.52, 'musicbox', .18]],
   toolbox: [[0.18, 'latch', 0.15]],
-  kettle: [[0, 'pour', 0.11]],
+  kettle: [[0, 'kettle', 0.2]],
+  waffle: [[0, 'waffle', 0.2]],
+  handheld: [[0, 'handheld', 0.17]],
+  sprinkler: [[0, 'sprinkler', 0.2]],
+  butterflyhouse: [[0, 'butterflies', 0.18]],
+  greenhouse: [[0, 'greenhouse', 0.18]],
   blender: [[0, 'motor', 0.12]],
   recordplayer: [[0, 'tune', 0.12]],
   trafficlight: [[0, 'click', 0.14]],
@@ -52,7 +69,6 @@ const cuesByObject = {
   camera: [[1.00, 'shutter', 0.21]],
   tv: [[0.10, 'click', 0.14, 1.15]],
   fridge: [[2.90, 'latch', 0.19]],
-  can: [[0.81, 'pour', 0.14]],
   coffee: [[0.50, 'pour', 0.15, 0.85]],
   guitar: [[0, 'pluck', 0.21]],
   headphones: [[0, 'tune', 0.15]],

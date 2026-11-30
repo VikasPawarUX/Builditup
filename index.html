@@ -287,7 +287,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #chap.complete.pop #chapProg .chk { animation: tickIn .45s cubic-bezier(.2, 1.6, .4, 1); }
 #chap.locked #chapName { color: var(--soft); }
 #chap.pop #chapProg { animation: progPop .5s cubic-bezier(.2, 1.6, .4, 1); }
-@keyframes progPop { 40% { transform: scale(1.25); } }
+@keyframes progPop { 40% { transform: scale(1.06); } }
 #play { flex-direction: row; }
 #play.locked { background: linear-gradient(180deg, #eef1f8, #d9dfec); color: var(--soft); box-shadow: inset 0 -5px 0 rgba(31, 45, 90, .12), 0 12px 22px -14px rgba(31, 45, 90, .6); font-size: clamp(17px, 4.6vw, 22px); }
 #play .playLock, #play.locked .playArrow { display: none; }
@@ -548,13 +548,30 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 
 /* progress bar with the tick at its end */
 #chapProg { position: relative; display: grid; place-items: center; width: min(300px, 72vw); height: clamp(32px, 4.6vh, 40px); padding: 0; margin: 0; border: 3px solid #fff; border-radius: 999px; background: rgba(31, 45, 90, .34); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 6px 12px -6px rgba(31, 45, 90, .45), inset 0 2px 4px rgba(31, 45, 90, .2); color: #fff; font-size: clamp(17px, 4.8vw, 22px); font-weight: 800; line-height: 1; }
-#chapTrack { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
-#chapFill { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--fill, 0%); border-radius: inherit; background: linear-gradient(180deg, #5ae35f 0%, #22bf2a 55%, #14a01d 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); transition: width .5s cubic-bezier(.3, 1.2, .5, 1); }
 #chapProgT { position: relative; z-index: 1; text-shadow: 0 1px 2px rgba(10, 60, 20, .45); font-variant-numeric: tabular-nums; }
 /* finished world: a plain white tick inside the bar, just before the count */
 #chapProg { grid-auto-flow: column; justify-content: center; column-gap: .3em; }
 #chapProg .chk { position: relative; z-index: 1; order: -1; width: 1.1em; height: 1.1em; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 #chapProg .chk svg { width: 100%; height: 100%; stroke-width: 4.4; filter: drop-shadow(0 1px 1.5px rgba(10, 60, 20, .45)); }
+
+/* Segmented progress (world bar and the object-done card): one rounded segment per object in the world,
+   inside the same white-rimmed glossy pill. Built segments are green; the one just built fills in from
+   the start edge, then gives a little bounce. The count sits centred on top. */
+.segs { position: absolute; inset: 2px; display: flex; gap: 3px; border-radius: 999px; }
+.segs i { position: relative; flex: 1 1 0; min-width: 0; border-radius: 5px; background: rgba(20, 30, 72, .2); box-shadow: inset 0 1px 2px rgba(20, 30, 72, .28), 0 1px 0 rgba(255, 255, 255, .12); }
+.segs i:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+.segs i:last-child { border-start-end-radius: 999px; border-end-end-radius: 999px; }
+.segs i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #6ce96c 0%, #2cc634 50%, #17a51f 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 -2px 0 rgba(8, 90, 20, .22); transform: scaleX(0); transform-origin: left center; opacity: 0; }
+[dir="rtl"] .segs i::after { transform-origin: right center; }
+.segs i.on::after { transform: none; opacity: 1; }
+/* the newest segment: fill, then a squashy bounce and a soft glint */
+.segs i.fill { z-index: 1; animation: segBounce .5s calc(var(--seg-delay, 0s) + .32s) cubic-bezier(.2, 1.7, .4, 1) backwards; }
+.segs i.fill::after { animation: segFill .36s var(--seg-delay, 0s) cubic-bezier(.4, 0, .3, 1) backwards; }
+@keyframes segFill { from { transform: scaleX(0); opacity: 1; } }
+@keyframes segBounce { 0% { transform: none; filter: none; } 35% { transform: scale(1.14, 1.3); filter: brightness(1.18); } 100% { transform: none; filter: none; } }
+#done.preparing .segs i.fill, #done.preparing .segs i.fill::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .segs i.fill, .segs i.fill::after { animation: none; } }
+#chapProgT, #chapProg .chk, #dCount .dT { z-index: 2; }
 #chap.locked #chapName { color: var(--soft); }
 
 /* main button: play icon before the label */
@@ -705,10 +722,15 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 #hud #lnum { display: none; }
 #hud #title { padding: 9px 20px 12px; gap: 8px; border: none; border-radius: 22px; background: var(--btnW); box-shadow: var(--btnWEdge); min-width: min(220px, calc(100vw - 140px)); }
 #hud #lname { color: #14275f; font-weight: 800; letter-spacing: .005em; }
-#hud #title #dots { gap: 0; height: 12px; border-radius: 999px; overflow: hidden; background: rgba(31, 45, 90, .16); box-shadow: inset 0 2px 3px rgba(31, 45, 90, .22); }
-#hud #title #dots i { height: 100%; border-radius: 0; background: transparent; box-shadow: none; animation: none; transition: background .35s; }
-#hud #title #dots i.on { background: linear-gradient(180deg, #5ae35f 0%, #22bf2a 55%, #14a01d 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); }
-#hud #title #dots i.on:has(+ i:not(.on)) { border-radius: 0 999px 999px 0; }
+/* the step bar: the same pieces as Home's progress (the white title card is the capsule): one pressed-in
+   slot per part, each filling with a little green candy button */
+#hud #title #dots { box-sizing: border-box; gap: 3px; height: 14px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+#hud #title #dots i { position: relative; height: 100%; min-width: 0; border-radius: 5px; background: var(--slot); box-shadow: var(--slotEdge); animation: none; transition: none; }
+#hud #title #dots i:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+#hud #title #dots i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--btnG); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 #2fa43a; transform: scale(.4); opacity: 0; }
+#hud #title #dots i.on { background: var(--slot); box-shadow: var(--slotEdge); }
+#hud #title #dots i.on::after { transform: none; opacity: 1; animation: segFill .3s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+@media (prefers-reduced-motion: reduce) { #hud #title #dots i.on::after { animation: none; } }
 /* parts tray: the cards are the same white bevel buttons as Home */
 #tray { gap: 10px; padding: 10px; border-radius: 30px; background: rgba(255, 255, 255, .42); border: 2px solid rgba(255, 255, 255, .85); }
 .card { border: none; border-radius: 22px; background: var(--btnW); box-shadow: var(--btnWEdge); }
@@ -719,15 +741,38 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 /* Completion card spacing with and without the Continue action. */
 #tick { order: -1; } #dName { order: 0; margin-bottom: 8px; } #dCount { order: 1; } #completionActions { order: 2; }
 #dCount { position: relative; display: grid; place-items: center; width: min(240px, 70vw); height: 30px; margin: 0 0 4px; border: 3px solid #fff; border-radius: 999px; background: rgba(31, 45, 90, .24); box-shadow: 0 5px 10px -6px rgba(31, 45, 90, .45), inset 0 2px 4px rgba(31, 45, 90, .2); color: #fff; font-size: 16px; font-weight: 800; line-height: 1; }
-#dCount .dTrack { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
-#dCount .dTrack i { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--to); border-radius: inherit; background: linear-gradient(180deg, #5ae35f 0%, #22bf2a 55%, #14a01d 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); }
-#done:not(.preparing) #dCount .dTrack i { animation: dFill .6s .45s cubic-bezier(.3, 1.2, .5, 1) backwards; }
-@keyframes dFill { from { width: var(--from); } }
 #dCount .dT { position: relative; text-shadow: 0 1px 2px rgba(10, 60, 20, .45); font-variant-numeric: tabular-nums; }
 #done #bNext { width: min(240px, 70vw); }
 #sheet:has(#completionActions:not(.hidden)) { padding-bottom: clamp(18px, 3.5dvh, 28px); }
 #sheet:has(#completionActions.hidden) { padding-bottom: clamp(18px, 4dvh, 28px); }
 #bNext .ctaPlay { margin-inline: 0; }
+
+/* Progress in the house button style: a white 3D capsule (like the round icon buttons) holding one slot per
+   object. Empty slots are pressed in, like a held tray card; filled slots are little green candy buttons with
+   the same top shine and darker bottom edge as ▶. The count is navy ink at the end. Used on the world screen
+   and the object-done card; kept last so it wins at every size. */
+:root { --btnG: linear-gradient(180deg, #8eea6c 0%, #62d84b 50%, #48c83c 100%);
+  --btnGEdge: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -3px 0 #2fa43a;
+  --slot: #e7edf7; --slotEdge: inset 0 2px 3px rgba(31, 45, 90, .16), inset 0 -1px 0 #fff; }
+#chapProg, #dCount { display: flex; align-items: stretch; justify-content: flex-start; gap: .4em; box-sizing: border-box; height: 1.9em; padding: .22em .55em calc(.22em + 4px) .26em; margin: 0; border: 0; border-radius: 999px; background: var(--btnW); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--btnWEdge); color: #14275f; line-height: 1; }
+/* the bar is exactly as wide as the button row below it, never wider */
+#chapProg { width: var(--barW); max-width: 100%; font-size: clamp(18px, 5vw, 23px); }
+@media (min-aspect-ratio: 5/4) { #chapProg { font-size: clamp(17px, min(1.8vw, 3.4vh), 25px); } }
+@media (orientation: landscape) and (max-height: 500px) { #chapProg { font-size: 16px; } }
+#dCount { width: min(240px, 70vw); max-width: 100%; font-size: 16px; margin: 2px 0 8px; }
+#chapProg .segs, #dCount .segs { position: relative; inset: auto; flex: 1 1 0; width: auto; height: auto; min-width: 0; gap: .14em; border-radius: 0; }
+.segs i { aspect-ratio: auto; box-sizing: border-box; border: 0; border-radius: .32em; background: var(--slot); box-shadow: var(--slotEdge); }
+.segs i:first-child, .segs i:last-child { border-radius: .32em; }
+.segs i:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+.segs i::after { inset: 0; border: 0; border-radius: inherit; background: var(--btnG); box-shadow: var(--btnGEdge); transform: scale(.4); transform-origin: center; opacity: 0; }
+[dir="rtl"] .segs i::after { transform-origin: center; }
+.segs i.on::after { transform: none; opacity: 1; }
+@keyframes segFill { from { transform: scale(.4); opacity: 0; } 60% { opacity: 1; } }
+#chapProgT, #dCount .dT { order: 2; flex: none; display: grid; place-items: center; min-width: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #14275f; font-size: .78em; font-weight: 800; text-shadow: none; font-variant-numeric: tabular-nums; }
+#chap.complete #chapProgT { background: none; color: #2fa43a; text-shadow: none; }
+#chap.locked #chapProgT { color: var(--soft); }   /* a locked world's count is greyed like its name */
+#chap.complete.pop #chapProgT { animation: tickIn .45s cubic-bezier(.2, 1.6, .4, 1); }
+#chap.complete #chapProg .chk { display: none; }
 </style>
 </head>
 <body class="booting">
@@ -748,7 +793,7 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 <div id="rays" aria-hidden="true"></div>
 <canvas id="c" data-i18n-aria="rotate" aria-label="3D object — swipe to turn"></canvas>
 <div id="replayTip" class="hidden" role="status"><span id="replayTipText" data-i18n-text="replayTip">Tap to build again!</span></div>
-<div id="playTip" class="hidden" role="status"><span id="playTipText" data-i18n-text="nextWorld">Next World</span></div>
+<div id="playTip" class="hidden" role="status"><span id="playTipText" data-i18n-text="continue">Continue</span></div>
 
 <div id="home">
   <button class="sq" id="hSet" data-i18n-aria="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -767,7 +812,7 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
   <div id="chap">
     <span id="chapIcon" aria-hidden="true"></span>
     <div id="chapCard"><span id="chapName"></span></div>
-    <span id="chapProg" role="img"><span id="chapTrack" aria-hidden="true"><i id="chapFill"></i></span><span id="chapProgT" aria-hidden="true"></span><i class="chk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i></span>
+    <span id="chapProg" role="img"><span id="chapTrack" class="segs" aria-hidden="true"></span><span id="chapProgT" aria-hidden="true"></span><i class="chk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i></span>
   </div>
   <div id="worldActions">
   <div id="ctaRow" dir="ltr">
@@ -846,6 +891,6 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 <div id="tapRing" aria-hidden="true"></div>
 <div id="adblock" class="hidden"></div>
 
-<script type="module" src="src/main.js?v=resume-next"></script>
+<script type="module" src="src/main.js?v=garden5"></script>
 </body>
 </html>

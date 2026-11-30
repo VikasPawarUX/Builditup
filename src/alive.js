@@ -1,10 +1,10 @@
-import { expansionAnimations } from './alive-expansion.js?v=resume-next';
+import { expansionAnimations } from './alive-expansion.js?v=garden5';
 // Post-assembly animations: once the last part clicks in, each object shows what it does —
 // the lamp switches on, the toaster pops, the fan spins, vehicles drive. One small function per
 // object (keyed by level id) gets a toolkit `A` and returns `t => { ... }`, called every frame with the
 // seconds since completion. Positions are in the object's own modelling coordinates (as in levels*.js).
 import { THREE, Plan, softDot } from './kit.js?v=release-check';
-import { completionSfxTrack, lampSwitchTimes } from './completion-sfx.js?v=resume-next';
+import { completionSfxTrack, lampSwitchTimes } from './completion-sfx.js?v=garden5';
 
 const PI = Math.PI, TAU = PI * 2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -36,6 +36,25 @@ const glyphTex = ch => canvasTex('g' + ch, x => {
 });
 
 const puffGeo = new THREE.IcosahedronGeometry(1, 2);
+// Particles come and go many times a second (a sprinkler and a fountain make ~60 drops a second between
+// them), so their meshes and materials are kept and reused rather than created and thrown away each time.
+const spare = { sprite: [], mesh: [] };
+const SPARE_MAX = 160;
+function takeSprite(map, color) {
+  const m = spare.sprite.pop() ?? new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+  m.material.map = map; m.material.color.set(color); m.material.opacity = 1;
+  return m;
+}
+function takeMesh(color, opacity, emissive) {
+  const m = spare.mesh.pop() ?? new THREE.Mesh(puffGeo, new THREE.MeshLambertMaterial({ transparent: true }));
+  m.material.color.set(color); m.material.opacity = opacity; m.material.emissive.set(emissive);
+  return m;
+}
+function release(m) {
+  m.parent?.remove(m);
+  const pool = m.isSprite ? spare.sprite : spare.mesh;
+  if (pool.length < SPARE_MAX) pool.push(m); else m.material.dispose();
+}
 
 export function startAlive(engine, def, { sound = false, duration, complete } = {}) {
   if (!ANIM[def.id]) return false;
@@ -116,14 +135,14 @@ export function createAlive({ obj, slots, root, size, mat }, def) {
       let m, life = o.life ?? 1.6;
       const v = V(...(o.v || [0, 0, 0])), s0 = (o.size ?? 0.18) * size / 3;
       if (kind === 'note' || kind === 'heart') {
-        m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyphTex(kind === 'note' ? (Math.random() < 0.5 ? '♪' : '♫') : '♥'), color: o.color ?? (kind === 'note' ? 0x4a5bd6 : 0xff5a8a), transparent: true, depthWrite: false }));
+        m = takeSprite(glyphTex(kind === 'note' ? (Math.random() < 0.5 ? '♪' : '♫') : '♥'), o.color ?? (kind === 'note' ? 0x4a5bd6 : 0xff5a8a));
         if (!o.v) v.set((Math.random() - 0.5) * 0.4, 0.9, 0);
       } else if (kind === 'flame') {
-        m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: o.color ?? 0xff9a3c, transparent: true, depthWrite: false, blending: THREE.NormalBlending }));
+        m = takeSprite(glowTex(), o.color ?? 0xff9a3c);
         life = o.life ?? 0.5;
       } else {
         const col = o.color ?? { puff: 0xffffff, drop: 0x5ab8f0, bubble: 0xbfe9ff, ball: 0xff5a5f }[kind];
-        m = new THREE.Mesh(puffGeo, new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: kind === 'bubble' ? 0.6 : 0.95, emissive: kind === 'puff' ? 0x444a55 : 0x000000 }));
+        m = takeMesh(col, kind === 'bubble' ? 0.6 : 0.95, kind === 'puff' ? 0x444a55 : 0x000000);
         if (kind === 'puff' && !o.v) v.set((Math.random() - 0.5) * 0.15, 0.7, (Math.random() - 0.5) * 0.15);
         if (kind === 'bubble' && !o.v) v.set(0, 0.8, 0);
       }
@@ -151,15 +170,16 @@ export function createAlive({ obj, slots, root, size, mat }, def) {
       const p = fx[i];
       p.t += dt;
       const k = p.t / p.life;
-      if (p.kind === 'drop' || p.kind === 'ball') p.v.y -= 9 * dt * size / 3;
-      if (p.kind === 'drop' && p.floor != null && p.m.position.y < p.floor && p.v.y < 0) { p.v.set(p.v.x * 0.2, 0, p.v.z * 0.2); p.t = Math.max(p.t, p.life - 0.2); p.s0 *= 1.6; }   // splash
+      if ((p.kind === 'drop' && !p.splashed) || p.kind === 'ball') p.v.y -= 9 * dt * size / 3;
+      // splash once: a drop that reaches the ground widens a little, stops falling and fades out
+      if (p.kind === 'drop' && !p.splashed && p.floor != null && p.m.position.y < p.floor && p.v.y < 0) { p.splashed = true; p.m.position.y = p.floor; p.v.set(p.v.x * 0.2, 0, p.v.z * 0.2); p.t = Math.max(p.t, p.life - 0.2); p.s0 *= 1.6; }
       if (p.kind === 'ball' && p.floor != null && p.m.position.y < p.floor && p.v.y < 0) { p.v.y *= -0.45; p.v.x *= 0.7; p.v.z *= 0.7; }
       p.m.position.addScaledVector(p.v, dt);
       if (p.kind === 'note' || p.kind === 'heart' || p.kind === 'bubble') p.m.position.x += sin(p.t * 6 + p.ph) * 0.004 * size;
       const grow = p.kind === 'puff' ? 1 + k * 1.8 : p.kind === 'flame' ? 1 - k * 0.7 : p.kind === 'bubble' ? 1 + k * 0.5 : 1;
       p.m.scale.setScalar(p.s0 * grow);
       p.m.material.opacity = (p.kind === 'bubble' ? 0.6 : 1) * min(1, p.t * 8) * (1 - smooth((k - 0.6) / 0.4));
-      if (p.t >= p.life) { layer.remove(p.m); p.m.material.dispose(); fx.splice(i, 1); }
+      if (p.t >= p.life) { release(p.m); fx.splice(i, 1); }
     }
   }
 
@@ -192,7 +212,8 @@ export function createAlive({ obj, slots, root, size, mat }, def) {
       mesh.geometry.dispose();
     }
     for (const mesh of solidAxles) mesh.visible = true;
-    for (const particle of layer.children) particle.material.dispose();
+    for (const particle of [...layer.children]) release(particle);
+    fx.length = 0;
     for (const child of addedChildren) {
       if (child.material && child.material !== mat) child.material.dispose();
     }
@@ -270,26 +291,6 @@ const ANIM = {
       A.pose(A.whole, { pivot: [0, 0, 0], axis: [0, 0, 1], angle: ringing ? 0.06 * sin(t * 55) : 0 });
       bells.forEach((b, i) => A.pose(b, { axis: [0, 0, 1], angle: ringing ? 0.15 * sin(t * 70 + i * PI) : 0 }));
       if (ringing && note(t)) A.emit('note', [(Math.random() - 0.5) * 2, 3.1, 0.3]);
-    };
-  },
-  can: A => {
-    const drip = A.every(0.05);
-    const tip = [2.11, 2.05, 0], axis = [Math.sin(0.55), Math.cos(0.55)];   // the sprinkler rose and the way it faces
-    return t => {
-      const c = t % 4.4, tilt = ease(0.2, 1.0, c) - ease(3.2, 4.0, c);
-      A.pose(A.whole, { pivot: [0.5, 0, 0], axis: [0, 0, 1], angle: -0.5 * tilt });
-      if (tilt > 0.85 && drip(t)) {
-        const k = (Math.random() - 0.5) * 0.5;   // spread across the face of the rose
-        A.emit('drop', [tip[0] + axis[1] * k, tip[1] - axis[0] * k, (Math.random() - 0.5) * 0.4], { v: [axis[0] * 0.55, axis[1] * 0.4, (Math.random() - 0.5) * 0.25], size: 0.065, life: 1.6, floor: 0.03 });
-      }
-    };
-  },
-  pot: A => {
-    const top = A.parts('Stem', 'Leaves', 'Bloom'), bloom = A.part('Bloom'), heart = A.every(1.8, 0.8);
-    return t => {
-      A.poseAll(top, { pivot: [0, 1.38, 0], axis: [0, 0, 1], angle: 0.12 * sin(t * 2) });
-      A.pose(bloom, { pivot: [0, 1.38, 0], axis: [0, 0, 1], angle: 0.12 * sin(t * 2), offset: [0, 0.05 * abs(sin(t * 2)), 0] });
-      if (heart(t)) A.emit('heart', [0.1, 3.6, 0.2], { color: 0xff6fa8 });
     };
   },
   toaster: A => {

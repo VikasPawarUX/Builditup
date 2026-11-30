@@ -67,6 +67,22 @@ const fence = (g, from, to, c = WHITE) => {
   for (let i = 0; i <= n; i++) { const t = i / n, x = from[0] + (to[0] - from[0]) * t, z = from[1] + (to[1] - from[1]) * t; g.rbox(0.14, 0.75, 0.08, x, 0, z, c, { r: 0.04, ry: Math.atan2(to[0] - from[0], to[1] - from[1]) }); }
   for (const y of [0.25, 0.55]) g.beam([from[0], y, from[1]], [to[0], y, to[1]], 0.06, c, { box: true, d: 0.05 });
 };
+// Furniture that was once built and is now part of the room: the retro stool under the fan and the
+// kitchen table under the cake, drawn as they were built (red and cream, at their old size).
+const STOOL_K = 0.467, STOOL_TOP = 1.56 * STOOL_K;
+const retroStool = (g, x, z, k = STOOL_K) => {
+  g.rcyl(.68 * k, .14 * k, x, 0, z, 0xc4d2ea);
+  g.rcyl(.14 * k, 1.16 * k, x, .14 * k, z, 0xc4d2ea);
+  g.ring(.47 * k, .07 * k, x, .61 * k, z, 0xc4d2ea, { rx: PI / 2 });
+  g.rcyl(.75 * k, .27 * k, x, 1.29 * k, z, 0xf86162, { b: .1 * k });
+};
+const TABLE_K = 0.5735, TABLE_TOP = 1.71 * TABLE_K;
+const kitchenTable = (g, x, z, y = 0, k = TABLE_K) => {
+  g.rcyl(.91 * k, .24 * k, x, y, z, 0xf86162, { top: .77 * k, b: .1 * k });
+  g.rcyl(.32 * k, 1.24 * k, x, y + .21 * k, z, 0xffedca, { top: .38 * k, b: .08 * k });
+  g.rcyl(1.26 * k, .18 * k, x, y + 1.34 * k, z, 0xffedca, { b: .075 * k });
+  g.rcyl(1.36 * k, .22 * k, x, y + 1.49 * k, z, 0xf86162, { b: .09 * k });
+};
 // a round pedestal table; `y` lifts it (e.g. onto a rug, so the foot doesn't flicker against it)
 const table = (g, x, z, r, h, top, leg, y = 0) => { g.rcyl(r, 0.12, x, y + h - 0.12, z, top, { b: 0.04 }); g.rcyl(0.12, h - 0.12, x, y, z, leg, { b: 0.03 }); g.rcyl(r * 0.5, 0.06, x, y, z, leg, { b: 0.02 }); };
 
@@ -183,7 +199,7 @@ export const chapters = [
     ],
   },
   {
-    id: 'retro', emoji: '📻', objects: ['retrostool', 'radio', 'phone', 'fan', 'retrocomputer', 'cassette', 'recordplayer', 'pinball', 'jukebox', 'arcade'], bg: ['#ffe9d6', '#ffbf94'], az: 0.72, pol: 1.02,
+    id: 'retro', emoji: '📻', objects: ['handheld', 'radio', 'phone', 'fan', 'retrocomputer', 'cassette', 'recordplayer', 'pinball', 'jukebox', 'arcade'], bg: ['#ffe9d6', '#ffbf94'], az: 0.72, pol: 1.02,
     env(g) {
       base(g, 0x4c5a8f, 0x2b3556);
       walls(g, 0xff9a3c, 0xffb86b, { backStripe: { cols: [0xff9a3c, 0xffb86b], n: 3.5, axis: 'x' }, trim: 0x2b3556 });
@@ -197,22 +213,23 @@ export const chapters = [
       table(g, 0.5, 1.4, 0.8, 0.7, 0xfff0dc, 0x2b3556, 0.06);   // stands on the rug
       table(g, -0.16, -2.71, 0.65, 0.73, 0xfff0dc, DARK);
       rug(g, 0.4, 1.3, 1.9, 0x4cd2c1, 0xa8f0e6);
+      retroStool(g, 2.6, 1.4);   // the fan stands on it
     },
     spots: [
       { id: 'pinball', x: 0.24, z: -0.63, y: 0, ry: -0.05, h: 1.27, width: 1.38 },
       { id: 'recordplayer', x: -0.16, z: -2.71, y: 0.73, ry: 0, h: 0.37, width: 1.12 },
       { id: 'cassette', x: 1.42, z: 2.54, y: 0, ry: 0, h: 0.45, width: 0.72 },
       { id: 'retrocomputer', x: -2.55, z: 2.92, y: .9, ry: 0, h: .84, width: 1.21 },
-      { id: 'retrostool', x: 2.6, z: 1.4, y: 0, ry: 0, h: 0.8, width: 0.7 },
       { id: 'jukebox', x: -2.3, z: -2.6, ry: 0.4, h: 2.45 },
       { id: 'arcade', x: 1.9, z: -2.7, ry: -0.2, h: 2.6 },
       { id: 'radio', x: -2.55, y: 1.0, z: 1.3, ry: 1.0, h: 0.9 },
-      { id: 'phone', x: 0.5, y: 0.76, z: 1.4, ry: 0.4, h: 0.68 },
-      { id: 'fan', x: 2.6, y: 0.8, support: 'retrostool', z: 1.4, ry: 0.4, h: 1.15 },
+      { id: 'phone', x: 0.28, y: 0.76, z: 1.22, ry: 0.4, h: 0.68 },
+      { id: 'handheld', x: 0.8, y: 0.76, z: 1.8, ry: 0.72, h: 0.72 },
+      { id: 'fan', x: 2.6, y: STOOL_TOP, z: 1.4, ry: 0.4, h: 1.15 },
     ],
   },
   {
-    id: 'kitchen', emoji: '🍳', objects: ['kitchentable', 'mug', 'kettle', 'toaster', 'coffee', 'blender', 'mixer', 'oven', 'fridge', 'cake'], bg: ['#dcf7ea', '#99dfc2'], az: 0.72, pol: 1.0,
+    id: 'kitchen', emoji: '🍳', objects: ['waffle', 'mug', 'kettle', 'toaster', 'coffee', 'blender', 'mixer', 'oven', 'fridge', 'cake'], bg: ['#dcf7ea', '#99dfc2'], az: 0.72, pol: 1.0,
     env(g) {
       base(g, 0xfff6e8, 0xc9926a, { stripe: { cols: [0xfff6e8, 0xb9e6d6], n: 2.5, axis: 'x' } });
       walls(g, 0xd9f5ea, 0xc6eedd, { backStripe: { cols: [0xd9f5ea, 0xe9faf3], n: 4, axis: 'y' } });
@@ -226,8 +243,9 @@ export const chapters = [
       g.rbox(1.0, 1.0, 0.08, -H + 0.4, 1.85, -0.6, 0x9fd8ff, { r: 0.03, ry: PI / 2 });
       g.rbox(1.5, 0.1, 0.4, -H + 0.45, 1.66, -0.6, WHITE, { r: 0.03, ry: PI / 2 });
       rug(g, 1.0, 0.9, 1.75, 0xffd23f, 0xfff0b0);
+      kitchenTable(g, 1, 0.9, 0.06);   // the birthday cake stands on it
       plant(g, 3.3, 0.6, 0.95, 0x6cc3ff);
-      for (const [x, z] of [[2.76, 1.85]]) { g.rcyl(0.32, 0.1, x, 0.6, z, 0xffd23f, { b: 0.03 }); g.rcyl(0.06, 0.6, x, 0, z, 0xe8a868); }
+      for (const [x, z] of [[2.76, 1.85]]) { g.rcyl(0.55, 0.1, x, 0.6, z, 0xffd23f, { b: 0.03 }); g.rcyl(0.08, 0.6, x, 0, z, 0xe8a868); g.rcyl(0.3, 0.05, x, 0, z, 0xe8a868, { b: 0.02 }); }
       plant(g, 3.3, -3.2, 0.75, 0xffd2b0);
       // an open shelf with jars on the back wall
       g.rbox(1.8, 0.08, 0.42, 1.35, 2.3, -H + 0.5, 0xe8a868, { r: 0.03 });
@@ -244,23 +262,23 @@ export const chapters = [
       { id: 'mixer', x: 2.67, z: -2.96, y: 1.52, ry: 0.03, h: 0.9, width: 0.79 },
       { id: 'blender', x: 1.67, z: -2.98, y: 1.52, ry: 0.04, h: 0.8, width: 0.62 },
       { id: 'kettle', x: -2.92, z: -2.97, y: 1.52, ry: 0.15, h: 0.8, width: 0.6 },
-      { id: 'kitchentable', x: 1, z: 0.9, y: 0.06, ry: 0, h: 1.11, width: 1.56 },
       { id: 'toaster', x: -1.85, y: 1.52, z: -2.95, ry: 0.15, h: 0.95 },
       { id: 'mug', x: 0.55, y: 1.52, z: -2.8, ry: 0.5, h: 0.62 },
       { id: 'fridge', x: -3.0, y: 0, z: 2.3, ry: PI / 2, h: 3.1 },
-      { id: 'cake', x: 1.0, y: 1.17, support: 'kitchentable', z: 0.9, ry: 0, h: 0.95 },
+      { id: 'waffle', x: 2.76, y: 0.7, z: 1.85, ry: -0.3, h: 0.74, width: 0.9 },
+      { id: 'cake', x: 1.0, y: 0.06 + TABLE_TOP, z: 0.9, ry: 0, h: 0.95 },
       { id: 'coffee', x: -0.45, y: 1.52, z: -3.0, ry: 0.1, h: 0.85 },
     ],
   },
   {
-    id: 'garden', emoji: '🌻', objects: ['pot', 'can', 'gardenbench', 'wheelbarrow', 'birdhouse', 'gardenswing', 'rockinghorse', 'lawnmower', 'windmill', 'fountain'], bg: ['#e6f8dc', '#a9e08f'], az: 0.72, pol: 1.02,
+    id: 'garden', emoji: '🌻', objects: ['sprinkler', 'birdhouse', 'wheelbarrow', 'butterflyhouse', 'rockinghorse', 'lawnmower', 'gardenswing', 'greenhouse', 'windmill', 'fountain'], bg: ['#e6f8dc', '#a9e08f'], az: 0.72, pol: 1.02,
     env(g) {
       base(g, 0x8edc6a, 0xb07a4f);
       fence(g, [-H + 0.2, -H + 0.2], [H - 0.2, -H + 0.2]);
       fence(g, [-H + 0.2, -H + 0.2], [-H + 0.2, H - 0.2]);
       for (let i = 0; i < 6; i++) g.rcyl(0.32, 0.05, 0.6 + i * 0.45 - Math.sin(i) * 0.3, 0, 3.4 - i * 0.7, 0xe8dcc8, { b: 0.02 });
       flowers(g, -3.1, 2.8, 0xff6fa8); flowers(g, 3.0, -1.0, 0xffd23f); flowers(g, -0.6, -3.1, 0xa46bff); flowers(g, 3.2, 3.1, 0xff9a3c);
-      bush(g, 3.2, -3.1, 1.2); bush(g, -3.2, 0.4, 0.9, 0x7ed67a);
+      bush(g, 3.2, -3.1, 1.2); bush(g, -3.25, -1.05, 0.8, 0x7ed67a);
       tree(g, 3.3, 1.2, 1.1);
     },
     spots: [
@@ -268,12 +286,12 @@ export const chapters = [
       { id: 'lawnmower', x: 0.99, z: 2.73, y: 0, ry: 0.13, h: 0.66, width: 1.1 },
       { id: 'gardenswing', x: 0.08, z: -2.63, y: 0, ry: 0.13, h: 1.67, width: 1.39 },
       { id: 'wheelbarrow', x: -2.69, z: 2.68, y: 0, ry: 0.16, h: 0.67, width: 1.22 },
-      { id: 'gardenbench', x: -2.97, z: 0.24, y: 0, ry: 1.52, h: 0.8, width: 1.43 },
+      { id: 'greenhouse', x: -2.62, z: 0.05, y: 0, ry: 1.57, h: 1.3, width: 1.95 },
       { id: 'windmill', x: -2.2, z: -2.2, ry: 0.5, h: 2.9 },
       { id: 'birdhouse', x: 1.6, z: -2.6, ry: -0.2, h: 2.3 },
       { id: 'rockinghorse', x: 1.4, z: 1.2, ry: -0.5, h: 1.25 },
-      { id: 'pot', x: -1.7, z: 1.4, ry: 0.4, h: 0.95 },
-      { id: 'can', x: -0.4, z: 2.4, ry: 0.9, h: 0.72 },
+      { id: 'butterflyhouse', x: -1.3, z: 2.0, ry: 0.55, h: 1.45 },
+      { id: 'sprinkler', x: -0.35, z: 0.55, ry: 0.5, h: 0.62, width: 1.05 },
     ],
   },
   {
