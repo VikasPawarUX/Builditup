@@ -1,8 +1,15 @@
 export default {
   "name": "ไทย",
   "messages": {
+    "journeyTitle": "การเดินทางของคุณ",
+    "journeyWorlds": "โลกที่เล่นจบ",
+    "journeyBuilt": "ของที่ประกอบแล้ว",
+    "journeyRemaining": "ของที่เหลือ",
+    "journeyTime": "เวลาประกอบ",
+    "overallProgress": "ความคืบหน้ารวม",
     "objectComplete": "ประกอบของชิ้นที่ {n}/{total} สำเร็จ",
     "replayTip": "แตะเพื่อต่อใหม่!",
+    "hint": "คำใบ้",
     "loading": "กำลังโหลด",
     "retry": "ลองอีกครั้ง",
     "settings": "ตั้งค่า",

@@ -1,8 +1,15 @@
 export default {
   "name": "Hrvatski",
   "messages": {
+    "journeyTitle": "Tvoje putovanje",
+    "journeyWorlds": "Dovršeni svjetovi",
+    "journeyBuilt": "Sastavljeni predmeti",
+    "journeyRemaining": "Preostali predmeti",
+    "journeyTime": "Vrijeme gradnje",
+    "overallProgress": "Ukupni napredak",
     "objectComplete": "Predmet {n}/{total} gotov",
     "replayTip": "Dodirni za novu gradnju!",
+    "hint": "Savjet",
     "loading": "Učitavanje",
     "retry": "Pokušaj opet",
     "settings": "Postavke",

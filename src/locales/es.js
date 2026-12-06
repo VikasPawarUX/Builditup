@@ -1,8 +1,15 @@
 export default {
   "name": "Español",
   "messages": {
+    "journeyTitle": "Tu aventura",
+    "journeyWorlds": "Mundos completados",
+    "journeyBuilt": "Objetos construidos",
+    "journeyRemaining": "Objetos pendientes",
+    "journeyTime": "Tiempo de construcción",
+    "overallProgress": "Progreso total",
     "objectComplete": "Objeto {n}/{total} completado",
     "replayTip": "¡Toca para volver a construir!",
+    "hint": "Pista",
     "loading": "Cargando",
     "retry": "Reintentar",
     "settings": "Ajustes",

@@ -310,7 +310,9 @@ const printer3d = { ...model('printer3d', '3D Printer', [
   }],
 ], ['#e3f6ff', '#9fd4f2']), az: .62, pol: 1.04,
   // look in between the frame's pillars at the bed, where the duck is printed
-  completeView: { az: .28, pol: 1.06 } };
+  completeView: { az: .28, pol: 1.06 },
+  // the screen sits low on the base's front: turn to face it and dip down a little closer
+  dragViewByPart: { Screen: { yaw: .3, pitch: 1.28, pan: .45, zoom: 1.25 } } };
 
 const studio = [
   drumKit,
@@ -373,6 +375,73 @@ const handheld = { ...model('handheld', 'Retro Handheld', [
     'Menu buttons': { yaw: .12, pitch: 1.25, pan: .7, zoom: 1.6 },
   } };
 
+// ---------- Pinball Machine ----------
+// A sloped cabinet on chrome legs (the player stands at +z), a tall backbox with a score screen at the back,
+// and a navy playfield with three bumpers, two flippers and a plunger. PINBALL.at(u, w, h) turns a point on
+// the playfield (u across, w along it: −1 at the back, +1 at the front; h above it) into model space, so the
+// ball in alive-expansion.js rolls on the same tilted surface the parts sit on.
+export const PINBALL = (() => {
+  const tilt = .1, c = Math.cos(tilt), s = Math.sin(tilt), y0 = 1.43, z0 = .05;
+  const at = (u, w, h = 0) => [u, y0 + (.06 + h) * c - w * s, z0 + (.06 + h) * s + w * c];
+  return { tilt, at, normal: [0, c, s], bumpers: [[-.3, -.5], [.3, -.38], [0, -.78]], flippers: [[-.38, .7, 1], [.38, .7, -1]],
+    plunger: [.55, 1.12, 1.2], screen: [0, 2.11, -.805], lane: .56 };   // screen: the middle of its glass
+})();
+export const pinballBumper = (g, i) => {
+  const [u, w] = PINBALL.bumpers[i], col = [red, gold, 0x4fd1ff][i];
+  g.rcyl(.17, .2, ...PINBALL.at(u, w), col, { rx: PINBALL.tilt, b: .06 });
+  g.sph(.11, ...PINBALL.at(u, w, .22), 0xfff4d6);
+};
+export const pinballFlipper = (g, i) => {
+  const [u, w, side] = PINBALL.flippers[i];
+  g.beam(PINBALL.at(u, w, .06), PINBALL.at(u + side * .27, w + .12, .06), .12, cream);
+  g.sph(.08, ...PINBALL.at(u, w, .06), red);
+};
+const pinball = { ...model('pinball', 'Pinball Machine', [
+  ...[-.6, .6].flatMap(x => [-.9, .9].map(z => ['Leg', g => {
+    g.rcyl(.09, 1.1, x, 0, z, metal, { top: .11, b: .03 });
+    g.rcyl(.15, .08, x, 0, z, ink, { b: .03 });
+  }, 'leg'])),
+  ['Cabinet', g => {
+    g.rbox(1.5, .5, 2.4, 0, .95, 0, blue, { r: .1, rx: PINBALL.tilt });
+    g.rbox(1.54, .1, 2.2, 0, 1.06, 0, pink, { r: .04, rx: PINBALL.tilt });   // side stripe
+    g.rbox(.46, .3, .05, -.1, .92, 1.2, ink, { r: .05, rx: PINBALL.tilt });   // coin door
+    for (const x of [-.2, 0]) g.rbox(.08, .12, .03, x, 1.0, 1.23, gold, { r: .02, rx: PINBALL.tilt });
+  }],
+  null,
+  ['Playfield', g => {
+    g.rbox(1.32, .06, 2.06, 0, 1.43, .05, 0x2d2f7a, { r: .03, rx: PINBALL.tilt });
+    for (const x of [-.7, .7]) g.beam(PINBALL.at(x, 1.05, .04), PINBALL.at(x, -1.02, .04), .08, metal);
+    g.beam(PINBALL.at(PINBALL.lane - .1, .98, .03), PINBALL.at(PINBALL.lane - .1, -.55, .03), .05, metal);   // plunger lane
+    for (const [u, w, col] of [[-.3, .15, pink], [.25, .25, gold], [0, -.1, 0x4fd1ff], [-.15, -1.05 + .12, gold]]) {
+      g.rbox(.2, .025, .2, ...PINBALL.at(u, w), col, { r: .06, rx: PINBALL.tilt, ry: PI / 4 });
+    }
+  }],
+  ['Backbox', g => {
+    g.rbox(1.5, 1.6, .42, 0, 1.42, -1.1, pink, { r: .1 });
+    g.rbox(1.56, .3, .48, 0, 2.74, -1.1, gold, { r: .1 });
+    g.rbox(.6, .14, .05, 0, 2.82, -.85, red, { r: .05 });
+  }],
+  null,
+  ['Screen', g => {
+    g.rbox(1.18, .82, .06, 0, 1.7, -.88, ink, { r: .08 });
+    g.rbox(.98, .6, .03, 0, 1.81, -.84, 0x6a4fd0, { r: .05 });
+  }, undefined, { warmHighlight: true }],
+  ['Bumpers', g => { for (let i = 0; i < 3; i++) pinballBumper(g, i); }],
+  ['Flippers', g => { pinballFlipper(g, 0); pinballFlipper(g, 1); }, undefined, { warmHighlight: true }],
+  ['Plunger', g => {
+    const [x, y, z] = PINBALL.plunger;
+    g.beam([x, y, z], [x, y, z + .3], .07, metal);
+    g.sph(.11, x, y, z + .34, red);
+  }, undefined, { warmHighlight: true }],
+], ['#fff0d2', '#f3b27e']), az: .5, pol: 1.0,
+  // from the front and above, looking down the playfield
+  completeView: { az: .2, pol: .82 },
+  dragViewByPart: {
+    Bumpers: { pitch: .8 },
+    Flippers: { yaw: .15, pitch: .8, pan: .4, zoom: 1.2 },
+    Plunger: { yaw: .4, pitch: 1.15, pan: .45, zoom: 1.25 },
+  } };
+
 const retro = [
   handheld,
   model('retrocomputer','Retro Computer',[
@@ -394,7 +463,7 @@ const retro = [
   ], ['#fff0cf', '#e7aa77']),
   model('cassette','Cassette Player',[box('Body',red,2.7,1.38,.71),box('Door',metal,1.34,.76,.13,0,.29,.39),box('Window',glass,1.01,.28,.075,0,.57,.46),knob('Dial',.94,.77,.37),box('Buttons',cream,1.34,.12,.29,0,1.37,0),handle(.95,1.48,0)]),
   model('recordplayer','Record Player',[box('Base',wood,2.54,.38,1.67),box('Top',cream,2.55,.17,1.66,0,.36),cyl('Record',ink,.66,.075,-.36,.52,0),cyl('Label',red,.24,.04,-.36,.58,0),null,pair('Tonearm',cyl('Stand',metal,.13,.25,.91,.52,-.49),beam('Arm',metal,[.91,.78,-.49],[.21,.66,.1],.058)),knob('Dial',.85,.33,.81)]),
-  model('pinball','Pinball Machine',[...legs(.65,.86,.64),box('Cabinet',blue,1.68,.45,2.2,0,.64),null,box('Playfield',glass,1.5,.13,1.87,0,1.08,.06),box('Back panel',pink,1.68,.86,.31,0,1.0,-1.03),box('Screen',ink,1.3,.5,.09,0,1.16,-.83),knob('Button',.56,.82,1.12)]),
+  pinball,
 ];
 // ---------- Waffle Maker ----------
 // The lid is hinged at the back (−z) and is built standing open, so the plates stay in view. `lidPart`
@@ -611,7 +680,9 @@ const garden = [
 const town = [
   { ...model('streetlamp','Street Lamp',[cyl('Base',ink,.42,.21),cyl('Pole',ink,.105,2.52,0,.18),['Arm',g=>g.tube([[0,2.63,0],[0,2.94,0],[.52,3.05,0],[.72,2.9,0]],.087,ink)],cyl('Shade',ink,.44,.17,.73,2.73),sphere('Bulb',gold,.28,.73,2.72,0,[1,.53,1])]),
     dragViewByPart: { Bulb: { yaw: .95, pitch: 1.62 } } },
-  model('postbox','Postbox',[cyl('Base',ink,.56,.19),cyl('Body',red,.46,1.41,0,.18),['Cap',g=>g.dome(.48,0,1.58,0,red,{s:[1,.56,1]})],box('Slot',ink,.58,.12,.09,0,1.24,.43,.04),box('Door',cream,.47,.45,.09,0,.53,.43,.075)]),
+  { ...model('postbox','Postbox',[cyl('Base',ink,.56,.19),cyl('Body',red,.46,1.41,0,.18),['Cap',g=>g.dome(.48,0,1.58,0,red,{s:[1,.56,1]})],box('Slot',ink,.58,.12,.09,0,1.24,.43,.04),box('Door',cream,.47,.45,.09,0,.53,.43,.075)]),
+    // finish facing the slot, so the letters can be seen going in
+    completeView: { az: .28, pol: 1.02 } },
   model('trafficlight','Traffic Light',[cyl('Base',ink,.42,.19),cyl('Pole',metal,.1,1.5,0,.19),box('Body',ink,.65,1.42,.41,0,1.64),null,...[red,gold,green].map((c,i)=>sphere('Light',c,.177,0,2.78-i*.43,.23,[1,1,.52]))]),
   model('foodcart','Food Cart',[box('Body',red,1.66,.82,1.14,0,.35),wheels(.78,.43,.28),box('Counter',cream,1.79,.16,1.28,0,1.16),null,pair('Frame',...[-.69,.69].flatMap(x=>[-.46,.46].map(z=>beam('Stand',metal,[x,1.3,z],[x,2.09,z],.055)))),awning(1.92,2.1,0),box('Sign',gold,.79,.32,.1,0,2.28,.59)]),
   { ...model('taxi','Taxi',[box('Chassis',gold,1.63,.48,2.92,0,.31),pair('Wheels', wheels(.95, .93, .35, 'x'),

@@ -1,8 +1,15 @@
 export default {
   "name": "Català",
   "messages": {
+    "journeyTitle": "El teu viatge",
+    "journeyWorlds": "Mons completats",
+    "journeyBuilt": "Objectes construïts",
+    "journeyRemaining": "Objectes restants",
+    "journeyTime": "Temps de construcció",
+    "overallProgress": "Progrés total",
     "objectComplete": "Objecte {n}/{total} completat",
     "replayTip": "Toca per tornar a muntar!",
+    "hint": "Pista",
     "loading": "Carregant",
     "retry": "Torna-ho a provar",
     "settings": "Opcions",

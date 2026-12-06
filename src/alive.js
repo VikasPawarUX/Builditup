@@ -1,10 +1,10 @@
-import { expansionAnimations } from './alive-expansion.js?v=garden5';
+import { expansionAnimations } from './alive-expansion.js?v=hint7';
 // Post-assembly animations: once the last part clicks in, each object shows what it does —
 // the lamp switches on, the toaster pops, the fan spins, vehicles drive. One small function per
 // object (keyed by level id) gets a toolkit `A` and returns `t => { ... }`, called every frame with the
 // seconds since completion. Positions are in the object's own modelling coordinates (as in levels*.js).
 import { THREE, Plan, softDot } from './kit.js?v=release-check';
-import { completionSfxTrack, lampSwitchTimes } from './completion-sfx.js?v=garden5';
+import { completionSfxTrack, lampSwitchTimes } from './completion-sfx.js?v=hint7';
 
 const PI = Math.PI, TAU = PI * 2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

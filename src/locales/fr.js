@@ -1,8 +1,15 @@
 export default {
   "name": "Français",
   "messages": {
+    "journeyTitle": "Ton parcours",
+    "journeyWorlds": "Mondes terminés",
+    "journeyBuilt": "Objets assemblés",
+    "journeyRemaining": "Objets restants",
+    "journeyTime": "Temps de construction",
+    "overallProgress": "Progression totale",
     "objectComplete": "Objet {n}/{total} terminé",
     "replayTip": "Touchez pour reconstruire !",
+    "hint": "Indice",
     "loading": "Chargement",
     "retry": "Réessayer",
     "settings": "Paramètres",

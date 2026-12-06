@@ -1,8 +1,15 @@
 export default {
   "name": "Tiếng Việt",
   "messages": {
+    "journeyTitle": "Hành trình của bạn",
+    "journeyWorlds": "Thế giới đã hoàn thành",
+    "journeyBuilt": "Vật đã lắp",
+    "journeyRemaining": "Vật còn lại",
+    "journeyTime": "Thời gian lắp",
+    "overallProgress": "Tiến độ chung",
     "objectComplete": "Đã ráp đồ vật {n}/{total}",
     "replayTip": "Chạm để lắp lại!",
+    "hint": "Gợi ý",
     "loading": "Đang tải",
     "retry": "Thử lại",
     "settings": "Cài đặt",

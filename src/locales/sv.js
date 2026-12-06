@@ -1,8 +1,15 @@
 export default {
   "name": "Svenska",
   "messages": {
+    "journeyTitle": "Din resa",
+    "journeyWorlds": "Klara världar",
+    "journeyBuilt": "Byggda föremål",
+    "journeyRemaining": "Föremål kvar",
+    "journeyTime": "Byggtid",
+    "overallProgress": "Totala framsteg",
     "objectComplete": "Föremål {n}/{total} klart",
     "replayTip": "Tryck för att bygga igen!",
+    "hint": "Ledtråd",
     "loading": "Laddar",
     "retry": "Försök igen",
     "settings": "Inställningar",

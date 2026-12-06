@@ -1,8 +1,15 @@
 export default {
   "name": "Suomi",
   "messages": {
+    "journeyTitle": "Sinun matkasi",
+    "journeyWorlds": "Maailmat valmiina",
+    "journeyBuilt": "Koottuja esineitä",
+    "journeyRemaining": "Esineitä jäljellä",
+    "journeyTime": "Rakennusaika",
+    "overallProgress": "Kokonaisedistyminen",
     "objectComplete": "Esine {n}/{total} valmis",
     "replayTip": "Napauta ja rakenna uudelleen!",
+    "hint": "Vihje",
     "loading": "Ladataan",
     "retry": "Yritä uudelleen",
     "settings": "Asetukset",

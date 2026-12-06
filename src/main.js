@@ -1,16 +1,17 @@
+import { createBuildTimer } from './build-time.js';
 // Game flow and UI: home screen, level HUD, parts tray, completion, settings, saving, Poki events.
-import { Engine } from './engine.js?v=garden5';
+import { Engine } from './engine.js?v=hint7';
 import { popCss } from './style.js?v=release-check';
-import { levels } from './levels.js?v=garden5';
+import { levels } from './levels.js?v=hint7';
 import { audio } from './audio.js?v=object-celebration';
-import { completionSfxReady, prepareCompletionSfx, stopCompletionSfx } from './completion-sfx.js?v=garden5';
+import { completionSfxReady, prepareCompletionSfx, stopCompletionSfx } from './completion-sfx.js?v=hint7';
 import { poki } from './poki.js';
 import { celebrate, stopConfetti } from './confetti.js';
-import { startAlive, createAlive, hasAlive } from './alive.js?v=garden5';
-import { chapters, chapterOf } from './chapters.js?v=garden5';
-import { detectLanguage, languages, loadLanguage, localize } from './i18n.js?v=garden5';
-import { progression } from './progression.js?v=garden5';
-import { celebrationRays } from './rays.js?v=garden5';
+import { startAlive, createAlive, hasAlive } from './alive.js?v=hint7';
+import { chapters, chapterOf } from './chapters.js?v=hint7';
+import { detectLanguage, languages, loadLanguage, localize } from './i18n.js?v=journey';
+import { progression } from './progression.js?v=hint7';
+import { celebrationRays } from './rays.js?v=hint7';
 
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(document.documentElement.hasAttribute('data-poki-build') ? '' : location.search);
@@ -21,6 +22,10 @@ const ADS = !!window.PokiSDK && document.documentElement.dataset.ads === 'on';
 const save = { done: {}, music: true, sfx: true, haptics: true };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+const buildTimer = createBuildTimer(save.buildTimeMs, elapsed => {
+  save.buildTimeMs = elapsed;
+  persist();
+});
 if (!save.done || typeof save.done !== 'object') save.done = {};
 // progress is kept per object id, so the level order can change without mixing up what's been built.
 // Older saves listed finished levels by position in the original order: convert those once.
@@ -280,19 +285,6 @@ function showWorld(c, { arrive = null, quick = false, entering = false } = {}) {
   followArrows();
 }
 
-// Segmented progress: one rounded segment per object in the world, the first `filled` green. Segment
-// `fresh` was just filled and plays its fill-and-bounce; `reset` clears any earlier one's animation.
-let segShown = null;
-function paintSegments(track, total, filled, fresh = -1, reset = true) {
-  while (track.children.length < total) track.appendChild(document.createElement('i'));
-  while (track.children.length > total) track.lastChild.remove();
-  [...track.children].forEach((seg, i) => {
-    seg.classList.toggle('on', i < filled);
-    if (i === fresh) { seg.classList.remove('fill'); void seg.offsetWidth; seg.classList.add('fill'); }
-    else if (reset || i >= filled) seg.classList.remove('fill');
-  });
-}
-
 function updateWorldUi() {
   const c = selCh, ch = chapters[c], open = chapterOpen(c), name = locale.chapterName(ch.id);
   updateProgress();
@@ -305,11 +297,7 @@ function updateWorldUi() {
   const count = chapterCount(c) - landing, total = ch.objects.length;
   $('chapProgT').textContent = `${locale.number(count)}/${locale.number(total)}`;
   $('chapProg').setAttribute('aria-label', t('chapterProgress', { n: count, total }));
-  // a segment that has just been filled (the object landing back in its world) fills in with a bounce
-  const fresh = segShown?.c === c && count === segShown.count + 1 ? count - 1 : -1;
-  paintSegments($('chapTrack'), total, count, fresh, segShown?.c !== c);
-  segShown = { c, count };
-  $('wProgT').textContent = t('worldsDone', { n: chapters.filter((_, k) => chapterDone(k)).length, total: chapters.length });
+  $('chapProg').style.setProperty('--fill', (count / total * 100) + '%');
   $('chap').classList.toggle('complete', count === total);
   $('chap').setAttribute('aria-label', open ? name : t('worldLocked', { name }));
   $('cPrev').classList.toggle('off', c === 0);
@@ -374,7 +362,18 @@ function updatePlayLabel() {
 
 // overall progress (all objects) is still counted, for unlocking and saves, but no longer shown
 const totalBuilt = () => levels.filter(l => built(l.id)).length;
-function updateProgress() { document.documentElement.dataset.built = totalBuilt(); }
+function updateProgress() {
+  const count = totalBuilt();
+  document.documentElement.dataset.built = count;
+  const ratio = count / levels.length;
+  const capsule = $('overallProgressValue');
+  capsule.textContent = new Intl.NumberFormat(locale.code, { style: 'percent' }).format(ratio);
+  const late = ratio >= .55;
+  const from = late ? '#ffb43f' : '#ff4e6e';
+  const to = late ? '#50d56a' : '#ffb43f';
+  const blend = late ? (ratio - .55) / .45 : ratio / .55;
+  document.documentElement.style.setProperty('--progress-colour', ratio >= 1 ? to : `color-mix(in srgb, ${from}, ${to} ${blend * 100}%)`);
+}
 
 // world arrows sit just outside the diorama's left and right edges (not at the far screen edges on wide screens)
 function placeArrows() {
@@ -703,7 +702,9 @@ function showHome({ arrive = null, chapter = null, entering = false } = {}) {
   stopConfetti($('particles'));
   stopCompletionSfx();
   if (!entering) takePreparedLevel();
+  buildTimer.pause(performance.now());
   inLevel = false;
+  engine.clearHint(); clearHinted();
   poki.stop();
   hand(false);
   cancelProgression();
@@ -757,7 +758,7 @@ function startLevel(i, { rebuild = false } = {}) {
   replaying = isDone(i);
   rebuildingWorld = rebuild;
   homeHand(false);
-  cur = i; placedCount = 0; inLevel = true; playedOnce = true; lastAct = performance.now();
+  cur = i; placedCount = 0; inLevel = true; playedOnce = true; lastAct = performance.now(); resetHint(); clearHinted();
   const lv = levels[i];
   prepareCompletionSfx(lv.id);
   setBg(lv.bg);
@@ -839,6 +840,7 @@ function startDrag(e) {
   hand(false);
   dragCard = p.card; dragPointer = p.pointerId;
   dragCard.classList.add('held');
+  if (!dragCard.classList.contains('hinted') && document.querySelector('.card.hinted')) { clearHinted(); resetHint(); }   // another part: the hint is over
   lastAct = performance.now();
 }
 addEventListener('pointermove', e => {
@@ -885,6 +887,7 @@ engine.cb.onSnap = (index, last) => {
 };
 engine.cb.onPlace = (id, placed, total) => {
   placedCount = placed;
+  resetHint(); clearHinted();
   const card = document.querySelector(`.card[data-id="${id}"]`);
   if (card) { card.classList.add('gone'); setTimeout(() => { card.remove(); trayScroll(); }, 260); }
   if (swiping) hand(false);
@@ -956,7 +959,9 @@ let finalObjectShowcase = false;
 
 function finish() {
   if (!inLevel) return;
+  buildTimer.pause(performance.now());
   inLevel = false;
+  resetHint(); clearHinted();
   poki.stop();
   const lv = completionLevel = levels[cur];
   const chapter = chapterOf(lv.id);
@@ -1155,13 +1160,36 @@ setInterval(() => {
 
 // ---------- gentle help: after a long pause, turn toward an open spot and nudge a matching part ----------
 setInterval(() => {
-  if (!inLevel || dragCard || performance.now() - lastAct < 16000) return;
+  if (!inLevel || dragCard || engine.hintFocus || performance.now() - lastAct < 16000) return;
   if (swiping) hand(false);
   lastAct = performance.now();
   const id = engine.hint();
   const card = id != null && document.querySelector(`.card[data-id="${id}"]`);
   if (card) { card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); card.classList.remove('wiggle'); void card.offsetWidth; card.classList.add('wiggle'); }
 }, 1000);
+
+// ---------- hint button: appears after 8 s without a placement. A tap jiggles the part to use and leans the
+// camera in on its spot, both held until that part is placed or another one is picked up; it never places
+// anything. Free and unlimited: it comes back 8 s after the hint ends without progress. Building only: hidden once the object is complete.
+const HINT_AFTER = 8000;
+let hintClock = 0;
+function clearHinted() { document.querySelectorAll('.card.hinted').forEach(c => c.classList.remove('hinted')); }
+function resetHint() { hintClock = performance.now(); $('bHint').classList.add('hidden'); }
+setInterval(() => {
+  const show = inLevel && !dragCard && !handOn && !engine.hintFocus && performance.now() - hintClock > HINT_AFTER;
+  if (show === $('bHint').classList.contains('hidden')) $('bHint').classList.toggle('hidden', !show);
+}, 250);
+$('bHint').onclick = () => {
+  if (!inLevel) return;
+  audio.init(); audio.tap();
+  resetHint();
+  lastAct = performance.now();
+  if (swiping) hand(false);
+  clearHinted();
+  const id = engine.hint(null, true);
+  const card = id != null && document.querySelector(`.card[data-id="${id}"]:not(.gone)`);
+  if (card) { card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); card.classList.add('hinted'); }
+};
 
 // ---------- tutorial hand (level 1 only): drags the first part to its outline until the player tries ----------
 let handOn = false, handRun = 0, swiping = false;
@@ -1334,10 +1362,9 @@ function updateCompletion() {
   const count = $('dCount');
   count.setAttribute('role', 'img');
   count.setAttribute('aria-label', t('objectComplete', { n, total }));
-  count.innerHTML = `<span class="dTrack segs" aria-hidden="true"></span><span class="dT" aria-hidden="true">${locale.number(n)}/${locale.number(total)}</span>`;
-  // the object just built fills its segment as the card appears (a replay of a built one doesn't)
-  count.style.setProperty('--seg-delay', '.45s');
-  paintSegments(count.firstChild, total, n, replaying && !rebuildingWorld ? -1 : n - 1);
+  count.innerHTML = `<span class="dTrack" aria-hidden="true"><i></i></span><span class="dT" aria-hidden="true">${locale.number(n)}/${locale.number(total)}</span>`;
+  count.style.setProperty('--from', ((replaying && !rebuildingWorld ? n : n - 1) / total * 100) + '%');
+  count.style.setProperty('--to', (n / total * 100) + '%');
   $('dName').textContent = locale.objectName(lv);
 }
 
@@ -1433,12 +1460,64 @@ $('setDone').onclick = closeSettings;
 $('settings').addEventListener('click', e => { if (e.target === $('settings')) closeSettings(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').classList.contains('hidden')) closeSettings(); });
 
-poki.onAd = on => { if (on) stopCompletionSfx(); audio.setAd(on); $('adblock').classList.toggle('hidden', !on); };
+const journey = $('journey');
+const journeyButton = $('overallProgress');
+const journeyDone = $('journeyDone');
+function updateJourney() {
+  const complete = levels.filter(l => save.done[l.id]).length;
+  const worldCount = chapters.filter((_, i) => chapterDone(i)).length;
+  const percent = new Intl.NumberFormat(locale.code, { style: 'percent' });
+  const fraction = levels.length ? complete / levels.length : 0;
+  const count = (value, total) => `${locale.number(value)}/${locale.number(total)}`;
+  $('journeyOverall').textContent = percent.format(fraction);
+  $('journeyOverallTrack').style.setProperty('--fill', `${fraction * 100}%`);
+  $('journeyWorldCount').textContent = count(worldCount, chapters.length);
+  $('journeyObjectCount').textContent = count(complete, levels.length);
+  const seconds = Math.floor(buildTimer.elapsed(performance.now()) / 1000);
+  const unit = (value, unit) => new Intl.NumberFormat(locale.code, { style: 'unit', unit, unitDisplay: 'narrow' }).format(value);
+  $('journeyTime').textContent = [seconds >= 3600 ? unit(Math.floor(seconds / 3600), 'hour') : '',
+    seconds >= 60 ? unit(Math.floor(seconds / 60) % 60, 'minute') : '', unit(seconds % 60, 'second')].filter(Boolean).join(' ');
+}
+journeyButton.onclick = () => {
+  if (inLevel || starting || !$('settings').classList.contains('hidden') || !journey.classList.contains('hidden')) return;
+  audio.tap();
+  hideReplayTip();
+  hidePinchHint();
+  updateJourney();
+  $('home').inert = true;
+  fadeIn(journey, 180);
+  journeyDone.focus();
+};
+function closeJourney() {
+  audio.tap();
+  fadeOut(journey, 160);
+  $('home').inert = false;
+  journeyButton.focus();
+}
+journeyDone.onclick = closeJourney;
+journey.addEventListener('click', e => { if (e.target === journey) closeJourney(); });
+journey.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeJourney();
+  if (e.key === 'Tab') e.preventDefault();
+});
+
+function buildingInput(e) {
+  if (!e.isTrusted || !inLevel || poki.inAd || document.hidden || qs.has('auto')) return;
+  if (!e.target.closest?.('#c, #tray') || (e.type === 'pointermove' && !e.buttons && !dragCard)) return;
+  buildTimer.interact(performance.now());
+}
+for (const event of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown']) {
+  document.addEventListener(event, buildingInput, { capture: true, passive: true });
+}
+setInterval(() => buildTimer.flush(performance.now()), 10000);
+for (const event of ['blur', 'pagehide']) addEventListener(event, () => buildTimer.pause(performance.now()));
+
+poki.onAd = on => { if (on) { buildTimer.pause(performance.now()); stopCompletionSfx(); } audio.setAd(on); $('adblock').classList.toggle('hidden', !on); };
 
 // ---------- page hygiene ----------
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (document.body.classList.contains('booting') || !$('settings').classList.contains('hidden')) return;
+  if (document.body.classList.contains('booting') || !$('settings').classList.contains('hidden') || !journey.classList.contains('hidden')) return;
   if (e.key === ' ' && e.target.closest?.('button, summary')) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
   // home: ← → change world, Enter / Space start building (or Next World on the World Complete card), + − zoom
@@ -1453,7 +1532,7 @@ addEventListener('keydown', e => {
   if (e.key === '-' || e.key === '_') $('zOut').click();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopCompletionSfx();
+  if (document.hidden) { buildTimer.pause(performance.now()); stopCompletionSfx(); }
   audio.setPaused(document.hidden);
 });
 document.addEventListener('gesturestart', e => e.preventDefault());

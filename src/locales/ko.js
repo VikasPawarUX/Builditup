@@ -1,8 +1,15 @@
 export default {
   "name": "한국어",
   "messages": {
+    "journeyTitle": "나의 여정",
+    "journeyWorlds": "완료한 월드",
+    "journeyBuilt": "완성한 물건",
+    "journeyRemaining": "남은 물건",
+    "journeyTime": "조립 시간",
+    "overallProgress": "전체 진행률",
     "objectComplete": "아이템 {n}/{total} 완성",
     "replayTip": "눌러서 다시 조립!",
+    "hint": "힌트",
     "loading": "불러오는 중",
     "retry": "다시 시도",
     "settings": "설정",

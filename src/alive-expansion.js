@@ -1,7 +1,7 @@
 // Completion poses for the additional objects, using the existing animation rig and effects.
 import { THREE, G } from './kit.js?v=release-check';
-import { DRUM, PRINTER, drumStand, HANDHELD, WAFFLE, KETTLE, SPRINKLER, BUTTERFLY, GREENHOUSE } from './levels-expansion.js?v=garden5';
-import { drumSolo, printTiming, handheldTiming, waffleTiming, kettleTiming, sprinklerTiming, butterflyTiming, greenhouseTiming } from './completion-sfx.js?v=garden5';
+import { DRUM, PRINTER, drumStand, HANDHELD, WAFFLE, KETTLE, SPRINKLER, BUTTERFLY, GREENHOUSE, PINBALL, pinballBumper, pinballFlipper } from './levels-expansion.js?v=hint7';
+import { drumSolo, printTiming, handheldTiming, waffleTiming, kettleTiming, sprinklerTiming, butterflyTiming, greenhouseTiming, pinballTiming } from './completion-sfx.js?v=hint7';
 
 const { sin, PI } = Math;
 const pulse = (t, period = 3) => Math.sin(Math.PI * Math.min(1, (t % period) * 1.1)) ** 2;
@@ -444,6 +444,49 @@ function butterflyAnimation(A) {
   };
 }
 
+// ---------- Postbox: three letters fly in and drop through the slot, it gulps each one, then hearts pop out ----------
+function postboxAnimation(A) {
+  const slot = V3(0, 1.3, .43), sends = [.2, .75, 1.3], fly = .42, post = .16, hearts = 2.0, period = 3.4;
+  const letters = [0xffffff, 0xffe3ef, 0xdff0ff].map((paper, i) => {
+    const m = A.mesh(shape('postLetter' + i, g => {
+      g.rbox(.46, .036, .32, 0, -.018, 0, paper, { r: .014 });
+      g.rbox(.22, .01, .22, 0, .014, -.04, 0xc9d6f2, { r: .012, ry: PI / 4 });
+      g.sph(.046, 0, .026, .07, 0xff5a7a, { s: [1, .5, 1] });
+    }));
+    A.whole.add(m);
+    m.visible = false;
+    const side = [1, -1, .4][i];
+    return { m, at: sends[i], from: V3(side * .95, 2.1 + .12 * i, 1.25), near: V3(0, slot.y, .9) };
+  });
+  const gulp = c => Math.max(0, ...sends.map(s => { const u = (c - s - fly - post) / .3; return u > 0 && u < 1 ? Math.sin(PI * u) : 0; }));
+  let prev = 0;
+  return t => {
+    const c = t % period;
+    for (const L of letters) {
+      const u = (c - L.at) / fly, v = (c - L.at - fly) / post;
+      L.m.visible = u > 0 && v < 1;
+      if (!L.m.visible) continue;
+      if (u < 1) {
+        // a hop through the air that levels out just in front of the slot
+        const e = ease01(u);
+        L.m.position.copy(L.from).lerp(L.near, e).add(V3(0, .45 * Math.sin(PI * u), 0));
+        L.m.rotation.set(.6 * (1 - e), 2.2 * (1 - e) * Math.sign(L.from.x), .5 * (1 - e) * Math.sign(L.from.x));
+        L.m.scale.setScalar(Math.min(1, u * 4) + .001);
+      } else {
+        // slide in: the box swallows it
+        L.m.position.copy(L.near).lerp(V3(0, slot.y, .15), ease01(v));
+        L.m.rotation.set(0, 0, 0);
+      }
+    }
+    const k = gulp(c);
+    A.pose(A.whole, { pivot: [0, 0, 0], axis: [1, 0, 0], angle: -.07 * k, offset: [0, .05 * k, 0] });
+    if (prev < hearts && c >= hearts) {
+      for (let i = 0; i < 5; i++) A.emit('heart', [(i - 2) * .14, 1.9, .3], { size: .24, life: 1.0, color: [0xff6f91, 0xffd552, 0xff8fc0, 0x8fc8ff, 0xff6f91][i], v: [(i - 2) * .32, 1.3 + .15 * (i % 2), .25] });
+    }
+    prev = c;
+  };
+}
+
 // ---------- Miniature Greenhouse: the door swings open, the plants shoot up and the flowers bloom ----------
 function greenhouseAnimation(A) {
   const { open, grow, bloom, close, period } = greenhouseTiming;
@@ -477,6 +520,74 @@ function greenhouseAnimation(A) {
       m.rotation.z = (1 - b) * 1.2;
       if (prev < bloom[i] + .2 && c >= bloom[i] + .2) A.emit('heart', [x, top + .45, z + .2], { size: .09, life: .7, color: [0xff6fa8, 0xffb020, 0xa46bff][i] });
     });
+    prev = c;
+  };
+}
+
+// ---------- Pinball Machine: launch, bumpers, flippers, jackpot ----------
+function pinballAnimation(A) {
+  const { pull, launch, hits, flips, jackpot, gone, period } = pinballTiming;
+  const at = PINBALL.at, n = PINBALL.normal;
+  const plunger = A.part('Plunger');
+  // the bumpers and flippers move one by one, so each is its own mesh while playing
+  A.part('Bumpers').visible = false;
+  A.part('Flippers').visible = false;
+  const bumpers = PINBALL.bumpers.map(([u, w], i) => ({
+    m: A.mesh(shape('pinBumper' + i, g => pinballBumper(g, i))),
+    light: A.glow(at(u, w, .3), [0xff5a5a, 0xffd552, 0x4fd1ff][i], .75),
+  }));
+  const flippers = PINBALL.flippers.map(([u, w, side], i) => ({ m: A.mesh(shape('pinFlipper' + i, g => pinballFlipper(g, i))), pivot: at(u, w, .06), side }));
+  const ball = A.mesh(shape('pinBall', g => g.sph(.085, 0, 0, 0, 0xe8eef8, { g: 0 })));
+  const screen = A.panel(PINBALL.screen, .96, .58, 0xffffff);
+  const glowScreen = A.glow([PINBALL.screen[0], PINBALL.screen[1], PINBALL.screen[2] + .05], 0xffe66d, 1.3);
+  // where the ball is at each beat: [time, across, along]; it runs straight between them
+  const path = [[launch, .56, .92], [1.0, .56, -.8], [1.17, .32, -.98], [1.35, -.15, -.62], [1.6, .15, -.44], [1.85, .02, -.6],
+    [2.15, -.42, -.15], [2.5, -.18, .74], [3.0, .15, -.3], [3.25, -.15, -.45], [3.55, .05, .05], [3.8, .18, .76], [4.2, .03, -.6], [4.75, .08, -.1]];
+  const ballAt = c => {
+    if (c <= path[0][0]) return [path[0][1], path[0][2]];
+    for (let i = 1; i < path.length; i++) {
+      const [t1, u1, w1] = path[i];
+      if (c <= t1) { const [t0, u0, w0] = path[i - 1], k = (c - t0) / (t1 - t0); return [u0 + (u1 - u0) * k, w0 + (w1 - w0) * k]; }
+    }
+    return [path[path.length - 1][1], path[path.length - 1][2]];
+  };
+  const COLOURS = [0xff5a8a, 0xffd552, 0x4fd1ff, 0x6ce96c, 0xa487e3];
+  let prev = 0;
+  return t => {
+    const c = t % period;
+    // pull the plunger back, then let it fly
+    const back = ease01((c - pull[0]) / (pull[1] - pull[0])) * (c < launch ? 1 : Math.max(0, 1 - (c - launch) * 14));
+    A.pose(plunger, { offset: [0, 0, .16 * back] });
+    // the ball: sits in the lane, rolls the path, then drops out of sight before the next go
+    const [u, w] = ballAt(c);
+    ball.position.set(...at(u, w, .085));
+    ball.visible = c < gone + .2;
+    ball.scale.setScalar(1 - ease01((c - gone) / .2) + .001);
+    // bumpers jump and light up when hit, with a spark
+    bumpers.forEach(({ m, light }, i) => {
+      let k = 0;
+      for (const [time, b] of hits) if (b === i) k = Math.max(k, since(c, time, 9));
+      A.pose(m, { offset: n.map(v => v * .06 * k) });
+      light.set(.15 + .85 * k, 1 + .4 * k);
+    });
+    for (const [time, b] of hits) if (prev < time && c >= time) {
+      const [bu, bw] = PINBALL.bumpers[b];
+      for (let s = 0; s < 3; s++) A.emit('flame', at(bu + (Math.random() - .5) * .3, bw + (Math.random() - .5) * .3, .3), { size: .09, life: .3, color: 0xffe66d, v: [(Math.random() - .5) * .8, .8, (Math.random() - .5) * .8] });
+    }
+    // each flipper flicks up once, just as the ball reaches it
+    flippers.forEach(({ m, pivot, side }, i) => {
+      let k = 0;
+      for (const [time, f] of flips) if (f === i) k = Math.max(k, ease01((c - time + .06) / .06) * (1 - ease01((c - time - .14) / .16)));
+      A.pose(m, { pivot, axis: n, angle: side * .6 * k });
+    });
+    // the screen glows softly while it plays, flashes on every hit and goes wild for the jackpot
+    let flash = 0;
+    for (const [time] of hits) flash = Math.max(flash, since(c, time, 8));
+    const party = c > jackpot && c < period - .3;
+    screen.material.color.set(party ? COLOURS[Math.floor(c * 9) % COLOURS.length] : 0xffe66d);
+    screen.material.opacity = party ? .75 : .45 * flash;
+    glowScreen.set(party ? .9 : .25 + .5 * flash, party ? 1.3 : 1);
+    if (prev < jackpot && c >= jackpot) for (let s = 0; s < 4; s++) A.emit('heart', [(s - 1.5) * .35, 3.0, -.8], { size: .1, life: .9, color: COLOURS[s] });
     prev = c;
   };
 }
@@ -597,7 +708,7 @@ export const expansionAnimations = {
   },
   cassette: spin('Dial',[0,0,1]),
   recordplayer: spin('Record',[0,1,0],3),
-  pinball: glow([0,1.53,-.73],0xffe66d),
+  pinball: pinballAnimation,
   kettle: kettleAnimation,
   blender: spin('Blades',[0,1,0],8),
   mixer: spin('Whisk',[0,1,0],6),
@@ -617,7 +728,7 @@ export const expansionAnimations = {
     };
   },
   streetlamp: glow([.73,2.7,.05],0xffe08a),
-  postbox: hinge('Door',[-.24,.53,.43],[0,1,0],.42),
+  postbox: postboxAnimation,
   trafficlight: A => {
     const lamps=[0xff5656,0xffd445,0x62f0a0].map((c,i)=>A.glow([0,2.78-i*.43,.31],c,.43));
     return t=>lamps.forEach((light,i)=>light.set(Math.floor(t/.86)%3===i?.84:.05));

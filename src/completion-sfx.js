@@ -24,6 +24,10 @@ export const kettleTiming = { on: .3, off: 3.1, period: 4.2 };
 // Little Garden: the Sprinkler spins up and sprays (a rainbow shows in the mist), the Butterfly House lets
 // out three butterflies that circle it and fly home, and the Greenhouse opens, grows and blooms.
 // sprinkler.mp3, butterflies.mp3 and greenhouse.mp3 follow these beats (tools/object-sfx.py).
+// The Pinball Machine: the plunger is pulled and let go, the ball bounces round the bumpers (`hits`, by bumper),
+// each flipper hits it once, and the last bumper hit sets off the jackpot. pinball.mp3 follows these beats.
+export const pinballTiming = { pull: [.2, .58], launch: .6, hits: [[1.35, 0], [1.6, 1], [1.85, 2], [3.0, 1], [3.25, 0], [4.2, 2]],
+  flips: [[2.5, 0], [3.8, 1]], jackpot: 4.2, gone: 4.75, period: 5.4 };
 export const sprinklerTiming = { start: .25, spray: [.6, 3.3], stop: 3.7, period: 4.4 };
 export const butterflyTiming = { emerge: [.35, .65, .95], home: [3.2, 3.4, 3.6], period: 4.6 };
 export const greenhouseTiming = { open: [.25, .8], grow: [.75, 1.9], bloom: [1.75, 2.05, 2.35], close: [3.7, 4.2], period: 4.8 };
@@ -39,6 +43,7 @@ const cuesByObject = {
   waffle: [[0, 'waffle', 0.2]],
   handheld: [[0, 'handheld', 0.17]],
   sprinkler: [[0, 'sprinkler', 0.2]],
+  pinball: [[0, 'pinball', 0.18]],
   butterflyhouse: [[0, 'butterflies', 0.18]],
   greenhouse: [[0, 'greenhouse', 0.18]],
   blender: [[0, 'motor', 0.12]],

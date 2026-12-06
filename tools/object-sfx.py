@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Renders the completion sounds for the Retro Handheld, Waffle Maker, Electric Kettle, Garden Sprinkler,
 Butterfly House and Miniature Greenhouse (assets/completion-sfx/handheld.mp3, waffle.mp3, kettle.mp3,
-sprinkler.mp3, butterflies.mp3, greenhouse.mp3).
+sprinkler.mp3, butterflies.mp3, greenhouse.mp3) and the Pinball Machine (pinball.mp3).
 
 Everything is synthesised here (no samples), on the same beats as the animations: the timings below
 must match `handheldTiming`, `waffleTiming`, `kettleTiming`, `sprinklerTiming`, `butterflyTiming` and
-`greenhouseTiming` in src/completion-sfx.js. Each clip must
+`greenhouseTiming` and `pinballTiming` in src/completion-sfx.js. Each clip must
 stay shorter than its object's time in `functionByObject` (src/progression.js), or it is skipped.
 Needs ffmpeg for the mp3 step. Run from the project folder:  python3 tools/object-sfx.py
 """
@@ -19,6 +19,7 @@ WAFFLE = dict(close=(.2, .62), ding=2.45, open=(2.65, 3.2))
 KETTLE = dict(on=.3, off=3.1)
 SPRINKLER = dict(start=.25, spray=(.6, 3.3), stop=3.7)
 BUTTERFLY = dict(emerge=(.35, .65, .95), home=(3.2, 3.4, 3.6))
+PINBALL = dict(pull=(.2, .58), launch=.6, hits=(1.35, 1.6, 1.85, 3.0, 3.25, 4.2), flips=(2.5, 3.8), jackpot=4.2)
 GREENHOUSE = dict(open=(.25, .8), grow=(.75, 1.9), bloom=(1.75, 2.05, 2.35), close=(3.7, 4.2))
 
 
@@ -211,6 +212,29 @@ def greenhouse():
     return buf
 
 
+def pinball():
+    buf = track(5.0)
+    p0, p1 = PINBALL['pull']
+    # the spring winds back, then the plunger lets go with a thwack
+    add(buf, p0, noise(p1 - p0, lambda t: t / (p1 - p0), .5, .15))
+    add(buf, PINBALL['launch'], thud(260, 120, .18, .5))
+    add(buf, PINBALL['launch'], click(.4, 1500))
+    # the ball rolling: a low rumble for as long as it's in play
+    add(buf, PINBALL['launch'], noise(PINBALL['jackpot'] + .5 - PINBALL['launch'], lambda t: .5 + .2 * math.sin(t * 9), .96, .5))
+    # bumpers: a bright electric "bong", each a little higher
+    for k, at in enumerate(PINBALL['hits']):
+        f = (660, 784, 880, 784, 660, 988)[k]
+        add(buf, at, square(f, f * .75, .14, .12, .5, decay=.07))
+        add(buf, at, bell(f * 2, .3, .08, .12))
+    for at in PINBALL['flips']:
+        add(buf, at - .04, click(.55, 900))
+        add(buf, at - .02, thud(320, 160, .1, .25))
+    # jackpot!
+    for k, f in enumerate((784, 988, 1175, 1568, 1976)):
+        add(buf, PINBALL['jackpot'] + .1 + k * .08, square(f, f, .09 if k < 4 else .3, .11, .25, decay=None if k < 4 else .15))
+    return buf
+
+
 def write_mp3(buf, name):
     peak = max(abs(s) for s in buf) or 1
     out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'completion-sfx', name + '.mp3')
@@ -230,3 +254,4 @@ write_mp3(kettle(), 'kettle')
 write_mp3(sprinkler(), 'sprinkler')
 write_mp3(butterflies(), 'butterflies')
 write_mp3(greenhouse(), 'greenhouse')
+write_mp3(pinball(), 'pinball')

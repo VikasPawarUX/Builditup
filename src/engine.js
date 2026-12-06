@@ -4,7 +4,7 @@
 // and glide back to the tray otherwise.
 import { THREE, Plan, G, softDot } from './kit.js?v=release-check';
 import { light } from './style.js?v=release-check';
-import { progression } from './progression.js?v=garden5';
+import { progression } from './progression.js?v=hint7';
 
 const V = () => new THREE.Vector3();
 const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -90,6 +90,8 @@ export class Engine {
     this.mat = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 26, specular: 0x1a1a1a });
     // built parts in the way of a hidden spot fade to this while a part for that spot is held (see _seeThrough)
     this.seeThroughMat = Object.assign(this.mat.clone(), { transparent: true, opacity: 0.26, depthWrite: false });
+    // built parts fade to this while a hint-button hint is showing, so the hinted spot stands out
+    this.hintFadeMat = Object.assign(this.mat.clone(), { transparent: true, opacity: 0.35, depthWrite: false });
     const sweep = this.completionSweep = new THREE.Vector3(0, 1, 0);
     addSurfaceSweep(this.mat, sweep);
     this.ghostDim = ghostMaterial(0xffffff, 0.16, 0.5);
@@ -207,7 +209,7 @@ export class Engine {
     this.dragYaw = 0; this.dragPitch = 0; this.dragZoom = 1;
     (this.dragPan ??= V()).set(0, 0, 0);
     this.slots = []; this.solids = []; this.steps = []; this.sparks = []; this.tweens = []; this.stepIdx = -1;
-    this.spin = 0; this.spinTo = 0; this.hintSlot = null;
+    this.spin = 0; this.spinTo = 0; this._hintFade?.(false); this.hintSlot = null; this.hintFocus = null; this.hintUntil = 0;
     this.alive = null;   // post-assembly animation (see alive.js)
     if (this.fxGroup) { this.root.remove(this.fxGroup); this.fxGroup = null; }
     this.obj.quaternion.identity();
@@ -1339,7 +1341,7 @@ export class Engine {
       const snap = slot.warmHighlight ? this.ghostWarmReady : this.ghostReady;
       slot.ghost.material = slot === ready ? snap
         : d ? (slot.kind === d.kind ? match : this.ghostFaint)
-        : slot === this.hintSlot ? this.ghostHot : this.ghostDim;
+        : slot === this.hintSlot ? this.ghostHot : this.hintFocus ? this.ghostFaint : this.ghostDim;
       if (slot.outline) slot.outline.material = slot === ready ? this.lineReady : this.lineDim;
     }
   }
@@ -1349,6 +1351,8 @@ export class Engine {
     if (this.drag) return false;
     const src = this.slots[id];
     if (!src || src.used) return false;
+    // picking a different part ends a hint-button hint; picking the hinted one keeps it until it is placed
+    if (this.hintFocus && src.kind !== this.hintSlot?.kind) this.clearHint();
     this._cancelPlacementAssist();
     for (const p of this.pointers.keys()) this.pointers.delete(p);
     this.vaz = this.vpol = 0;
@@ -1489,6 +1493,7 @@ export class Engine {
   _place(slot, d) {
     this.slots[d.id].used = true;
     slot.filled = true;
+    if (this.hintFocus && slot.kind === this.hintSlot?.kind) this.clearHint();
     slot.ghost.visible = false;
     const m = slot.mesh;
     m.visible = true;
@@ -1632,7 +1637,40 @@ export class Engine {
     return false;
   }
 
-  hint(preferId) {
+  _hintView(slot) {
+    const named = this.dragViewByPart?.[slot.name];
+    const view = typeof named === 'function' ? named([slot], slot) : named;
+    let yaw = 0, pitch = 0;
+    if (view) {
+      const turn = (view.yaw ?? this.az) - this.az;
+      yaw = Math.atan2(Math.sin(turn), Math.cos(turn));
+      pitch = (view.pitch ?? this.pol) - this.pol;
+    } else {
+      const turn = this._placementAssistView([slot], this.az, this.pol);
+      if (turn) ({ yaw, pitch } = turn);
+    }
+    // only a gentle shift toward the spot, so the whole object stays in view while the hint holds
+    const pan = slot.mesh.getWorldPosition(V()).sub(this.target).multiplyScalar(Math.min(view?.pan ?? .22, .25));
+    return { yaw, pitch, pan, zoom: Math.max(1, Math.min(view?.zoom ?? 1.12, 1.15, 1.7 / this.zoom)) };
+  }
+
+  _hintFade(on) {
+    if (on) {
+      this.hintFaded = new Map(this.solids.filter(m => m.material === this.mat).map(m => [m, m.material]));
+      for (const m of this.hintFaded.keys()) { m.material = this.hintFadeMat; m.castShadow = false; }
+    } else if (this.hintFaded) {
+      for (const [m, material] of this.hintFaded) { if (m.material === this.hintFadeMat) m.material = material; m.castShadow = true; }
+      this.hintFaded = null;
+    }
+  }
+
+  clearHint() {
+    this.hintSlot = this.hintFocus = null;
+    this.hintUntil = 0;
+    if (!this.drag) this._ghostMats();
+  }
+
+  hint(preferId, focus = false) {
     this._yieldPlacementAssist();
     let slot = null;
     const kinds = new Set(this.slots.filter(s => !s.used && s.step === this.stepIdx).map(s => s.kind));
@@ -1640,7 +1678,10 @@ export class Engine {
     slot = slot || this.slots.find(s => !s.filled && kinds.has(s.kind));
     if (!slot) return null;
     this.hintSlot = slot;
-    this.hintUntil = this.time + 2.2;
+    this.hintUntil = focus ? Infinity : this.time + 2.2;
+    // the hint button also leans the camera in on the spot (the same view a drag of that part gets) and holds
+    // it until that part is placed or another one is picked up; it never places anything
+    this.hintFocus = focus && !this.fixedView && !this.reducedMotion.matches ? this._hintView(slot) : null;
     if (!this.drag) this._ghostMats();
     return this.slots.find(s => !s.used && s.step === this.stepIdx && s.kind === slot.kind)?.id ?? null;
   }
@@ -1779,7 +1820,7 @@ export class Engine {
     }
 
     const d = this.drag;
-    const focus = d?.focus;
+    const focus = d ? d.focus ?? this.hintFocus : this.hintFocus;
     const easeFocus = 1 - Math.exp(-dt * 10);
     const yawDelta = (focus?.yaw ?? 0) - this.dragYaw;
     const pitchDelta = (focus?.pitch ?? 0) - this.dragPitch;
@@ -1796,14 +1837,18 @@ export class Engine {
     this.ghostNext.uniforms.uBase.value = 0.22 + 0.16 * pulse;
     // the spot the part will snap into swells gently so it can't be missed
     for (const s of this.slots) {
-      const k = (s.ghost.material === this.ghostReady || s.ghost.material === this.ghostWarmReady) ? 1.13 + 0.04 * pulse : 1;
+      const k = (s.ghost.material === this.ghostReady || s.ghost.material === this.ghostWarmReady) ? 1.13 + 0.04 * pulse
+        : s === this.hintSlot && !d ? 1.06 + 0.06 * pulse : 1;
       s.ghost.scale.setScalar(s.ghost.scale.x + (k - s.ghost.scale.x) * Math.min(1, dt * 14));
     }
     this._autoFrame(dt);
     this.snapFit = false;
     this._cloudFrame(dt);
+    // a hint-button hint fades the built parts (not while a part is held: the drag has its own see-through)
+    const fadeForHint = !!this.hintFocus && !d && this.mode === 'play';
+    if (fadeForHint !== !!this.hintFaded) this._hintFade(fadeForHint);
     if (this.hintSlot && this.time >= this.hintUntil) {
-      this.hintSlot = null;
+      this.hintSlot = this.hintFocus = null;
       if (!this.drag) this._ghostMats();
     }
     for (let i = this.sparks.length - 1; i >= 0; i--) {

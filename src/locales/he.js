@@ -1,8 +1,15 @@
 export default {
   "name": "עברית",
   "messages": {
+    "journeyTitle": "המסע שלך",
+    "journeyWorlds": "עולמות שהושלמו",
+    "journeyBuilt": "פריטים שנבנו",
+    "journeyRemaining": "פריטים שנותרו",
+    "journeyTime": "זמן בנייה",
+    "overallProgress": "התקדמות כללית",
     "objectComplete": "חפץ {n}/{total} הושלם",
     "replayTip": "הקישו כדי לבנות שוב!",
+    "hint": "רמז",
     "loading": "בטעינה",
     "retry": "נסו שוב",
     "settings": "הגדרות",

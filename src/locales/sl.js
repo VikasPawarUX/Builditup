@@ -1,8 +1,15 @@
 export default {
   "name": "Slovenščina",
   "messages": {
+    "journeyTitle": "Tvoje potovanje",
+    "journeyWorlds": "Dokončani svetovi",
+    "journeyBuilt": "Sestavljeni predmeti",
+    "journeyRemaining": "Preostali predmeti",
+    "journeyTime": "Čas sestavljanja",
+    "overallProgress": "Skupni napredek",
     "objectComplete": "Predmet {n}/{total} končan",
     "replayTip": "Tapni in zgradi znova!",
+    "hint": "Namig",
     "loading": "Nalaganje",
     "retry": "Poskusi znova",
     "settings": "Nastavitve",

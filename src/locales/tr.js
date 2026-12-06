@@ -1,8 +1,15 @@
 export default {
   "name": "Türkçe",
   "messages": {
+    "journeyTitle": "Yolculuğun",
+    "journeyWorlds": "Tamamlanan Dünyalar",
+    "journeyBuilt": "Yapılan Nesneler",
+    "journeyRemaining": "Kalan Nesneler",
+    "journeyTime": "Yapım Süresi",
+    "overallProgress": "Genel İlerleme",
     "objectComplete": "Nesne {n}/{total} tamamlandı",
     "replayTip": "Tekrar yapmak için dokun!",
+    "hint": "İpucu",
     "loading": "Yükleniyor",
     "retry": "Tekrar dene",
     "settings": "Ayarlar",

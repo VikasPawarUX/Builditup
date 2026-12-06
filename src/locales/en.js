@@ -1,8 +1,15 @@
 export default {
   "name": "English",
   "messages": {
+    "journeyTitle": "Your Journey",
+    "journeyWorlds": "Worlds Completed",
+    "journeyBuilt": "Objects Built",
+    "journeyRemaining": "Objects Remaining",
+    "journeyTime": "Time Spent Building",
+    "overallProgress": "Overall Progress",
     "objectComplete": "Object {n}/{total} Complete",
     "replayTip": "Tap to build again!",
+    "hint": "Hint",
     "loading": "Loading",
     "retry": "Retry",
     "settings": "Settings",

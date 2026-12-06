@@ -1,8 +1,15 @@
 export default {
   "name": "Bahasa Indonesia",
   "messages": {
+    "journeyTitle": "Perjalananmu",
+    "journeyWorlds": "Dunia Selesai",
+    "journeyBuilt": "Objek Dirakit",
+    "journeyRemaining": "Objek Tersisa",
+    "journeyTime": "Waktu Merakit",
+    "overallProgress": "Progres Total",
     "objectComplete": "Benda {n}/{total} selesai",
     "replayTip": "Ketuk untuk merakit lagi!",
+    "hint": "Petunjuk",
     "loading": "Memuat",
     "retry": "Coba lagi",
     "settings": "Pengaturan",

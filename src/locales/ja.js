@@ -1,8 +1,15 @@
 export default {
   "name": "日本語",
   "messages": {
+    "journeyTitle": "あなたの旅",
+    "journeyWorlds": "クリアした世界",
+    "journeyBuilt": "組み立てたアイテム",
+    "journeyRemaining": "残りのアイテム",
+    "journeyTime": "組み立て時間",
+    "overallProgress": "全体の進み具合",
     "objectComplete": "アイテム {n}/{total} 完成",
     "replayTip": "タップしてもう一度！",
+    "hint": "ヒント",
     "loading": "読み込み中",
     "retry": "もう一度",
     "settings": "設定",

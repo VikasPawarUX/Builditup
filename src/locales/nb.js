@@ -1,8 +1,15 @@
 export default {
   "name": "Norsk",
   "messages": {
+    "journeyTitle": "Din reise",
+    "journeyWorlds": "Verdener fullført",
+    "journeyBuilt": "Ting bygget",
+    "journeyRemaining": "Ting igjen",
+    "journeyTime": "Byggetid",
+    "overallProgress": "Samlet fremgang",
     "objectComplete": "Gjenstand {n}/{total} ferdig",
     "replayTip": "Trykk for å bygge på nytt!",
+    "hint": "Hint",
     "loading": "Laster",
     "retry": "Prøv igjen",
     "settings": "Innstillinger",

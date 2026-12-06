@@ -65,7 +65,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* square glass buttons (back, settings) */
 .sq { pointer-events: auto; width: 52px; height: 52px; flex: none; border-radius: 16px; background: var(--panel); border: 1.5px solid #fff; box-shadow: var(--shadow); display: grid; place-items: center; transition: transform .12s, background .15s; }
 .sq:active { transform: scale(.9); }
-.sq svg { width: 26px; height: 26px; stroke: var(--ink); fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.sq svg, #journey dt > svg { width: 26px; height: 26px; stroke: var(--ink); fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) and (pointer: fine) { .sq:hover { background: #fff; transform: translateY(-1px); } }
 
 /* ---- HUD ---- */
@@ -224,6 +224,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #home { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   #brand { margin-top: 6px; }
   #logo { --lh: min(30vw, 14vh, 110px); }
+  #overallProgress { --settings-bottom: 64px; --settings-right: 10px; }
   #hSet { width: 42px; height: 42px; border-radius: 14px; right: calc(10px + env(safe-area-inset-right)); }
   #hSet svg { width: 22px; height: 22px; }
   #hero { min-height: clamp(64px, 18vh, 110px); }
@@ -249,8 +250,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 }
 
 /* ---- settings ---- */
-#settings { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(31, 45, 90, .3); }
-#settings .box { width: min(340px, 100%); padding: 22px 18px 18px; border-radius: 32px; background: rgba(255, 255, 255, .94); border: 2px solid #fff; text-align: center; box-shadow: 0 24px 50px -24px rgba(31, 45, 90, .6); animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+:is(#settings, #journey) { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(31, 45, 90, .3); }
+:is(#settings, #journey) .box { width: min(340px, 100%); padding: 22px 18px 18px; border-radius: 32px; background: rgba(255, 255, 255, .94); border: 2px solid #fff; text-align: center; box-shadow: 0 24px 50px -24px rgba(31, 45, 90, .6); animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
 #settings h2 { margin: 0 0 14px; font-size: 26px; font-weight: 700; }
 #settings .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin-bottom: 10px; border-radius: 20px; background: #f2f6fd; text-align: start; touch-action: pan-y; }
 #settings .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: #fff; flex: none; }
@@ -287,7 +288,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #chap.complete.pop #chapProg .chk { animation: tickIn .45s cubic-bezier(.2, 1.6, .4, 1); }
 #chap.locked #chapName { color: var(--soft); }
 #chap.pop #chapProg { animation: progPop .5s cubic-bezier(.2, 1.6, .4, 1); }
-@keyframes progPop { 40% { transform: scale(1.06); } }
+@keyframes progPop { 40% { transform: scale(1.25); } }
 #play { flex-direction: row; }
 #play.locked { background: linear-gradient(180deg, #eef1f8, #d9dfec); color: var(--soft); box-shadow: inset 0 -5px 0 rgba(31, 45, 90, .12), 0 12px 22px -14px rgba(31, 45, 90, .6); font-size: clamp(17px, 4.6vw, 22px); }
 #play .playLock, #play.locked .playArrow { display: none; }
@@ -384,7 +385,7 @@ body:has(#home.diving) #zoom { opacity: 0; transition: opacity .24s ease-in-out;
 #bNext svg { fill: currentColor; }
 #dName { max-width: 100%; }
 #hProg { max-width: calc(100vw - 32px); white-space: normal; }
-#settings .box { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+:is(#settings, #journey) .box { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 #languageSummary { cursor: pointer; list-style: none; }
 #languageSummary::-webkit-details-marker { display: none; }
 #languageSummary .lbl { min-width: 0; overflow-wrap: anywhere; }
@@ -404,8 +405,7 @@ html:lang(ja) :is(#languageOptions button:lang(ja), #languageCurrent:lang(ja)),
 html:lang(ko) :is(#languageOptions button:lang(ko), #languageCurrent:lang(ko)) { font-family: var(--font); }
 
 html:lang(th, vi, ja, ko) :is(#chapName, #lname, #playT, #bNext span, #resume, #wTitle, #wName, #replayTipText, #playTipText) { line-height: 1.3; }
-html:lang(th, vi, ja, ko) :is(#wProg, #chapProg) { max-width: 100%; text-align: center; white-space: normal; overflow-wrap: anywhere; }
-html:lang(th, vi, ja, ko) #wProg { max-width: calc(100vw - 32px); }
+html:lang(th, vi, ja, ko) #chapProg { max-width: 100%; text-align: center; white-space: normal; overflow-wrap: anywhere; }
 html:lang(th, vi, ja, ko) #wName { overflow-wrap: anywhere; }
 #languageOptions button { min-height: 38px; padding: 6px; border-radius: 12px; background: #f2f6fd; overflow-wrap: anywhere; touch-action: pan-y; }
 #languageOptions [aria-pressed="true"] { background: var(--y1); font-weight: 600; }
@@ -504,11 +504,8 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
   #bNext { padding: 11px 30px 13px; font-size: 20px; }
 }
 /* overall progress: "Worlds completed: n/10" — under the title on tall screens, under the world on wide ones */
-#wProg { position: relative; z-index: 1; align-self: center; margin: clamp(10px, 1.8vh, 16px) 0 0; padding: 6px 18px 7px; border-radius: 12px; background: rgba(31, 45, 90, .2); color: #fff; font-size: clamp(14px, 3.6vw, 17px); font-weight: 700; letter-spacing: .01em; text-shadow: 0 1px 3px rgba(31, 45, 90, .45); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; transition: opacity .3s; }
 @media (min-aspect-ratio: 5/4) {
-  #wProg { grid-column: 1; grid-row: 5; align-self: end; justify-self: center; margin: 0 0 2px; font-size: clamp(14px, min(1.5vw, 3vh), 20px); padding: .4em 1.3em .45em; }
 }
-@media (orientation: landscape) and (max-height: 500px) and (max-aspect-ratio: 5/4) { #wProg { display: none; } }
 
 /* title shine: a soft light band sweeps diagonally (bottom left to top right), masked to the artwork */
 #logoShine { position: relative; display: block; }
@@ -518,7 +515,7 @@ body.booting #zoom .sq, body.zoomOff #zoom .sq { pointer-events: none; }
   animation: logoShine 4.2s 1.2s ease-in-out infinite; }
 @keyframes logoShine { 0% { background-position: 100% 0%; } 32%, 100% { background-position: 0% 100%; } }
 /* ---------- home screen revamp: one centred column (world, name, progress bar, button) ---------- */
-#brand, #wProg, #chapIcon, #chap::before { display: none; }
+#brand, #chapIcon, #chap::before { display: none; }
 #home { display: flex; flex-direction: column; align-items: center; gap: 0; padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
 #hero { flex: 1 1 auto; width: 100%; height: auto; min-height: 0; align-self: stretch; grid-column: auto; grid-row: auto; }
 #hSet { z-index: 5; background: #fff; border: none; box-shadow: 0 6px 14px -6px rgba(31, 45, 90, .45), inset 0 -3px 0 rgba(31, 45, 90, .08); }
@@ -548,30 +545,13 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 
 /* progress bar with the tick at its end */
 #chapProg { position: relative; display: grid; place-items: center; width: min(300px, 72vw); height: clamp(32px, 4.6vh, 40px); padding: 0; margin: 0; border: 3px solid #fff; border-radius: 999px; background: rgba(31, 45, 90, .34); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 6px 12px -6px rgba(31, 45, 90, .45), inset 0 2px 4px rgba(31, 45, 90, .2); color: #fff; font-size: clamp(17px, 4.8vw, 22px); font-weight: 800; line-height: 1; }
+:is(#chapTrack, .journeyTrack) { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+:is(#chapFill, .journeyFill) { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--fill, 0%); border-radius: inherit; background: linear-gradient(180deg, #5ae35f 0%, #22bf2a 55%, #14a01d 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); transition: width .5s cubic-bezier(.3, 1.2, .5, 1); }
 #chapProgT { position: relative; z-index: 1; text-shadow: 0 1px 2px rgba(10, 60, 20, .45); font-variant-numeric: tabular-nums; }
-/* finished world: a plain white tick inside the bar, just before the count */
-#chapProg { grid-auto-flow: column; justify-content: center; column-gap: .3em; }
-#chapProg .chk { position: relative; z-index: 1; order: -1; width: 1.1em; height: 1.1em; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-#chapProg .chk svg { width: 100%; height: 100%; stroke-width: 4.4; filter: drop-shadow(0 1px 1.5px rgba(10, 60, 20, .45)); }
+/* finished world: a round green badge with a white tick at the bar's end */
+#chapProg .chk { position: absolute; z-index: 2; inset-inline-end: -10px; top: 50%; translate: 0 -50%; width: 1.95em; height: 1.95em; margin: 0; border: 3px solid #fff; box-shadow: 0 4px 8px -3px rgba(10, 60, 20, .5); }
+#chapProg .chk svg { stroke-width: 3.8; }
 
-/* Segmented progress (world bar and the object-done card): one rounded segment per object in the world,
-   inside the same white-rimmed glossy pill. Built segments are green; the one just built fills in from
-   the start edge, then gives a little bounce. The count sits centred on top. */
-.segs { position: absolute; inset: 2px; display: flex; gap: 3px; border-radius: 999px; }
-.segs i { position: relative; flex: 1 1 0; min-width: 0; border-radius: 5px; background: rgba(20, 30, 72, .2); box-shadow: inset 0 1px 2px rgba(20, 30, 72, .28), 0 1px 0 rgba(255, 255, 255, .12); }
-.segs i:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
-.segs i:last-child { border-start-end-radius: 999px; border-end-end-radius: 999px; }
-.segs i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #6ce96c 0%, #2cc634 50%, #17a51f 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 -2px 0 rgba(8, 90, 20, .22); transform: scaleX(0); transform-origin: left center; opacity: 0; }
-[dir="rtl"] .segs i::after { transform-origin: right center; }
-.segs i.on::after { transform: none; opacity: 1; }
-/* the newest segment: fill, then a squashy bounce and a soft glint */
-.segs i.fill { z-index: 1; animation: segBounce .5s calc(var(--seg-delay, 0s) + .32s) cubic-bezier(.2, 1.7, .4, 1) backwards; }
-.segs i.fill::after { animation: segFill .36s var(--seg-delay, 0s) cubic-bezier(.4, 0, .3, 1) backwards; }
-@keyframes segFill { from { transform: scaleX(0); opacity: 1; } }
-@keyframes segBounce { 0% { transform: none; filter: none; } 35% { transform: scale(1.14, 1.3); filter: brightness(1.18); } 100% { transform: none; filter: none; } }
-#done.preparing .segs i.fill, #done.preparing .segs i.fill::after { animation: none; }
-@media (prefers-reduced-motion: reduce) { .segs i.fill, .segs i.fill::after { animation: none; } }
-#chapProgT, #chapProg .chk, #dCount .dT { z-index: 2; }
 #chap.locked #chapName { color: var(--soft); }
 
 /* main button: play icon before the label */
@@ -652,14 +632,14 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 .cta { border: none; border-radius: 999px; background: var(--btnY); box-shadow: var(--btnYEdge); color: #3a1d08; }
 .cta:active { transform: translateY(2px) scale(.97); }
 .sq, #chapNav .arrow { border: none; background: var(--btnW); box-shadow: var(--btnWEdge); }
-.sq svg { stroke: #14275f; }
+.sq svg, #journey dt > svg { stroke: #14275f; }
 @media (hover: hover) and (pointer: fine) { .sq:hover, #chapNav .arrow:hover { background: var(--btnW); filter: brightness(1.03); } }
 #zoom { background: var(--btnW); box-shadow: var(--btnWEdge); }
 #zoom .sq { background: transparent; box-shadow: none; }
 #zoom .sq:hover { background: #eef3fb; }
 .ghostBtn { border: none; border-radius: 999px; background: var(--btnW); box-shadow: var(--btnWEdge); }
 /* the settings Done: a ✓ capsule */
-#setDone.iconCta { flex: none; width: min(200px, 100%); min-width: 0; height: 58px; padding: 0; margin-top: 4px; }
+:is(#setDone, #journeyDone).iconCta { flex: none; width: min(200px, 100%); min-width: 0; height: 58px; padding: 0; margin-top: 4px; }
 .iconCta .ctaTick { width: 26px; height: 26px; margin-top: -4px; fill: none; stroke: #3a1d08; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* home: the button row is exactly as wide as the progress bar; ↻ (blue) shares that width with ▶ */
@@ -689,12 +669,13 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 #languageSummary .globe { width: 24px; height: 24px; flex: none; fill: none; stroke: #14275f; stroke-width: 2; }
 #languageCurrent { max-width: none; font-size: 17px; }
 #languageOptions { margin: 12px 0 0; }
-#setDone.iconCta { margin-top: 0; }
+:is(#setDone, #journeyDone).iconCta { margin-top: 0; }
+#settings .settingsVersion { margin-block-start: -6px; color: #5e6b87; font-size: 11px; font-weight: 600; line-height: 1.2; }
 @media (orientation: landscape) and (max-height: 500px) {
   #settings .box { gap: 10px; padding: 12px 16px 14px; }
   .tog { width: 58px; height: 58px; border-radius: 19px; } .tog svg { width: 28px; height: 28px; }
   #languageSummary.langBtn { padding: 7px 14px 10px; }
-  #setDone.iconCta { height: 50px; }
+  :is(#setDone, #journeyDone).iconCta { height: 50px; }
 }
 
 /* the ▶ button gives a playful little jiggle every few seconds to invite a tap */
@@ -706,7 +687,7 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
   88% { transform: rotate(1.5deg) scale(1.02); }
   92% { transform: none; }
 }
-#play:not(.locked):not(.next):not(.shake), .iconCta:not(#setDone) { animation: ctaJiggle 3.2s 1s ease-in-out infinite; }
+#play:not(.locked):not(.next):not(.shake), .iconCta:not(#setDone, #journeyDone) { animation: ctaJiggle 3.2s 1s ease-in-out infinite; }
 #play:not(.locked):active, .iconCta:active { animation: none; }
 @media (hover: hover) and (pointer: fine) { #play:not(.locked):hover, .iconCta:hover { animation-play-state: paused; } }
 /* phones: arrows sit over the world, so lift them with a stronger drop shadow */
@@ -722,15 +703,10 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 #hud #lnum { display: none; }
 #hud #title { padding: 9px 20px 12px; gap: 8px; border: none; border-radius: 22px; background: var(--btnW); box-shadow: var(--btnWEdge); min-width: min(220px, calc(100vw - 140px)); }
 #hud #lname { color: #14275f; font-weight: 800; letter-spacing: .005em; }
-/* the step bar: the same pieces as Home's progress (the white title card is the capsule): one pressed-in
-   slot per part, each filling with a little green candy button */
-#hud #title #dots { box-sizing: border-box; gap: 3px; height: 14px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
-#hud #title #dots i { position: relative; height: 100%; min-width: 0; border-radius: 5px; background: var(--slot); box-shadow: var(--slotEdge); animation: none; transition: none; }
-#hud #title #dots i:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
-#hud #title #dots i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--btnG); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 #2fa43a; transform: scale(.4); opacity: 0; }
-#hud #title #dots i.on { background: var(--slot); box-shadow: var(--slotEdge); }
-#hud #title #dots i.on::after { transform: none; opacity: 1; animation: segFill .3s cubic-bezier(.2, 1.5, .4, 1) backwards; }
-@media (prefers-reduced-motion: reduce) { #hud #title #dots i.on::after { animation: none; } }
+#hud #title #dots { gap: 0; height: 12px; border-radius: 999px; overflow: hidden; background: rgba(31, 45, 90, .16); box-shadow: inset 0 2px 3px rgba(31, 45, 90, .22); }
+#hud #title #dots i { height: 100%; border-radius: 0; background: transparent; box-shadow: none; animation: none; transition: background .35s; }
+#hud #title #dots i.on { background: linear-gradient(180deg, #5ae35f 0%, #22bf2a 55%, #14a01d 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); }
+#hud #title #dots i.on:has(+ i:not(.on)) { border-radius: 0 999px 999px 0; }
 /* parts tray: the cards are the same white bevel buttons as Home */
 #tray { gap: 10px; padding: 10px; border-radius: 30px; background: rgba(255, 255, 255, .42); border: 2px solid rgba(255, 255, 255, .85); }
 .card { border: none; border-radius: 22px; background: var(--btnW); box-shadow: var(--btnWEdge); }
@@ -738,41 +714,75 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 /* object done card: solid white, navy name */
 #sheet { background: rgba(255, 255, 255, .94); border: none; box-shadow: 0 22px 44px -22px rgba(31, 45, 90, .55), inset 0 -5px 0 #e3e9f4; }
 #dName { color: #14275f; font-weight: 800; }
-/* Completion card spacing with and without the Continue action. */
 #tick { order: -1; } #dName { order: 0; margin-bottom: 8px; } #dCount { order: 1; } #completionActions { order: 2; }
 #dCount { position: relative; display: grid; place-items: center; width: min(240px, 70vw); height: 30px; margin: 0 0 4px; border: 3px solid #fff; border-radius: 999px; background: rgba(31, 45, 90, .24); box-shadow: 0 5px 10px -6px rgba(31, 45, 90, .45), inset 0 2px 4px rgba(31, 45, 90, .2); color: #fff; font-size: 16px; font-weight: 800; line-height: 1; }
+#dCount .dTrack { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+#dCount .dTrack i { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--to); border-radius: inherit; background: linear-gradient(180deg, #5ae35f 0%, #22bf2a 55%, #14a01d 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); }
+#done:not(.preparing) #dCount .dTrack i { animation: dFill .6s .45s cubic-bezier(.3, 1.2, .5, 1) backwards; }
+@keyframes dFill { from { width: var(--from); } }
 #dCount .dT { position: relative; text-shadow: 0 1px 2px rgba(10, 60, 20, .45); font-variant-numeric: tabular-nums; }
 #done #bNext { width: min(240px, 70vw); }
 #sheet:has(#completionActions:not(.hidden)) { padding-bottom: clamp(18px, 3.5dvh, 28px); }
 #sheet:has(#completionActions.hidden) { padding-bottom: clamp(18px, 4dvh, 28px); }
 #bNext .ctaPlay { margin-inline: 0; }
 
-/* Progress in the house button style: a white 3D capsule (like the round icon buttons) holding one slot per
-   object. Empty slots are pressed in, like a held tray card; filled slots are little green candy buttons with
-   the same top shine and darker bottom edge as ▶. The count is navy ink at the end. Used on the world screen
-   and the object-done card; kept last so it wins at every size. */
-:root { --btnG: linear-gradient(180deg, #8eea6c 0%, #62d84b 50%, #48c83c 100%);
-  --btnGEdge: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -3px 0 #2fa43a;
-  --slot: #e7edf7; --slotEdge: inset 0 2px 3px rgba(31, 45, 90, .16), inset 0 -1px 0 #fff; }
-#chapProg, #dCount { display: flex; align-items: stretch; justify-content: flex-start; gap: .4em; box-sizing: border-box; height: 1.9em; padding: .22em .55em calc(.22em + 4px) .26em; margin: 0; border: 0; border-radius: 999px; background: var(--btnW); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--btnWEdge); color: #14275f; line-height: 1; }
-/* the bar is exactly as wide as the button row below it, never wider */
-#chapProg { width: var(--barW); max-width: 100%; font-size: clamp(18px, 5vw, 23px); }
-@media (min-aspect-ratio: 5/4) { #chapProg { font-size: clamp(17px, min(1.8vw, 3.4vh), 25px); } }
-@media (orientation: landscape) and (max-height: 500px) { #chapProg { font-size: 16px; } }
-#dCount { width: min(240px, 70vw); max-width: 100%; font-size: 16px; margin: 2px 0 8px; }
-#chapProg .segs, #dCount .segs { position: relative; inset: auto; flex: 1 1 0; width: auto; height: auto; min-width: 0; gap: .14em; border-radius: 0; }
-.segs i { aspect-ratio: auto; box-sizing: border-box; border: 0; border-radius: .32em; background: var(--slot); box-shadow: var(--slotEdge); }
-.segs i:first-child, .segs i:last-child { border-radius: .32em; }
-.segs i:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
-.segs i::after { inset: 0; border: 0; border-radius: inherit; background: var(--btnG); box-shadow: var(--btnGEdge); transform: scale(.4); transform-origin: center; opacity: 0; }
-[dir="rtl"] .segs i::after { transform-origin: center; }
-.segs i.on::after { transform: none; opacity: 1; }
-@keyframes segFill { from { transform: scale(.4); opacity: 0; } 60% { opacity: 1; } }
-#chapProgT, #dCount .dT { order: 2; flex: none; display: grid; place-items: center; min-width: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #14275f; font-size: .78em; font-weight: 800; text-shadow: none; font-variant-numeric: tabular-nums; }
-#chap.complete #chapProgT { background: none; color: #2fa43a; text-shadow: none; }
-#chap.locked #chapProgT { color: var(--soft); }   /* a locked world's count is greyed like its name */
-#chap.complete.pop #chapProgT { animation: tickIn .45s cubic-bezier(.2, 1.6, .4, 1); }
-#chap.complete #chapProg .chk { display: none; }
+
+/* Hint: a lightbulb under Home, shown only after 8 seconds without a placement. A tap jiggles the part
+   to use and leans the camera in on its spot; it never places anything. */
+#homeCol { position: relative; flex: none; display: grid; }
+#bHint { position: absolute; top: calc(100% + 14px); right: 0; }
+#bHint .bulb { fill: #ffd23f; }
+#bHint:not(.hidden) { animation: hintIn .4s cubic-bezier(.2, 1.6, .4, 1), hintNudge 2.4s 1.2s ease-in-out infinite; }
+@keyframes hintIn { from { transform: scale(0); } }
+@keyframes hintNudge { 0%, 80%, 100% { transform: none; } 86% { transform: rotate(-12deg) scale(1.08); } 93% { transform: rotate(10deg) scale(1.08); } }
+.card.hinted { animation: hintJiggle 1s ease-in-out infinite; z-index: 1; }
+.card.hinted.held { animation: none; }
+@keyframes hintJiggle { 0%, 55%, 100% { transform: none; } 10% { transform: rotate(-9deg) scale(1.06); } 22% { transform: rotate(8deg) scale(1.06); } 34% { transform: rotate(-6deg) scale(1.04); } 45% { transform: rotate(4deg) scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { #bHint:not(.hidden), .card.hinted { animation: none; } .card.hinted { box-shadow: 0 0 0 4px #ffd23f; } }
+
+#overallProgress { position: absolute; z-index: 5; top: calc(var(--settings-bottom, 76px) + env(safe-area-inset-top)); right: calc(var(--settings-right, 14px) + env(safe-area-inset-right)); display: flex; align-items: center; gap: 9px; max-width: min(225px, 65vw); padding: 6px 7px 7px 10px; border-radius: 999px; background: var(--btnW); color: #14275f; box-shadow: var(--shadow); }
+#overallProgress .progressEarth { position: relative; flex: none; width: 32px; height: 32px; overflow: hidden; border-radius: 50%; background: #269bef; }
+#overallProgress .progressEarth::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 12% 20% at 16% 35%, #8aea85 90%, transparent), radial-gradient(ellipse 8% 21% at 22% 62%, #6ad477 90%, transparent), radial-gradient(ellipse 17% 16% at 64% 32%, #8aea85 90%, transparent), radial-gradient(ellipse 10% 20% at 58% 53%, #6ad477 90%, transparent), radial-gradient(ellipse 8% 11% at 83% 72%, #8aea85 90%, transparent); background-size: 190% 100%; background-repeat: repeat-x; }
+#overallProgress .progressEarth::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 30% 24%, #ffffff65, transparent 42%, #0b387340 85%); }
+@media (prefers-reduced-motion: no-preference) {
+  #overallProgress .progressEarth::before { animation: progressEarthTurn 8s linear infinite; }
+}
+@keyframes progressEarthTurn { to { background-position: 211.111% 0; } }
+#overallProgressValue { flex: none; padding: 6px 11px 8px; border-radius: 999px; background: var(--progress-colour, #FF4E6E); box-shadow: inset 0 -3px 0 #14275f24; color: #fff; font-size: 21px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+body.worldDone #overallProgress, #home.diving #overallProgress { visibility: hidden; }
+@media (max-width: 600px), (max-height: 500px) {
+  #overallProgress { gap: 5px; padding: 4px 5px 5px 7px; max-width: min(168px, 60vw); }
+  #overallProgress .progressEarth { width: 24px; height: 24px; }
+  #overallProgressValue { font-size: 16px; padding: 5px 8px 6px; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #overallProgress { gap: 7px; padding: 5px 6px 6px 8px; max-width: min(185px, 62vw); }
+  #overallProgress .progressEarth { width: 28px; height: 28px; }
+  #overallProgressValue { font-size: 18px; padding: 6px 9px 7px; }
+}
+
+
+#overallProgress { pointer-events: auto; min-height: 44px; }
+#journey .box { width: min(390px, 100%); padding: clamp(18px, 3.6dvh, 28px) clamp(16px, 6vw, 26px); color: #14275f; }
+#journey h2 { margin: 0 0 12px; font-size: clamp(24px, 6vw, 33px); line-height: 1.1; text-wrap: balance; }
+#journey .journeySummary { display: grid; gap: 10px; margin-bottom: 18px; }
+#journeyOverall { color: var(--progress-colour, #FF4E6E); font-size: clamp(40px, 11vw, 60px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+#journey .journeyTrack { position: relative; inset: auto; height: 17px; border: 2px solid #fff; border-radius: 999px; background: #cad4e2; box-shadow: var(--shadow), inset 0 2px 3px #14275f22; }
+#journey dl { margin: 0 0 16px; text-align: start; font-size: clamp(16px, 4.4vw, 19px); }
+#journey .journeyStat { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-block-start: 1px solid #dce4ee; line-height: 1.15; }
+#journey dt { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+#journey dt > svg { flex: none; width: 19px; height: 19px; }
+#journey dd { margin: 0; font-weight: 700; text-align: end; font-variant-numeric: tabular-nums; }
+
+@media (max-height: 500px) {
+  #journey .box { padding-block: 12px; }
+  #journey h2 { margin-bottom: 7px; font-size: 24px; }
+  #journey .journeySummary { gap: 6px; margin-bottom: 9px; }
+  #journeyOverall { font-size: 34px; }
+  #journey dl { margin-bottom: 8px; font-size: 16px; }
+  #journey .journeyStat { padding-block: 6px; }
+
+}
 </style>
 </head>
 <body class="booting">
@@ -798,7 +808,11 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 <div id="home">
   <button class="sq" id="hSet" data-i18n-aria="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <div id="brand"><h1 id="logo"><span id="logoShine"><img src="assets/title.webp?v=nov29-title7" alt="Build It Up!" width="1200" height="664" decoding="async" draggable="false"></span></h1></div>
-  <div id="wProg"><span id="wProgT"></span></div>
+  <button type="button" id="overallProgress" aria-haspopup="dialog" aria-controls="journey">
+    <span class="progressEarth" aria-hidden="true"></span>
+    <span class="srOnly" data-i18n-text="overallProgress">Overall Progress</span>
+    <bdi id="overallProgressValue">0%</bdi>
+  </button>
   <div id="hero">
     <div id="pinchHint" class="hidden" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#tutorialHandShape"/></svg><svg viewBox="0 0 48 48"><use href="#tutorialHandShape"/></svg></div>
     <img id="peekL" class="peek" alt="" aria-hidden="true" draggable="false">
@@ -812,7 +826,7 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
   <div id="chap">
     <span id="chapIcon" aria-hidden="true"></span>
     <div id="chapCard"><span id="chapName"></span></div>
-    <span id="chapProg" role="img"><span id="chapTrack" class="segs" aria-hidden="true"></span><span id="chapProgT" aria-hidden="true"></span><i class="chk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i></span>
+    <span id="chapProg" role="img"><span id="chapTrack" aria-hidden="true"><i id="chapFill"></i></span><span id="chapProgT" aria-hidden="true"></span><i class="chk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i></span>
   </div>
   <div id="worldActions">
   <div id="ctaRow" dir="ltr">
@@ -832,7 +846,8 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
         <div id="dots" role="status"></div>
       </div>
     </div>
-    <button class="sq" id="bHome" data-i18n-aria="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11.2L12 4.5l8 6.7"/><path d="M6.2 9.6V19a1 1 0 0 0 1 1h3.3v-5.2h3V20h3.3a1 1 0 0 0 1-1V9.6"/></svg></button>
+    <div id="homeCol"><button class="sq" id="bHome" data-i18n-aria="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11.2L12 4.5l8 6.7"/><path d="M6.2 9.6V19a1 1 0 0 0 1 1h3.3v-5.2h3V20h3.3a1 1 0 0 0 1-1V9.6"/></svg></button>
+    <button class="sq hidden" id="bHint" data-i18n-aria="hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path class="bulb" d="M12 3.2a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.1v.6h5v-.6c0-.8.4-1.5 1.1-2.1A6 6 0 0 0 12 3.2z"/><path d="M9.8 19.6h4.4M10.6 22h2.8"/></svg></button></div>
   </div>
   <div id="tray" data-i18n-aria="parts" dir="ltr" aria-label="Parts"><div id="trayRow"></div></div>
 </div>
@@ -844,7 +859,7 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 
 <div id="done" class="hidden">
   <div id="sheet">
-    <div id="tick"><svg viewBox="0 0 52 52"><defs><radialGradient id="tickG" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#8ff0a6"/><stop offset=".45" stop-color="#4fd27a"/><stop offset="1" stop-color="#2fb562"/></radialGradient></defs><circle cx="26" cy="26" r="26"/><path d="M15.5 27l7 7L37 19.5"/></svg></div>
+    <div id="tick" aria-hidden="true"><svg viewBox="0 0 52 52"><defs><radialGradient id="tickG" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#8ff0a6"/><stop offset=".45" stop-color="#4fd27a"/><stop offset="1" stop-color="#2fb562"/></radialGradient></defs><circle cx="26" cy="26" r="26"/><path d="M15.5 27l7 7L37 19.5"/></svg></div>
     <div id="dCount"></div>
     <h2 id="dName"></h2>
     <div id="completionActions" class="hidden">
@@ -883,6 +898,7 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
       <div id="languageOptions" role="group" aria-labelledby="languageLabel"></div>
     </details>
     <button class="cta iconCta" id="setDone" data-i18n-aria="done" aria-label="Done"><span class="srOnly" data-i18n-text="done">Done</span><svg class="ctaTick" aria-hidden="true" viewBox="0 0 24 24"><path d="M5.5 12.8l4.2 4.2 8.8-9.6"/></svg></button>
+    <small class="settingsVersion" dir="ltr">v1.26</small>
   </div>
 </div>
 
@@ -891,6 +907,32 @@ body.worldDone .peek, #home.diving .peek, #hero.noPeek .peek { opacity: 0; point
 <div id="tapRing" aria-hidden="true"></div>
 <div id="adblock" class="hidden"></div>
 
-<script type="module" src="src/main.js?v=garden5"></script>
+<div id="journey" class="hidden" role="dialog" aria-modal="true" aria-labelledby="journeyTitle">
+  <div class="box">
+    <h2 id="journeyTitle" data-i18n-text="journeyTitle">Your Journey</h2>
+    <div class="journeySummary">
+      <span class="srOnly" data-i18n-text="overallProgress">Overall Progress</span>
+      <bdi id="journeyOverall"></bdi>
+      <div class="journeyTrack" id="journeyOverallTrack" aria-hidden="true"><i class="journeyFill"></i></div>
+    </div>
+    <dl>
+      <div class="journeyStat">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span data-i18n-text="journeyWorlds">Worlds Completed</span></dt>
+        <dd><bdi id="journeyWorldCount"></bdi></dd>
+      </div>
+      <div class="journeyStat">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zm-8 4.5L12 12l8-4.5M12 12v9"/></svg><span data-i18n-text="journeyBuilt">Objects Built</span></dt>
+        <dd><bdi id="journeyObjectCount"></bdi></dd>
+      </div>
+      <div class="journeyStat">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n-text="journeyTime">Time Spent Building</span></dt>
+        <dd><bdi id="journeyTime"></bdi></dd>
+      </div>
+    </dl>
+    <button class="cta iconCta" id="journeyDone" type="button" data-i18n-aria="done" aria-label="Done"><span class="srOnly" data-i18n-text="done">Done</span><svg class="ctaTick" aria-hidden="true" viewBox="0 0 24 24"><path d="M5.5 12.8l4.2 4.2 8.8-9.6"/></svg></button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js?v=journey-shared-colour"></script>
 </body>
 </html>

@@ -216,7 +216,7 @@ export const chapters = [
       retroStool(g, 2.6, 1.4);   // the fan stands on it
     },
     spots: [
-      { id: 'pinball', x: 0.24, z: -0.63, y: 0, ry: -0.05, h: 1.27, width: 1.38 },
+      { id: 'pinball', x: 0.24, z: -0.63, y: 0, ry: -0.05, h: 1.6, width: 1.4 },
       { id: 'recordplayer', x: -0.16, z: -2.71, y: 0.73, ry: 0, h: 0.37, width: 1.12 },
       { id: 'cassette', x: 1.42, z: 2.54, y: 0, ry: 0, h: 0.45, width: 0.72 },
       { id: 'retrocomputer', x: -2.55, z: 2.92, y: .9, ry: 0, h: .84, width: 1.21 },
@@ -315,7 +315,7 @@ export const chapters = [
       { id: 'taxi', x: 0.58, z: -0.45, y: 0.06, ry: PI / 2, h: 0.75, width: 1.04 },
       { id: 'foodcart', x: 0.81, z: 1.98, y: 0, ry: 0.04, h: 1.15, width: 0.91 },
       { id: 'trafficlight', x: 3.23, z: -0.61, y: 0, ry: 0, h: 1.59, width: 0.63 },
-      { id: 'postbox', x: -3.22, z: 1.25, y: 0, ry: 0, h: 0.86, width: 0.61 },
+      { id: 'postbox', x: 0.78, z: -1.72, y: 0, ry: 0.72, h: 0.98, width: 0.66 },
       { id: 'streetlamp', x: -1.5, z: 3.4, y: 0, ry: 0, h: 2.0, width: 0.75 },
       { id: 'bus', x: -1.4, z: -0.55, ry: 0, h: 1.7 },
       { id: 'firetruck', x: 1.7, z: 0.75, ry: 0, h: 1.35 },

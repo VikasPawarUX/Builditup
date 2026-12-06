@@ -1,8 +1,15 @@
 export default {
   "name": "Nederlands",
   "messages": {
+    "journeyTitle": "Jouw avontuur",
+    "journeyWorlds": "Werelden voltooid",
+    "journeyBuilt": "Voorwerpen gebouwd",
+    "journeyRemaining": "Voorwerpen over",
+    "journeyTime": "Bouwtijd",
+    "overallProgress": "Totale voortgang",
     "objectComplete": "Voorwerp {n}/{total} klaar",
     "replayTip": "Tik om opnieuw te bouwen!",
+    "hint": "Hint",
     "loading": "Laden",
     "retry": "Opnieuw proberen",
     "settings": "Instellingen",
